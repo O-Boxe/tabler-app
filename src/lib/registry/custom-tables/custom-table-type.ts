@@ -1,0 +1,13 @@
+import { CustomTableField } from "../custom-table-fields/custom-table-field-type";
+
+export interface CustomTable {
+	uuid: string;
+	plural_name: string;
+	singular_name: string;
+	normalized_name: string;
+	slug: string;
+	symbol: string;
+	custom_fields: Array<CustomTableField>;
+	created_at: string;
+	updated_at: string;
+}
