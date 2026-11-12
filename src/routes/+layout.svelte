@@ -1,6 +1,6 @@
 <script>
 	import './layout.css';
-	import favicon from '#lib/assets/favicon.svg';
+	import favicon from '#lib/assets/favicon.png';
 	import { onMount } from 'svelte';
 	import { get } from '../lib/api';
 	import { user } from '#lib/user.js';

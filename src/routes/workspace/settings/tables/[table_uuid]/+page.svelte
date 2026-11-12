@@ -1,5 +1,7 @@
 <script>
+	import DatabaseTable from "./DatabaseTable/database-table.svelte";
+
 
 </script>
 
-<h3>sd</h3>
+<DatabaseTable></DatabaseTable>
