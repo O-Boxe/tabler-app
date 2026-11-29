@@ -7,6 +7,7 @@
 	import Spinner from '../lib/components/ui/spinner/spinner.svelte';
 	import { customTables } from '../lib/registry/custom-tables/custom-tables-registry';
 	import { customTableFields } from '../lib/registry/custom-table-fields/custom-table-fields-registry';
+	import { registerDefaultFieldType } from '../lib/registry/custom-table-fields/custom-table-field-types-registry';
 
 	let { children } = $props();
 
@@ -25,6 +26,8 @@
             for (const table of tables) {
                 customTableFields.registerMany(table.custom_fields)
             }
+
+			registerDefaultFieldType()
             
             
 		} catch (error) {

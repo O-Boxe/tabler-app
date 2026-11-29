@@ -4,6 +4,9 @@ import { writable, derived, get } from 'svelte/store';
 export type RegistryItem = {
     uuid: string;
 };
+export type RegistryTypeItem = {
+    type: string;
+};
 
 export function createRegistry<T extends RegistryItem>() {
     const store = writable<Map<string, T>>(new Map());
@@ -63,6 +66,86 @@ export function createRegistry<T extends RegistryItem>() {
 
                 const next = new Map(items);
                 next.delete(uuid);
+
+                return next;
+            });
+        },
+
+        clear() {
+            store.set(new Map());
+        },
+
+        getAll(): T[] {
+            return Array.from(get(store).values());
+        },
+
+        selectAll() {
+            return derived(store, $store => Array.from($store.values()));
+        },
+
+        get size(): number {
+            return get(store).size;
+        }
+    };
+}
+export function createTypeRegistry<T extends RegistryTypeItem>() {
+    const store = writable<Map<string, T>>(new Map());
+    
+    return {
+        subscribe: store.subscribe,
+
+        register(item: T) {
+            store.update(items => {
+                const next = new Map(items);
+                next.set(item.type, item);
+                return next;
+            });
+
+            return item;
+        },
+
+        registerMany(items: T[]) {
+			store.update(current => {
+				const next = new Map(current);
+
+				for (const item of items) {
+					next.set(item.type, item);
+				}
+
+				return next;
+			});
+		},
+
+        get(type: string): T | undefined {
+            return get(store).get(type);
+        },
+
+        select(type: string) {
+            return derived(store, $store => $store.get(type));
+        },
+
+        has(type: string): boolean {
+            return get(store).has(type);
+        },
+
+        update(type: string, data: Partial<T>) {
+			store.update(items => {
+				const current = items.get(type);
+				if (!current) return items;
+
+				const next = new Map(items);
+				next.set(type, { ...current, ...data, type });
+
+				return next;
+			});
+		},
+
+        unregister(type: string) {
+            store.update(items => {
+                if (!items.has(type)) return items;
+
+                const next = new Map(items);
+                next.delete(type);
 
                 return next;
             });

@@ -1,0 +1,88 @@
+<script lang="ts">
+	import * as Drawer from '#lib/components/ui/drawer/index.js';
+	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { post } from '../../../api';
+	import Checkbox from '../../../components/ui/checkbox/checkbox.svelte';
+	import Label from '../../../components/ui/label/label.svelte';
+
+	let { tableUuid = $bindable(null), open = $bindable(false) } = $props();
+
+	let name = $state('');
+	let normalized_name = $state('');
+	let is_unique = $state('');
+	let is_required = $state('');
+	let props = $state({});
+	let loading = $state(false);
+	let error = $state('');
+
+	async function handleConfirm() {
+		loading = true;
+
+		try {
+			const request = await post(`/custom-tables/${tableUuid}/fields`, {
+				name,
+				normalized_name,
+				is_unique,
+				is_required,
+				props
+			});
+			open = false;
+		} catch (error) {}
+
+		loading = false;
+	}
+</script>
+
+<Drawer.Root bind:open direction="right">
+	<Drawer.Content>
+		<Drawer.Header>
+			<Drawer.Title>Crée votre nouveau champs</Drawer.Title>
+		</Drawer.Header>
+		<div class="flex-1 overflow-y-auto p-4">
+			<form>
+				<Field.FieldGroup>
+					<Field.Field>
+						<Field.FieldLabel for="name">Nom</Field.FieldLabel>
+						<Input bind:value={name} id="name" placeholder="clients" required disabled={loading} />
+					</Field.Field>
+					<Field.Field>
+						<Field.FieldLabel for="normalized_name">Nom normalisé</Field.FieldLabel>
+						<Input
+							bind:value={normalized_name}
+							id="normalized_name"
+							placeholder="client"
+							required
+							disabled={loading}
+						/>
+					</Field.Field>
+					<Field.Field orientation="horizontal">
+						<Checkbox id="is_required" name="is_required" bind:checked={is_required} />
+						<Label for="is_required">Est obligatoire</Label>
+					</Field.Field>
+					<Field.Field orientation="horizontal">
+						<Checkbox id="is_unique" name="is_unique" bind:checked={is_unique} />
+						<Field.Content>
+							<Field.Label for="is_unique">Est unique</Field.Label>
+							<Field.Description
+								>Deux entrées ne peuvent pas avoir la même valeur.</Field.Description
+							>
+						</Field.Content>
+						<Label for="is_unique"></Label>
+					</Field.Field>
+
+					{#if error}
+						<p class="text-sm text-destructive" role="alert">{error}</p>
+					{/if}
+				</Field.FieldGroup>
+			</form>
+		</div>
+		<Drawer.Footer>
+			<Button onclick={handleConfirm} disabled={loading} class="h-[34px]">
+				{loading ? 'Création...' : 'Créer'}
+			</Button>
+			<Drawer.Close class={buttonVariants({ variant: 'outline' })}>Cancel</Drawer.Close>
+		</Drawer.Footer>
+	</Drawer.Content>
+</Drawer.Root>

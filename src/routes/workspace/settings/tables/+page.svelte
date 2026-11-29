@@ -12,6 +12,7 @@
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry';
 	import CreateTableDialog from '#lib/registry/custom-tables/components/create-table-dialog.svelte';
 	import { path } from '../../../../lib/path';
+	import TableRow from '#lib/registry/custom-tables/components/table-row.svelte';
 
 	const allTables = customTables.selectAll();
 
@@ -56,46 +57,8 @@
             </div>
 
 			{#each $allTables as table}
-				<a href="{path.home}/settings/tables/{table.uuid}" class="flex justify-between gap-x-1 rounded-2xl px-3 py-2 hover:bg-muted">
-					<h5>{table.plural_name}</h5>
-					<div class="flex items-center gap-x-3">
-						{@render stat(table.custom_fields.length, 'total_fields')}
-						{@render stat(
-							table.custom_fields.filter((c) => c.is_required).length,
-							'require_fields'
-						)}
-						{@render stat(table.custom_fields.filter((c) => c.is_unique).length, 'unique_fields')}
-					</div>
-				</a>
+				<TableRow {table}></TableRow>
 			{/each}
 		</div>
 	</div>
 {/if}
-
-{#snippet stat(number, type)}
-	<Tooltip.Provider>
-		<Tooltip.Root>
-			<Tooltip.Trigger class="flex items-center gap-x-0.5">
-				<h6 class="text-secondary-foreground">{number}</h6>
-				{#if type === 'total_fields'}
-					<Columns2 class="size-4 text-muted-foreground"></Columns2>
-				{:else if type === 'require_fields'}
-					<CircleDot class="size-4 text-muted-foreground"></CircleDot>
-				{:else if type === 'unique_fields'}
-					<FingerprintPattern class="size-4 text-muted-foreground"></FingerprintPattern>
-				{/if}
-			</Tooltip.Trigger>
-			<Tooltip.Content>
-				<h6>
-					{#if type === 'total_fields'}
-						Nombre de colonne
-					{:else if type === 'require_fields'}
-						Nombre de colonne obligatoire
-					{:else if type === 'unique_fields'}
-						Nombre de colonne unique
-					{/if}
-				</h6>
-			</Tooltip.Content>
-		</Tooltip.Root>
-	</Tooltip.Provider>
-{/snippet}

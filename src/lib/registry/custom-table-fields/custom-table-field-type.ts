@@ -1,13 +1,27 @@
-export interface CustomTableField {
-	uuid : string,
-    table_uuid : string,
-    name : string,
-    normalized_name : string,
-    field_type : string,
-    is_unique : boolean,
-    is_required : boolean,
-    props : string,
-    created_at : string,
-    updated_at : string,
+
+import type { Component } from 'svelte';
+
+export interface CustomFieldType<TConfig = unknown, TValue = unknown> {
+    type: string;
+    label: string;
+    description?: string;
+
+    defaultConfig: () => TConfig;
+
+    ConfigComponent: Component<{
+        config: TConfig;
+        onChange: (config: TConfig) => void;
+    }>;
+
+    InputComponent: Component<{
+        value: TValue;
+        config: TConfig;
+        onChange: (value: TValue) => void;
+    }>;
+
+    DisplayComponent: Component<{
+        value: TValue;
+        config: TConfig;
+    }>;
 }
 

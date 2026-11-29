@@ -1,7 +1,12 @@
 <script>
+	import { onMount } from "svelte";
 	import DatabaseTable from "./DatabaseTable/database-table.svelte";
+	import { post } from "#lib/api.js";
+	import { customTables } from "#lib/registry/custom-tables/custom-tables-registry.ts";
+	import { page } from "$app/state";
 
-
+	const targetTable = $derived(customTables.select(page.params.table_uuid))
 </script>
-
-<DatabaseTable></DatabaseTable>
+{#if $targetTable}
+	<DatabaseTable table={$targetTable}></DatabaseTable>
+{/if}

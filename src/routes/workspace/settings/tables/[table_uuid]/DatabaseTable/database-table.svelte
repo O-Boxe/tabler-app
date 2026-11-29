@@ -3,14 +3,12 @@
 	import DatabaseTableContent from "./database-table-content.svelte";
 	import DatabaseTableTopBar from "./database-table-top-bar.svelte";
 
+    let {
+        table
+    } = $props()
 
     let ctx = $state({
-        columns:[
-            {
-                name:"test",
-                width:200
-            }
-        ]
+        columns:table.custom_fields
     })
 </script>
 
