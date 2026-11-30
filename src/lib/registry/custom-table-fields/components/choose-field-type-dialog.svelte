@@ -7,8 +7,9 @@
 	import Checkbox from '../../../components/ui/checkbox/checkbox.svelte';
 	import Label from '../../../components/ui/label/label.svelte';
 	import { customTableFieldTypes } from '../custom-table-field-types-registry';
+	import { ArrowRight } from '@lucide/svelte';
 
-	let { open = $bindable(false) } = $props();
+	let { open = $bindable(false), onSelectFieldType = (fieldType)=>{} } = $props();
 
 	const fieldTypes = customTableFieldTypes.selectAll()
 </script>
@@ -20,7 +21,11 @@
 		</Drawer.Header>
 		<div class="flex-1 overflow-y-auto p-4">
 			{#each $fieldTypes as fieldType}
-				<h1>{fieldType.label}</h1>
+				<Button onclick={()=>{onSelectFieldType(fieldType);
+				}} variant="ghost" class="w-full flex justify-between gap-x-1 items-center">
+					{fieldType.label}
+					<ArrowRight></ArrowRight>
+				</Button>
 			{/each}
 		</div>
 		<Drawer.Footer>

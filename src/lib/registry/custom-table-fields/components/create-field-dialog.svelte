@@ -6,14 +6,27 @@
 	import { post } from '../../../api';
 	import Checkbox from '../../../components/ui/checkbox/checkbox.svelte';
 	import Label from '../../../components/ui/label/label.svelte';
+	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 
-	let { tableUuid = $bindable(null), open = $bindable(false) } = $props();
+	let {
+		tableUuid = $bindable(null),
+		fieldType = $bindable(null),
+		open = $bindable(false)
+	} = $props();
 
 	let name = $state('');
-	let normalized_name = $state('');
-	let is_unique = $state('');
-	let is_required = $state('');
-	let props = $state({});
+	let normalized_name = $derived.by(() => {
+		return name
+			.normalize('NFD')
+			.replace(/[\u0300-\u036f]/g, '')
+			.toLowerCase()
+			.trim()
+			.replace(/[^a-z0-9]+/g, '_')
+			.replace(/^_|_$/g, '');
+	});
+	let is_unique = $state(false);
+	let is_required = $state(false);
+	let props: unknown = $derived(fieldType?.defaultConfig() ?? {});
 	let loading = $state(false);
 	let error = $state('');
 
@@ -22,14 +35,18 @@
 
 		try {
 			const request = await post(`/custom-tables/${tableUuid}/fields`, {
+				field_type: fieldType.type,
 				name,
 				normalized_name,
 				is_unique,
 				is_required,
 				props
 			});
+			await registerCustomTables()
 			open = false;
-		} catch (error) {}
+		} catch (requestError) {
+			error = requestError?.response?.data?.error ?? '';
+		}
 
 		loading = false;
 	}
@@ -39,20 +56,27 @@
 	<Drawer.Content>
 		<Drawer.Header>
 			<Drawer.Title>Crée votre nouveau champs</Drawer.Title>
+			<Drawer.Description>{fieldType.label}</Drawer.Description>
 		</Drawer.Header>
 		<div class="flex-1 overflow-y-auto p-4">
 			<form>
 				<Field.FieldGroup>
 					<Field.Field>
 						<Field.FieldLabel for="name">Nom</Field.FieldLabel>
-						<Input bind:value={name} id="name" placeholder="clients" required disabled={loading} />
+						<Input
+							bind:value={name}
+							id="name"
+							placeholder="mon champs"
+							required
+							disabled={loading}
+						/>
 					</Field.Field>
 					<Field.Field>
 						<Field.FieldLabel for="normalized_name">Nom normalisé</Field.FieldLabel>
 						<Input
 							bind:value={normalized_name}
 							id="normalized_name"
-							placeholder="client"
+							placeholder="mon_champs"
 							required
 							disabled={loading}
 						/>
@@ -71,14 +95,14 @@
 						</Field.Content>
 						<Label for="is_unique"></Label>
 					</Field.Field>
-
-					{#if error}
-						<p class="text-sm text-destructive" role="alert">{error}</p>
-					{/if}
+					<svelte:component this={fieldType.ConfigComponent} config={props}></svelte:component>
 				</Field.FieldGroup>
 			</form>
 		</div>
 		<Drawer.Footer>
+			{#if error}
+				<p class="text-sm text-destructive" role="alert">{error}</p>
+			{/if}
 			<Button onclick={handleConfirm} disabled={loading} class="h-[34px]">
 				{loading ? 'Création...' : 'Créer'}
 			</Button>

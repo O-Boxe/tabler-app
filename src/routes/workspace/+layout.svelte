@@ -7,12 +7,12 @@
 </script>
 
 <div class="[--header-height:calc(--spacing(14))]">
-  <Sidebar.Provider class="flex flex-col">
+  <Sidebar.Provider class="flex flex-col overflow-visible min-w-fit">
     <SiteHeader />
-    <div class="flex flex-1">
+    <div class="flex flex-1 min-w-fit overflow-visible">
       <AppSidebar />
-      <Sidebar.Inset>
-        <div class="flex flex-col">
+      <Sidebar.Inset class="min-w-fit overflow-visible">
+        <div class="flex flex-col min-w-max  overflow-visible">
             {@render children()}
         </div>
       </Sidebar.Inset>

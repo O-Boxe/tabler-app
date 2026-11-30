@@ -5,7 +5,7 @@
 	import { get } from '../lib/api';
 	import { user } from '#lib/user.js';
 	import Spinner from '../lib/components/ui/spinner/spinner.svelte';
-	import { customTables } from '../lib/registry/custom-tables/custom-tables-registry';
+	import { customTables, registerCustomTables } from '../lib/registry/custom-tables/custom-tables-registry';
 	import { customTableFields } from '../lib/registry/custom-table-fields/custom-table-fields-registry';
 	import { registerDefaultFieldType } from '../lib/registry/custom-table-fields/custom-table-field-types-registry';
 
@@ -18,14 +18,7 @@
 		try {
             user.set(await get('auth/session'))
 
-            const tables = await get("/custom-tables?include=fields")
-
-            customTables.registerMany(tables)
-            
-            
-            for (const table of tables) {
-                customTableFields.registerMany(table.custom_fields)
-            }
+            registerCustomTables()
 
 			registerDefaultFieldType()
             

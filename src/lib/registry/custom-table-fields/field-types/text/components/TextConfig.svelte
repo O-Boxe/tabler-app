@@ -1,48 +1,75 @@
 <script lang="ts">
-	import * as Field from "#lib/components/ui/field/index.js";
-	import { Input } from "#lib/components/ui/input/index.js";
-	import { Checkbox } from "#lib/components/ui/Checkbox/index.js";
-	import { Label } from "#lib/components/ui/Label/index.js";
-    import type { TextFieldConfig } from '../types';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import type { TextFieldConfig } from '../types';
 
-    let { config, onChange } = $props<{
-        config: TextFieldConfig;
-        onChange: (config: TextFieldConfig) => void;
-    }>();
+	let {
+		config,
+		onChange
+	}: {
+		config: TextFieldConfig;
+		onChange: (config: TextFieldConfig) => void;
+	} = $props();
 
-    function update<K extends keyof TextFieldConfig>(
-        key: K,
-        value: TextFieldConfig[K]
-    ) {
-        onChange({
-            ...config,
-            [key]: value
-        });
-    }
+	function update<K extends keyof TextFieldConfig>(key: K, value: TextFieldConfig[K]) {
+		onChange({
+			...config,
+			[key]: value
+		});
+	}
 </script>
 
- 
 <Field.Field>
-	<Field.Label for="input-field-username">Placeholder</Field.Label>
-	<Input id="input-field-username" type="number" step="1.0" placeholder="Enter your username" value={config.placeholder} oninput={(e) => update('placeholder', e.currentTarget.value)}/>
+	<Field.Label for="text-placeholder">Texte indicatif</Field.Label>
+	<Input
+		id="text-placeholder"
+		placeholder="Ex. : Nom complet"
+		value={config.placeholder}
+		oninput={(event) => update('placeholder', event.currentTarget.value)}
+	/>
 </Field.Field>
+
 <Field.Field>
-	<Field.Label for="input-field-username">Taille minimum</Field.Label>
-	<Input id="input-field-username" type="number" step="1.0" placeholder="Enter your username" value={config.minLength} oninput={(e) => update('minLength', e.currentTarget.value === ''
-                    ? undefined
-                    : Number(e.currentTarget.value))}/>
+	<Field.Label for="text-min-length">Longueur minimale</Field.Label>
+	<Input
+		id="text-min-length"
+		type="number"
+		min={0}
+		step={1}
+		value={config.minLength ?? ''}
+		oninput={(event) =>
+			update(
+				'minLength',
+				event.currentTarget.value === '' ? undefined : Number(event.currentTarget.value)
+			)}
+	/>
 </Field.Field>
+
 <Field.Field>
-	<Field.Label for="input-field-username">Taille maximum</Field.Label>
-	<Input id="input-field-username" type="number" step="1.0" placeholder="Enter your username" value={config.maxLength} oninput={(e) => update('maxLength', e.currentTarget.value === ''
-                    ? undefined
-                    : Number(e.currentTarget.value))}/>
+	<Field.Label for="text-max-length">Longueur maximale</Field.Label>
+	<Input
+		id="text-max-length"
+		type="number"
+		min={0}
+		step={1}
+		value={config.maxLength ?? ''}
+		oninput={(event) =>
+			update(
+				'maxLength',
+				event.currentTarget.value === '' ? undefined : Number(event.currentTarget.value)
+			)}
+	/>
 </Field.Field>
-<Field.Field>
-	<Field.Label for="input-field-username">Multiligne</Field.Label>
-	<Input id="input-field-username" type="text" placeholder="Enter your username" value={config.multiline} oninput={(e) => update('multiline', e.currentTarget.checked)}/>
-</Field.Field>
+
 <Field.Field orientation="horizontal">
-		<Checkbox id="terms-checkbox" name="terms-checkbox" onchange={(e) => update('multiline', e.currentTarget.checked)} />
-		<Label for="terms-checkbox">Multiligne</Label>
-	</Field.Field>
+	<Checkbox
+		id="text-multiline"
+		checked={config.multiline}
+		onCheckedChange={(checked) => update('multiline', checked === true)}
+	/>
+	<Field.Content>
+		<Field.Label for="text-multiline">Autoriser plusieurs lignes</Field.Label>
+		<Field.Description>Utiliser une zone de texte multiligne.</Field.Description>
+	</Field.Content>
+</Field.Field>
