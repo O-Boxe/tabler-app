@@ -8,6 +8,7 @@
 	import { customTables, registerCustomTables } from '../lib/registry/custom-tables/custom-tables-registry';
 	import { customTableFields } from '../lib/registry/custom-table-fields/custom-table-fields-registry';
 	import { registerDefaultFieldType } from '../lib/registry/custom-table-fields/custom-table-field-types-registry';
+	import { Toaster } from 'svelte-sonner';
 
 	let { children } = $props();
 
@@ -42,3 +43,5 @@
 {:else}
     {@render children()}
 {/if}
+
+<Toaster />

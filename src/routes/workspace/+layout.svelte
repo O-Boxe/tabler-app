@@ -6,13 +6,13 @@
   let {children} = $props()
 </script>
 
-<div class="[--header-height:calc(--spacing(14))]">
-  <Sidebar.Provider class="flex flex-col overflow-visible min-w-fit">
+<div class="h-dvh [--header-height:calc(--spacing(14))]">
+  <Sidebar.Provider class="flex h-full min-h-0 flex-col">
     <SiteHeader />
-    <div class="flex flex-1 min-w-fit overflow-visible">
+    <div class="flex min-h-0 flex-1">
       <AppSidebar />
-      <Sidebar.Inset class="min-w-fit overflow-visible">
-        <div class="flex flex-col min-w-max  overflow-visible">
+      <Sidebar.Inset class="min-h-0 overflow-auto">
+        <div class="flex min-h-0 flex-1 flex-col">
             {@render children()}
         </div>
       </Sidebar.Inset>

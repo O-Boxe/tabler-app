@@ -3,7 +3,7 @@
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { post } from '../../../api';
+	import { post, put } from '../../../api';
 	import Checkbox from '../../../components/ui/checkbox/checkbox.svelte';
 	import Label from '../../../components/ui/label/label.svelte';
 	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
@@ -11,8 +11,21 @@
 	let {
 		tableUuid = $bindable(null),
 		fieldType = $bindable(null),
-		open = $bindable(false)
+		open = $bindable(false),
+		field = $bindable(null)
 	} = $props();
+
+	$effect(()=>{
+		if (field === null) {
+			return
+		}
+
+		name = field.name
+		normalized_name = field.normalized_name
+		is_unique = field.is_unique
+		is_required = field.is_required
+		fieldProps = field.props
+	})
 
 	let name = $state('');
 	let normalized_name = $derived.by(() => {
@@ -26,7 +39,7 @@
 	});
 	let is_unique = $state(false);
 	let is_required = $state(false);
-	let props: unknown = $derived(fieldType?.defaultConfig() ?? {});
+	let fieldProps: unknown = $derived(fieldType?.defaultConfig() ?? {});
 	let loading = $state(false);
 	let error = $state('');
 
@@ -34,14 +47,21 @@
 		loading = true;
 
 		try {
-			const request = await post(`/custom-tables/${tableUuid}/fields`, {
+			const requestObject = {
 				field_type: fieldType.type,
 				name,
 				normalized_name,
 				is_unique,
 				is_required,
-				props
-			});
+				props:fieldProps
+			}
+
+			if (field === null) {
+				await post(`/custom-tables/${tableUuid}/fields`, requestObject);
+			} else {
+				await put(`/custom-fields/${field.uuid}`, requestObject);
+			}
+				
 			await registerCustomTables()
 			open = false;
 		} catch (requestError) {
@@ -95,7 +115,7 @@
 						</Field.Content>
 						<Label for="is_unique"></Label>
 					</Field.Field>
-					<svelte:component this={fieldType.ConfigComponent} config={props}></svelte:component>
+					<svelte:component this={fieldType.ConfigComponent} config={fieldProps} onChange={(newConfig)=>{fieldProps = {...newConfig}}}></svelte:component>
 				</Field.FieldGroup>
 			</form>
 		</div>
@@ -104,7 +124,7 @@
 				<p class="text-sm text-destructive" role="alert">{error}</p>
 			{/if}
 			<Button onclick={handleConfirm} disabled={loading} class="h-[34px]">
-				{loading ? 'Création...' : 'Créer'}
+				{loading ? (field === null ? 'Création...' : "Edition...") : (field === null ? 'Créer' : "Editer")}
 			</Button>
 			<Drawer.Close class={buttonVariants({ variant: 'outline' })}>Cancel</Drawer.Close>
 		</Drawer.Footer>

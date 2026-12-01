@@ -1,53 +1,172 @@
 <script>
 	import Button from '#lib/components/ui/button/button.svelte';
-	import { Edit, Plus, Trash } from '@lucide/svelte';
+	import { Check, Edit, Plus, Trash, X } from '@lucide/svelte';
 	import CreateFieldDialog from '../../../../../../lib/registry/custom-table-fields/components/create-field-dialog.svelte';
 	import ChooseFieldTypeDialog from '../../../../../../lib/registry/custom-table-fields/components/choose-field-type-dialog.svelte';
 	import { page } from '$app/state';
 	import DeleteFieldDialog from '../../../../../../lib/registry/custom-table-fields/components/delete-field-dialog.svelte';
+	import { del } from '#lib/api.js';
+	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
+	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 
-	let { ctx } = $props();
+	let { ctx, addMode = $bindable(false) } = $props();
 
-    let chooseFieldIsOpen = $state(false)
-    let createFieldIsOpen = $state(false)
-    let deleteFieldIsOpen = $state(false)
+	let chooseFieldIsOpen = $state(false);
+	let createFieldIsOpen = $state(false);
+	let deleteFieldIsOpen = $state(false);
 
-    let fieldType = $state(null)
+	let loading = $state(false);
+
+	let targetColumn = $state(null);
+
+	let fieldType = $state(null);
 
 	function selectFieldType(choosedfieldType) {
-		fieldType = choosedfieldType
-		chooseFieldIsOpen = false
-		createFieldIsOpen = true
+		fieldType = choosedfieldType;
+		chooseFieldIsOpen = false;
+		createFieldIsOpen = true;
+	}
+
+	async function handleDelete() {
+		await del('/custom-fields/' + targetColumn.uuid);
+		await registerCustomTables();
+		deleteFieldIsOpen = false;
+	}
+
+	let form = $state({});
+
+	$effect(() => {
+		if (addMode) {
+			form = {};
+		}
+	});
+
+	function handleChange(field, value) {
+		form = {
+			...form,
+			[field.normalized_name]: value
+		};
+	}
+
+	async function handleAdd() {
+		loading = true;
+
+		toast.promise(post(`/custom-tables/${ctx.table.uuid}/records`, form), {
+			loading: 'Création...',
+			position: 'top-center',
+			success: () => {
+				addMode = false;
+				ctx.reload();
+				return `Entrée crée avec succès !`;
+			},
+			error: (error) => error?.response?.data?.error ?? 'Une erreur est survenue.'
+		});
+
+		loading = false;
 	}
 </script>
-<DeleteFieldDialog bind:open={deleteFieldIsOpen}></DeleteFieldDialog>
-<ChooseFieldTypeDialog bind:open={chooseFieldIsOpen} onSelectFieldType={selectFieldType}></ChooseFieldTypeDialog>
-<CreateFieldDialog tableUuid={page.params.table_uuid} bind:open={createFieldIsOpen} fieldType={fieldType}></CreateFieldDialog>
-<div class="sticky top-[57px] left-0 min-w-max flex items-center border-b border-border bg-muted">
+
+<DeleteFieldDialog confirm={handleDelete} bind:open={deleteFieldIsOpen}></DeleteFieldDialog>
+<ChooseFieldTypeDialog bind:open={chooseFieldIsOpen} onSelectFieldType={selectFieldType}
+></ChooseFieldTypeDialog>
+<CreateFieldDialog
+	tableUuid={page.params.table_uuid}
+	bind:open={createFieldIsOpen}
+	field={targetColumn}
+	{fieldType}
+></CreateFieldDialog>
+<div class="sticky top-0 z-10 flex min-w-max items-center border-b border-border bg-muted">
 	{#each ctx.columns as column}
 		{@render columnHead(column)}
 	{/each}
 	<div
-		class="group flex min-w-max aspect-1/1 h-full w-auto cursor-pointer items-center justify-center border-r border-border"
-        onclick={()=>{chooseFieldIsOpen = true}}
+		class="group flex h-full cursor-pointer items-center justify-center border-r border-border px-2"
+		onclick={() => {
+			targetColumn = null;
+			fieldType = null;
+			chooseFieldIsOpen = true;
+		}}
 	>
 		<Plus class="size-4 text-muted-foreground group-hover:text-foreground"></Plus>
 	</div>
 </div>
-
+{#if addMode}
+	<div class="flex min-w-max items-center border-y border-border">
+		{#each ctx.table.custom_fields as field}
+			{@const fieldType = customTableFieldTypes.get(field.field_type)}
+			<div
+				style="--width:{field.width ?? 100}px; "
+				class="w-(--width) min-h-full shrink-0 border-e border-border"
+			>
+				{#if fieldType && fieldType.InputComponent}
+					<svelte:component
+						this={fieldType.InputComponent}
+						onChange={(newValue) => {
+							handleChange(field, newValue);
+						}}
+						config={field.props}
+					></svelte:component>
+				{/if}
+			</div>
+		{/each}
+		<div class="sticky right-0 ms-1 flex items-center gap-x-1">
+			<Button
+				disabled={loading}
+				onclick={() => {
+					addMode = false;
+				}}
+				variant="outline"
+				size="icon-xs"
+				aria-label="Annuler"
+			>
+				<X></X>
+			</Button>
+			<Button disabled={loading} onclick={handleAdd} size="icon-xs" aria-label="Ajouter">
+				<Check></Check>
+			</Button>
+		</div>
+	</div>
+{/if}
 {#snippet columnHead(column)}
 	<div
-		style="--width:{column.width}px;"
-		class="flex w-(--width) min-h-full shrink-0 items-center gap-x-1 border-r border-border px-2 py-1"
+		style="--width:{column.width ?? 100}px;"
+		class="group/parent relative flex min-h-full w-(--width) shrink-0 items-center gap-x-1 border-r border-border px-2 py-1"
 	>
-		<h5 class="text-xs text-muted-foreground">{column.name}</h5>
+		<h5
+			class="m-0.5 w-full overflow-hidden text-xs text-ellipsis whitespace-nowrap text-muted-foreground"
+		>
+			{column.name}
+		</h5>
 		{#if column.field_type != 'uuid'}
-			<Button variant="outline" size="icon-xs" aria-label="éditer">
-				<Edit></Edit>
-			</Button>
-			<Button onclick={()=>{deleteFieldIsOpen = true}} variant="destructive" size="icon-xs" aria-label="Suprimmer">
-				<Trash></Trash>
-			</Button>
+			<div
+				class="transition-translate absolute top-0 right-0 flex h-full -translate-y-1 items-center justify-end gap-x-1 p-1 opacity-0 duration-75 ease-out group-hover/parent:translate-0 group-hover/parent:opacity-100"
+			>
+				<Button
+					onclick={() => {
+						fieldType = customTableFieldTypes.get(column.field_type);
+						console.log(fieldType);
+
+						targetColumn = column;
+						createFieldIsOpen = true;
+					}}
+					variant="outline"
+					size="icon-xs"
+					aria-label="éditer"
+				>
+					<Edit></Edit>
+				</Button>
+				<Button
+					onclick={() => {
+						targetColumn = column;
+						deleteFieldIsOpen = true;
+					}}
+					variant="destructive"
+					size="icon-xs"
+					aria-label="Suprimmer"
+				>
+					<Trash></Trash>
+				</Button>
+			</div>
 		{/if}
 	</div>
 {/snippet}

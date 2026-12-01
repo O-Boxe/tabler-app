@@ -1,27 +1,30 @@
-
 <script lang="ts">
-	import * as Card from "#lib/components/ui/card/index.js";
-	import { Button } from "#lib/components/ui/button/index.js";
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import {
 		FieldGroup,
 		Field,
 		FieldLabel,
-		FieldDescription,
-	} from "#lib/components/ui/field/index.js";
-	import { Input } from "#lib/components/ui/input/index.js";
-	import { cn } from "#lib/utils.js";
-	import { goto } from "$app/navigation";
-	import { post } from "#lib/api";
-	import type { HTMLAttributes } from "svelte/elements";
+		FieldDescription
+	} from '#lib/components/ui/field/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { cn } from '#lib/utils.js';
+	import { goto } from '$app/navigation';
+	import { post } from '#lib/api';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import { user } from '#lib/user.js';
+	import { get } from '#lib/api.js';
+	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
+	import { registerDefaultFieldType } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 
 	let { class: className, ...restProps }: HTMLAttributes<HTMLDivElement> = $props();
 
 	const id = $props.id();
 
-	let email = $state("");
-	let password = $state("");
+	let email = $state('');
+	let password = $state('');
 	let loading = $state(false);
-	let error = $state("");
+	let error = $state('');
 
 	async function login(event: SubmitEvent) {
 		event.preventDefault();
@@ -29,26 +32,31 @@
 		if (loading) return;
 
 		loading = true;
-		error = "";
+		error = '';
 
 		try {
-			await post("/auth/login", {
+			await post('/auth/login', {
 				email,
 				password
 			});
 
 			// Le serveur a enregistré les cookies automatiquement.
-			await goto("/workspace");
+			await goto('/workspace');
+
+			user.set(await get('auth/session'));
+
+			registerCustomTables();
+
+			registerDefaultFieldType();
 		} catch (err: any) {
-			error = err.response?.data?.message
-				|| "Email ou mot de passe incorrect.";
+			error = err.response?.data?.message || 'Email ou mot de passe incorrect.';
 		} finally {
 			loading = false;
 		}
 	}
 </script>
 
-<div class={cn("flex flex-col gap-6", className)} {...restProps}>
+<div class={cn('flex flex-col gap-6', className)} {...restProps}>
 	<Card.Root>
 		<Card.Header class="text-center">
 			<Card.Title class="text-xl">Welcome back</Card.Title>
@@ -94,7 +102,7 @@
 
 					<Field>
 						<Button type="submit" disabled={loading}>
-							{loading ? "Signing in..." : "Login"}
+							{loading ? 'Signing in...' : 'Login'}
 						</Button>
 
 						<FieldDescription class="text-center">

@@ -15,7 +15,7 @@ export const textFieldType: CustomFieldType<
     description: 'A simple text field',
 
     defaultConfig: () => ({
-        placeholder: 'Enter text...',
+        placeholder: 'mon texte...',
         minLength: undefined,
         maxLength: undefined,
         multiline: false

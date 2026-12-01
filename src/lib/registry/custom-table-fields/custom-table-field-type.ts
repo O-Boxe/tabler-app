@@ -11,17 +11,17 @@ export interface CustomFieldType<TConfig = unknown, TValue = unknown> {
     ConfigComponent: Component<{
         config: TConfig;
         onChange: (config: TConfig) => void;
-    }>;
+    }>|null;
 
     InputComponent: Component<{
         value: TValue;
         config: TConfig;
         onChange: (value: TValue) => void;
-    }>;
+    }>|null;
 
     DisplayComponent: Component<{
         value: TValue;
         config: TConfig;
-    }>;
+    }>|null;
 }
 
