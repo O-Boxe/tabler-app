@@ -9,5 +9,6 @@
 		config: UUIDFieldConfig;
 	} = $props();
 </script>
-
-<span class="break-words">{value}</span>
+<div class="overflow-hidden flex w-full min-h-full ellipsis whitespace-nowrap">
+	<span class="break-words text-sm">{value}</span>
+</div>

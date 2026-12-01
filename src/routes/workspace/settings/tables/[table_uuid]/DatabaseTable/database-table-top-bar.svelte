@@ -5,9 +5,10 @@
 	import ChooseFieldTypeDialog from '../../../../../../lib/registry/custom-table-fields/components/choose-field-type-dialog.svelte';
 	import { page } from '$app/state';
 	import DeleteFieldDialog from '../../../../../../lib/registry/custom-table-fields/components/delete-field-dialog.svelte';
-	import { del } from '#lib/api.js';
+	import { del, post } from '#lib/api.js';
 	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
+	import { toast } from 'svelte-sonner';
 
 	let { ctx, addMode = $bindable(false) } = $props();
 
@@ -49,6 +50,18 @@
 	}
 
 	async function handleAdd() {
+		// const hasMissingRequiredField = ctx.table.custom_fields.some((field) => {
+		// 	if (!field.is_required) return false;
+
+		// 	const value = form[field.normalized_name];
+		// 	return value == null || value === '' || (Array.isArray(value) && value.length === 0);
+		// });
+
+		// if (hasMissingRequiredField) {
+		// 	toast.error('Veuillez renseigner tous les champs obligatoires.');
+		// 	return;
+		// }
+
 		loading = true;
 
 		toast.promise(post(`/custom-tables/${ctx.table.uuid}/records`, form), {
@@ -101,10 +114,12 @@
 				{#if fieldType && fieldType.InputComponent}
 					<svelte:component
 						this={fieldType.InputComponent}
+						value={form[field.normalized_name]}
 						onChange={(newValue) => {
 							handleChange(field, newValue);
 						}}
 						config={field.props}
+						required={field.is_required}
 					></svelte:component>
 				{/if}
 			</div>
@@ -137,7 +152,7 @@
 		>
 			{column.name}
 		</h5>
-		{#if column.field_type != 'uuid'}
+		{#if column.field_type != 'id'}
 			<div
 				class="transition-translate absolute top-0 right-0 flex h-full -translate-y-1 items-center justify-end gap-x-1 p-1 opacity-0 duration-75 ease-out group-hover/parent:translate-0 group-hover/parent:opacity-100"
 			>

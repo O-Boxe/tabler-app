@@ -37,10 +37,10 @@
 		type="number"
 		min={0}
 		step={1}
-		value={config.minLength ?? ''}
+		value={config.min_length ?? ''}
 		oninput={(event) =>
 			update(
-				'minLength',
+				'min_length',
 				event.currentTarget.value === '' ? undefined : Number(event.currentTarget.value)
 			)}
 	/>
@@ -53,10 +53,10 @@
 		type="number"
 		min={0}
 		step={1}
-		value={config.maxLength ?? ''}
+		value={config.max_length ?? ''}
 		oninput={(event) =>
 			update(
-				'maxLength',
+				'max_length',
 				event.currentTarget.value === '' ? undefined : Number(event.currentTarget.value)
 			)}
 	/>

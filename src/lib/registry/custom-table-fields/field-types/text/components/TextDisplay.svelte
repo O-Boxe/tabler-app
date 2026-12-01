@@ -11,7 +11,7 @@
 </script>
 
 {#if value.length > 0}
-	<span class:whitespace-pre-wrap={config.multiline} class="break-words">{value}</span>
+	<span class:whitespace-pre-wrap={config.multiline} class="break-words text-sm">{value}</span>
 {:else}
-	<span class="text-muted-foreground">{config.placeholder}</span>
+	<span class="text-muted-foreground text-sm">{config.placeholder}</span>
 {/if}

@@ -6,24 +6,21 @@ import TextDisplay from './components/TextDisplay.svelte';
 
 import type { TextFieldConfig, TextFieldValue } from './types';
 
-export const textFieldType: CustomFieldType<
-    TextFieldConfig,
-    TextFieldValue
-> = {
-    type: 'text',
-    label: 'Text',
-    description: 'A simple text field',
+export const textFieldType: CustomFieldType<TextFieldConfig, TextFieldValue> = {
+	type: 'text',
+	label: 'Text',
+	description: 'A simple text field',
 
-    defaultConfig: () => ({
-        placeholder: 'mon texte...',
-        minLength: undefined,
-        maxLength: undefined,
-        multiline: false
-    }),
+	defaultConfig: () => ({
+		placeholder: 'mon texte...',
+		min_length: undefined,
+		max_length: undefined,
+		multiline: false
+	}),
 
-    ConfigComponent: TextConfig,
-    InputComponent: TextInput,
-    DisplayComponent: TextDisplay
+	ConfigComponent: TextConfig,
+	InputComponent: TextInput,
+	DisplayComponent: TextDisplay
 };
 
 export type { TextFieldConfig, TextFieldValue };

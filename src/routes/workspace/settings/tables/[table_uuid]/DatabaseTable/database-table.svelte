@@ -13,17 +13,41 @@
 
     let rows = $state(null)
 
+    let edited = $state({})
+
+    const pageSizeOptions = [10, 25, 50, 100]
+
     let ctx = $state({
         table,
         columns:table.custom_fields,
+        offset: 0,
+        limit: 50,
+        total: 0,
+        pageSizeOptions,
+        setLimit: async (limit)=>{
+            ctx.limit = limit;
+            ctx.offset = 0;
+            localStorage.setItem(`database-table-page-size:${table.uuid}`, String(limit));
+            await ctx.reload();
+        },
         reload:async ()=>{
-            const request = await get(`/custom-tables/${table.uuid}/records`);
+            const request = await get(`/custom-tables/${table.uuid}/records`, {
+                params: {
+                    offset: ctx.offset,
+                    limit: ctx.limit
+                }
+            });
 
-		    rows = [...request];
+            rows = [...request.records];
+            ctx.total = request.total;
         }
     })
 
     onMount(()=>{
+        const savedLimit = Number(localStorage.getItem(`database-table-page-size:${table.uuid}`));
+        if (pageSizeOptions.includes(savedLimit)) {
+            ctx.limit = savedLimit;
+        }
         ctx.reload()
     })
 </script>
@@ -31,6 +55,6 @@
 
 <DatabaseTableTopBar bind:ctx bind:addMode></DatabaseTableTopBar>
 
-<DatabaseTableContent bind:ctx bind:rows></DatabaseTableContent>
+<DatabaseTableContent bind:ctx bind:rows bind:edited></DatabaseTableContent>
 
-<DatabaseTableBottomBar bind:ctx bind:addMode tableName={table.plural_name}></DatabaseTableBottomBar>
+<DatabaseTableBottomBar bind:ctx bind:addMode bind:edited bind:rows tableName={table.plural_name}></DatabaseTableBottomBar>

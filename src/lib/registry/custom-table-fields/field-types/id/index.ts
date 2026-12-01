@@ -1,0 +1,24 @@
+import type { CustomFieldType } from '../../custom-table-field-type';
+
+import UUIDDisplay from './components/UUIDDisplay.svelte';
+
+import type { UUIDFieldConfig, UUIDFieldValue } from './types';
+
+export const textFieldType: CustomFieldType<
+    UUIDFieldConfig,
+    UUIDFieldValue
+> = {
+    type: 'id',
+    label: 'ID',
+    description: 'Un id unique',
+
+    defaultConfig: () => ({
+    }),
+
+    ConfigComponent: null,
+    InputComponent: null,
+    DisplayComponent: UUIDDisplay
+};
+
+export type { UUIDFieldConfig, UUIDFieldValue };
+export default textFieldType;

@@ -1,14 +1,32 @@
 import { createTypeRegistry } from '../registry';
 import type { CustomFieldType } from './custom-table-field-type';
 
-export const customTableFieldTypes = createTypeRegistry<CustomFieldType>();
-
+export const customTableFieldTypes = createTypeRegistry<CustomFieldType<any, any>>();
 
 import textFieldType from './field-types/text';
 import uuidFieldType from './field-types/uuid';
+import idFieldType from './field-types/id';
+import booleanFieldType from './field-types/boolean';
+import dateFieldType from './field-types/date';
+import dateTimeFieldType from './field-types/datetime';
+import decimalFieldType from './field-types/decimal';
+import jsonFieldType from './field-types/json';
+import multiSelectFieldType from './field-types/multiselect';
+import numberFieldType from './field-types/number';
+import relationFieldType from './field-types/relation';
+import selectFieldType from './field-types/select';
 
 export function registerDefaultFieldType() {
-    customTableFieldTypes.register(textFieldType)
-    customTableFieldTypes.register(uuidFieldType)
-    
+	customTableFieldTypes.register(textFieldType);
+	customTableFieldTypes.register(uuidFieldType);
+	customTableFieldTypes.register(idFieldType);
+	customTableFieldTypes.register(booleanFieldType);
+	customTableFieldTypes.register(dateFieldType);
+	customTableFieldTypes.register(dateTimeFieldType);
+	customTableFieldTypes.register(decimalFieldType);
+	customTableFieldTypes.register(jsonFieldType);
+	customTableFieldTypes.register(multiSelectFieldType);
+	customTableFieldTypes.register(numberFieldType);
+	customTableFieldTypes.register(relationFieldType);
+	customTableFieldTypes.register(selectFieldType);
 }

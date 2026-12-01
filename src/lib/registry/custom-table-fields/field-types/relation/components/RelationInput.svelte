@@ -1,0 +1,430 @@
+<script lang="ts">
+	import { Check, ChevronDown, LoaderCircle, Search, X } from '@lucide/svelte';
+	import Button from '#lib/components/ui/button/button.svelte';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { get } from '#lib/api.js';
+	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
+	import type { RelationFieldConfig, RelationFieldValue } from '../types';
+
+	type SearchField = {
+		field_type: string;
+		normalized_name: string;
+		props?: Record<string, unknown>;
+	};
+
+	type RelationRecord = {
+		id: string | number;
+		table_uuid: string;
+		values: Record<string, unknown>;
+	};
+
+	let {
+		value,
+		config,
+		onChange,
+		required = false
+	}: {
+		value: RelationFieldValue;
+		config: RelationFieldConfig;
+		onChange: (value: RelationFieldValue) => void;
+		required?: boolean;
+	} = $props();
+
+	const tables = customTables.selectAll();
+	const relatedTable = $derived($tables.find((table) => table.uuid === config.table_uuid));
+
+	let open = $state(false);
+	let query = $state('');
+	let records = $state<RelationRecord[]>([]);
+	let selectedRecord = $state<RelationRecord | null>(null);
+	let loading = $state(false);
+	let searchError = $state('');
+	let selectedRecordError = $state('');
+	let requestSequence = 0;
+
+	function isObject(value: unknown): value is Record<string, unknown> {
+		return typeof value === 'object' && value !== null && !Array.isArray(value);
+	}
+
+	function isRelationRecord(value: unknown): value is RelationRecord {
+		return (
+			isObject(value) &&
+			(typeof value.id === 'string' || typeof value.id === 'number') &&
+			typeof value.table_uuid === 'string' &&
+			isObject(value.values)
+		);
+	}
+
+	function getSearchFields(fields: unknown): SearchField[] {
+		if (!Array.isArray(fields)) return [];
+
+		return fields.flatMap((field) => {
+			if (
+				!isObject(field) ||
+				typeof field.field_type !== 'string' ||
+				typeof field.normalized_name !== 'string'
+			) {
+				return [];
+			}
+
+			return [
+				{
+					field_type: field.field_type,
+					normalized_name: field.normalized_name,
+					props: isObject(field.props) ? field.props : undefined
+				}
+			];
+		});
+	}
+
+	function errorMessage(error: unknown, fallback: string) {
+		if (error instanceof Error && error.message) return error.message;
+
+		if (isObject(error) && isObject(error.response) && isObject(error.response.data)) {
+			const message = error.response.data.error;
+			if (typeof message === 'string') return message;
+		}
+
+		return fallback;
+	}
+
+	function optionValuesMatching(field: SearchField, search: string) {
+		const options = field.props?.options;
+		if (!Array.isArray(options)) return [];
+
+		const normalizedSearch = search.toLocaleLowerCase();
+		const matches = options.flatMap((option) => {
+			if (typeof option === 'string') {
+				return option.toLocaleLowerCase().includes(normalizedSearch) ? [option] : [];
+			}
+
+			if (!isObject(option)) return [];
+
+			const optionValue = option.value;
+			if (
+				typeof optionValue !== 'string' &&
+				typeof optionValue !== 'number' &&
+				typeof optionValue !== 'boolean'
+			) {
+				return [];
+			}
+
+			const label = typeof option.label === 'string' ? option.label : String(optionValue);
+			return label.toLocaleLowerCase().includes(normalizedSearch) ||
+				String(optionValue).toLocaleLowerCase().includes(normalizedSearch)
+				? [optionValue]
+				: [];
+		});
+
+		return [...new Set(matches)];
+	}
+
+	function buildSearchFilters(fields: SearchField[], search: string) {
+		const clauses: Record<string, unknown>[] = [];
+		const normalizedSearch = search.toLocaleLowerCase();
+		const numericSearch = Number(search);
+
+		for (const field of fields) {
+			const name = field.normalized_name;
+
+			switch (field.field_type) {
+				case 'text':
+					clauses.push({ [name]: { contains: search } });
+					break;
+				case 'number':
+				case 'decimal':
+					if (Number.isFinite(numericSearch)) {
+						clauses.push({ [name]: { eq: numericSearch } });
+					}
+					break;
+				case 'boolean':
+					if (['true', 'oui', 'yes', 'vrai', '1'].includes(normalizedSearch)) {
+						clauses.push({ [name]: { eq: true } });
+					} else if (['false', 'non', 'no', 'faux', '0'].includes(normalizedSearch)) {
+						clauses.push({ [name]: { eq: false } });
+					}
+					break;
+				case 'select': {
+					const options = optionValuesMatching(field, search);
+					if (options.length > 0) clauses.push({ [name]: { in: options } });
+					break;
+				}
+				case 'multi_select':
+				case 'multiselect':
+					for (const option of optionValuesMatching(field, search)) {
+						clauses.push({ [name]: { contains: option } });
+					}
+					break;
+				case 'date':
+					if (/^\d{4}-\d{2}-\d{2}$/.test(search)) {
+						clauses.push({ [name]: { eq: search } });
+					}
+					break;
+				case 'datetime':
+					if (/^\d{4}-\d{2}-\d{2}T/.test(search) && !Number.isNaN(Date.parse(search))) {
+						clauses.push({ [name]: { eq: search } });
+					}
+					break;
+				case 'id':
+					if (/^\d+$/.test(search) && Number.isSafeInteger(numericSearch)) {
+						clauses.push({ [name]: { eq: numericSearch } });
+					}
+					break;
+				case 'relation':
+				case 'uuid':
+					clauses.push({ [name]: { eq: search } });
+					break;
+			}
+		}
+
+		return clauses;
+	}
+
+	async function searchRecords(
+		tableUuid: string,
+		fields: SearchField[],
+		search: string,
+		requestId: number
+	) {
+		loading = true;
+		searchError = '';
+
+		try {
+			const params: Record<string, string | number> = { limit: 20 };
+
+			if (search) {
+				const clauses = buildSearchFilters(fields, search);
+				if (clauses.length === 0) {
+					records = [];
+					return;
+				}
+				params['$filters'] = JSON.stringify({ $or: clauses });
+			}
+
+			const response: unknown = await get(`/custom-tables/${tableUuid}/records`, { params });
+			if (!isObject(response) || !Array.isArray(response.records)) {
+				throw new Error('La réponse de recherche est invalide.');
+			}
+
+			const resultRecords = response.records;
+			if (!resultRecords.every(isRelationRecord)) {
+				throw new Error('La réponse contient des entrées invalides.');
+			}
+
+			if (requestId === requestSequence) records = resultRecords;
+		} catch (error) {
+			if (requestId === requestSequence) {
+				records = [];
+				searchError = errorMessage(error, 'Impossible de rechercher les entrées.');
+			}
+		} finally {
+			if (requestId === requestSequence) loading = false;
+		}
+	}
+
+	$effect(() => {
+		const isOpen = open;
+		const search = query.trim();
+		const tableUuid = config.table_uuid;
+		const table = relatedTable;
+		const fields = table ? getSearchFields(table.custom_fields) : null;
+		const requestId = ++requestSequence;
+
+		if (!isOpen) return;
+		if (!tableUuid || !table || !fields) {
+			records = [];
+			loading = false;
+			searchError = 'La table liée est introuvable.';
+			return;
+		}
+
+		const timeout = setTimeout(
+			() => {
+				void searchRecords(tableUuid, fields, search, requestId);
+			},
+			search ? 250 : 0
+		);
+
+		return () => clearTimeout(timeout);
+	});
+
+	$effect(() => {
+		const isOpen = open;
+		const selectedValue = value;
+		const tableUuid = config.table_uuid;
+		const matchingRecord = records.find((record) => String(record.id) === String(selectedValue));
+
+		if (selectedValue == null || !tableUuid) {
+			selectedRecord = null;
+			selectedRecordError = '';
+			return;
+		}
+
+		if (!isOpen) return;
+
+		if (matchingRecord) {
+			selectedRecord = matchingRecord;
+			selectedRecordError = '';
+			return;
+		}
+
+		if (
+			selectedRecord &&
+			String(selectedRecord.id) === String(selectedValue) &&
+			selectedRecord.table_uuid === tableUuid
+		) {
+			return;
+		}
+
+		let cancelled = false;
+		get(
+			`/custom-tables/${encodeURIComponent(tableUuid)}/records/${encodeURIComponent(String(selectedValue))}`
+		)
+			.then((record: unknown) => {
+				if (cancelled) return;
+				if (!isRelationRecord(record)) throw new Error('L’entrée liée est invalide.');
+				selectedRecord = record;
+				selectedRecordError = '';
+			})
+			.catch((error: unknown) => {
+				if (!cancelled) {
+					selectedRecord = null;
+					selectedRecordError = errorMessage(error, 'Impossible de charger l’entrée liée.');
+				}
+			});
+
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	function valueLabel(value: unknown): string {
+		if (typeof value === 'string' || typeof value === 'number') return String(value);
+		if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
+		if (Array.isArray(value)) return value.map(valueLabel).filter(Boolean).join(', ');
+		return '';
+	}
+
+	function recordLabel(record: RelationRecord) {
+		const fields = relatedTable?.custom_fields ?? [];
+		const preferredNames = new Set([
+			'nom',
+			'name',
+			'title',
+			'titre',
+			'label',
+			'libelle',
+			'email',
+			'reference',
+			'numero'
+		]);
+		const candidates = fields.filter(
+			(field) => field.field_type !== 'id' && field.field_type !== 'uuid'
+		);
+		const labelField =
+			candidates.find(
+				(field) =>
+					preferredNames.has(field.normalized_name.toLocaleLowerCase()) &&
+					valueLabel(record.values[field.normalized_name])
+			) ?? candidates.find((field) => valueLabel(record.values[field.normalized_name]));
+		const label = labelField ? valueLabel(record.values[labelField.normalized_name]) : '';
+
+		return label || `Entrée #${record.id}`;
+	}
+
+	function selectRecord(record: RelationRecord) {
+		selectedRecord = record;
+		selectedRecordError = '';
+		onChange(record.id);
+	}
+
+	function clearSelection() {
+		selectedRecord = null;
+		onChange(null);
+	}
+
+	const selectedLabel = $derived(
+		value == null
+			? ''
+			: selectedRecord &&
+				  selectedRecord.table_uuid === config.table_uuid &&
+				  String(selectedRecord.id) === String(value)
+				? recordLabel(selectedRecord)
+				: `Entrée #${value}`
+	);
+</script>
+
+<DropdownMenu.Root bind:open>
+	<DropdownMenu.Trigger>
+		{#snippet child({ props })}
+			<Button
+				{...props}
+				variant="outline"
+				size="xs"
+				class="w-full min-w-0 justify-between"
+				aria-label={selectedLabel || 'Choisir une entrée liée'}
+				aria-required={required}
+				disabled={!config.table_uuid}
+			>
+				<span class="min-w-0 truncate">
+					{selectedLabel ||
+						`Choisir ${relatedTable?.singular_name?.toLocaleLowerCase() ?? 'une entrée'}`}
+				</span>
+				<ChevronDown class="size-3 shrink-0" />
+			</Button>
+		{/snippet}
+	</DropdownMenu.Trigger>
+	<DropdownMenu.Content align="start" class="w-72">
+		<div class="px-1 pb-1">
+			<div class="relative">
+				<Search
+					class="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
+				/>
+				<Input
+					type="search"
+					value={query}
+					oninput={(event) => (query = event.currentTarget.value)}
+					onkeydown={(event) => event.stopPropagation()}
+					placeholder="Rechercher une entrée..."
+					class="h-8 pl-7"
+					aria-label="Rechercher une entrée liée"
+				/>
+			</div>
+		</div>
+
+		{#if !required}
+			<DropdownMenu.Item onclick={clearSelection}>
+				<X class="size-3.5 text-muted-foreground" />
+				Aucune relation
+			</DropdownMenu.Item>
+			<DropdownMenu.Separator />
+		{/if}
+
+		{#if selectedRecordError}
+			<p class="px-2 py-1 text-xs text-destructive" role="alert">{selectedRecordError}</p>
+		{/if}
+		{#if searchError}
+			<p class="px-2 py-2 text-xs text-destructive" role="alert">{searchError}</p>
+		{:else if loading}
+			<div class="flex items-center gap-2 px-2 py-2 text-xs text-muted-foreground" role="status">
+				<LoaderCircle class="size-3.5 animate-spin" />
+				Recherche...
+			</div>
+		{:else if records.length === 0}
+			<p class="px-2 py-2 text-xs text-muted-foreground">
+				{query ? 'Aucune entrée trouvée.' : 'Aucune entrée disponible.'}
+			</p>
+		{:else}
+			{#each records as record (String(record.id))}
+				<DropdownMenu.Item onclick={() => selectRecord(record)} class="min-w-0">
+					<span class="min-w-0 flex-1 truncate">{recordLabel(record)}</span>
+					<span class="text-xs text-muted-foreground">#{record.id}</span>
+					{#if String(value) === String(record.id)}
+						<Check class="size-3.5" />
+					{/if}
+				</DropdownMenu.Item>
+			{/each}
+		{/if}
+	</DropdownMenu.Content>
+</DropdownMenu.Root>
