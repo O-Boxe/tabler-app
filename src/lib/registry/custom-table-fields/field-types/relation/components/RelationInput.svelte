@@ -120,7 +120,7 @@
 		return [...new Set(matches)];
 	}
 
-	function buildSearchFilters(fields: SearchField[], search: string) {
+	function buildDirectSearchFilters(fields: SearchField[], search: string) {
 		const clauses: Record<string, unknown>[] = [];
 		const normalizedSearch = search.toLocaleLowerCase();
 		const numericSearch = Number(search);
@@ -168,12 +168,13 @@
 					break;
 				case 'id':
 					if (/^\d+$/.test(search) && Number.isSafeInteger(numericSearch)) {
-						clauses.push({ [name]: { eq: numericSearch } });
+						clauses.push({ [name]: { contains : numericSearch } });
 					}
 					break;
-				case 'relation':
 				case 'uuid':
-					clauses.push({ [name]: { eq: search } });
+					clauses.push({ [name]: { contains : search } });
+					break;
+				case 'relation':
 					break;
 			}
 		}
@@ -194,7 +195,7 @@
 			const params: Record<string, string | number> = { limit: 20 };
 
 			if (search) {
-				const clauses = buildSearchFilters(fields, search);
+				const clauses = buildDirectSearchFilters(fields, search);
 				if (clauses.length === 0) {
 					records = [];
 					return;
@@ -371,23 +372,23 @@
 					{selectedLabel ||
 						`Choisir ${relatedTable?.singular_name?.toLocaleLowerCase() ?? 'une entrée'}`}
 				</span>
-				<ChevronDown class="size-3 shrink-0" />
+				<ChevronDown class="size-3 shrink-0 text-muted-foreground/70" aria-hidden="true" />
 			</Button>
 		{/snippet}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="start" class="w-72">
 		<div class="px-1 pb-1">
-			<div class="relative">
-				<Search
-					class="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
-				/>
+			<div
+				class="flex h-8 items-center gap-2 rounded-md border border-input bg-background px-2 shadow-xs transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+			>
+				<Search class="size-3 shrink-0 text-muted-foreground/60" aria-hidden="true" />
 				<Input
 					type="search"
 					value={query}
 					oninput={(event) => (query = event.currentTarget.value)}
 					onkeydown={(event) => event.stopPropagation()}
 					placeholder="Rechercher une entrée..."
-					class="h-8 pl-7"
+					class="h-full border-0 bg-transparent px-0 py-0 text-sm shadow-none focus-visible:border-0 focus-visible:ring-0"
 					aria-label="Rechercher une entrée liée"
 				/>
 			</div>
@@ -395,7 +396,7 @@
 
 		{#if !required}
 			<DropdownMenu.Item onclick={clearSelection}>
-				<X class="size-3.5 text-muted-foreground" />
+				<X class="size-3 text-muted-foreground/60" aria-hidden="true" />
 				Aucune relation
 			</DropdownMenu.Item>
 			<DropdownMenu.Separator />
@@ -408,7 +409,7 @@
 			<p class="px-2 py-2 text-xs text-destructive" role="alert">{searchError}</p>
 		{:else if loading}
 			<div class="flex items-center gap-2 px-2 py-2 text-xs text-muted-foreground" role="status">
-				<LoaderCircle class="size-3.5 animate-spin" />
+				<LoaderCircle class="size-3 animate-spin text-muted-foreground/70" aria-hidden="true" />
 				Recherche...
 			</div>
 		{:else if records.length === 0}
@@ -421,7 +422,7 @@
 					<span class="min-w-0 flex-1 truncate">{recordLabel(record)}</span>
 					<span class="text-xs text-muted-foreground">#{record.id}</span>
 					{#if String(value) === String(record.id)}
-						<Check class="size-3.5" />
+						<Check class="size-3 text-muted-foreground/70" aria-hidden="true" />
 					{/if}
 				</DropdownMenu.Item>
 			{/each}
