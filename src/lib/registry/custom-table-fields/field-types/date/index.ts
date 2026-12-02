@@ -7,6 +7,7 @@ const dateFieldType: CustomFieldType<DateFieldConfig, DateFieldValue> = {
 	type: 'date',
 	label: 'Date',
 	description: 'Une date au format AAAA-MM-JJ',
+	filterOperators: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'],
 	defaultConfig: () => ({}),
 	ConfigComponent: null,
 	InputComponent: DateInput,

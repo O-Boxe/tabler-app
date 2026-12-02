@@ -1,10 +1,19 @@
 <script lang="ts">
-	import { LoaderCircle, Search, X } from '@lucide/svelte';
+	import { getContext } from 'svelte';
+	import { Filter, LoaderCircle, Search, X } from '@lucide/svelte';
+	import Button from '#lib/components/ui/button/button.svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { get } from '#lib/api.js';
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 	import CustomTableRecordCard from '#lib/registry/custom-tables/components/custom-table-record-card.svelte';
+	import { resolveRelationFilterFields } from '../relation-filter-fields';
+	import RelationRecordPickerDialog from './RelationRecordPickerDialog.svelte';
+	import {
+		RELATION_PICKER_CONTEXT,
+		type RelationPickerContext,
+		type RelationRecord
+	} from './relation-picker-context';
 	import type { RelationFieldConfig, RelationFieldValue } from '../types';
 
 	type SearchField = {
@@ -12,12 +21,6 @@
 		field_type: string;
 		normalized_name: string;
 		props?: Record<string, unknown>;
-	};
-
-	type RelationRecord = {
-		id: string | number;
-		table_uuid: string;
-		values: Record<string, unknown>;
 	};
 
 	let {
@@ -32,10 +35,12 @@
 		required?: boolean;
 	} = $props();
 
+	const relationPicker = getContext<RelationPickerContext | undefined>(RELATION_PICKER_CONTEXT);
 	const tables = customTables.selectAll();
 	const relatedTable = $derived($tables.find((table) => table.uuid === config.table_uuid));
 
 	let open = $state(false);
+	let pickerOpen = $state(false);
 	let query = $state('');
 	let records = $state<RelationRecord[]>([]);
 	let selectedRecord = $state<RelationRecord | null>(null);
@@ -233,22 +238,8 @@
 		const tableUuid = config.table_uuid;
 		const table = relatedTable;
 		const searchFields = table ? getSearchFields(table.custom_fields) : [];
-		const filterableSearchFields = searchFields.filter((field) => field.field_type !== 'relation');
-		const idFilterFields = filterableSearchFields.filter(
-			(field) => field.field_type === 'id' || field.normalized_name === 'id'
-		);
 		const configuredFilterFields = table?.relation_filter_fields;
-		const wasDefaultAllFields =
-			Array.isArray(configuredFilterFields) &&
-			configuredFilterFields.length === filterableSearchFields.length &&
-			filterableSearchFields.every((field) => configuredFilterFields.includes(field.uuid));
-		const allowedFilterFields =
-			configuredFilterFields == null || wasDefaultAllFields
-				? idFilterFields.map((field) => field.uuid)
-				: configuredFilterFields;
-		const fields = table
-			? filterableSearchFields.filter((field) => allowedFilterFields.includes(field.uuid))
-			: null;
+		const fields = table ? resolveRelationFilterFields(searchFields, configuredFilterFields) : null;
 		const requestId = ++requestSequence;
 
 		if (!isOpen) return;
@@ -328,6 +319,15 @@
 		onChange(null);
 	}
 
+	function openAdvancedPicker() {
+		open = false;
+		if (relationPicker) {
+			relationPicker.openPicker({ tableUuid: config.table_uuid, onSelect: selectRecord });
+			return;
+		}
+		pickerOpen = true;
+	}
+
 	const matchingSelectedRecord = $derived(
 		selectedRecord &&
 			selectedRecord.table_uuid === config.table_uuid &&
@@ -361,7 +361,7 @@
 			>
 				<Search class="size-3 shrink-0 text-muted-foreground/60" aria-hidden="true" />
 				<Input
-					type="search"
+					type="text"
 					value={query}
 					oninput={(event) => (query = event.currentTarget.value)}
 					onkeydown={(event) => event.stopPropagation()}
@@ -369,8 +369,25 @@
 					class="h-full border-0 bg-transparent px-0 py-0 text-sm shadow-none focus-visible:border-0 focus-visible:ring-0"
 					aria-label="Rechercher une entrée liée"
 				/>
+				{#if query}
+					<Button
+						variant="ghost"
+						size="icon-xs"
+						class="size-5 text-muted-foreground"
+						aria-label="Effacer la recherche"
+						onclick={() => (query = '')}
+					>
+						<X class="size-3" />
+					</Button>
+				{/if}
 			</div>
 		</div>
+
+		<DropdownMenu.Item onclick={openAdvancedPicker}>
+			<Filter class="size-3 text-muted-foreground/70" aria-hidden="true" />
+			Parcourir avec des filtres avancés
+		</DropdownMenu.Item>
+		<DropdownMenu.Separator />
 
 		{#if !required}
 			<DropdownMenu.Item onclick={clearSelection}>
@@ -410,3 +427,13 @@
 		{/if}
 	</DropdownMenu.Content>
 </DropdownMenu.Root>
+
+{#if !relationPicker}
+	{#if pickerOpen}
+		<RelationRecordPickerDialog
+			bind:open={pickerOpen}
+			tableUuid={config.table_uuid}
+			onSelect={selectRecord}
+		/>
+	{/if}
+{/if}

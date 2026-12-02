@@ -1,0 +1,211 @@
+import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
+import type {
+	CustomTableField,
+	FilterOperator
+} from '../../custom-table-fields/custom-table-field-type';
+
+export type FilterMode = 'and' | 'or';
+
+export interface FilterGroup {
+	kind: 'group';
+	id: string;
+	mode: FilterMode;
+	children: FilterNode[];
+}
+
+export interface FilterRule {
+	kind: 'rule';
+	id: string;
+	fieldUuid: string;
+	operator: string;
+	value: unknown;
+}
+
+export interface FilterRelationGroup {
+	kind: 'relation';
+	id: string;
+	fieldUuid: string;
+	group: FilterGroup;
+}
+
+export type FilterNode = FilterGroup | FilterRule | FilterRelationGroup;
+export type ApiFilter = Record<string, unknown> | null;
+
+let nextFilterNodeId = 0;
+
+export function createFilterId() {
+	nextFilterNodeId += 1;
+	return `filter-${nextFilterNodeId}`;
+}
+
+export function createFilterGroup(mode: FilterMode = 'and'): FilterGroup {
+	return { kind: 'group', id: createFilterId(), mode, children: [] };
+}
+
+export function getFieldType(field: CustomTableField) {
+	return customTableFieldTypes.get(field.field_type);
+}
+
+export function getChildFields(field: CustomTableField) {
+	const fieldType = getFieldType(field);
+	if (!fieldType?.getChildFields) return [];
+
+	return fieldType.getChildFields(field.props ?? fieldType.defaultConfig());
+}
+
+export function getFilterableFields(fields: CustomTableField[]) {
+	return fields.filter((field) => (getFieldType(field)?.filterOperators.length ?? 0) > 0);
+}
+
+export function createFilterRule(field: CustomTableField): FilterRule {
+	const fieldType = getFieldType(field);
+	const operator = fieldType?.filterOperators[0] ?? 'eq';
+	let value: unknown = null;
+
+	switch (field.field_type) {
+		case 'text':
+		case 'uuid':
+			value = '';
+			break;
+		case 'id':
+			value = '';
+			break;
+		case 'multiselect':
+		case 'multi_select':
+			value = [];
+			break;
+		case 'boolean':
+			value = false;
+			break;
+	}
+
+	return {
+		kind: 'rule',
+		id: createFilterId(),
+		fieldUuid: field.uuid,
+		operator,
+		value
+	};
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseFilterItems(value: unknown, fields: CustomTableField[]): FilterNode[] {
+	if (!isObject(value)) return [];
+
+	const parsed: FilterNode[] = [];
+
+	for (const [fieldName, condition] of Object.entries(value)) {
+		if ((fieldName === '$and' || fieldName === '$or') && Array.isArray(condition)) {
+			const mode: FilterMode = fieldName === '$and' ? 'and' : 'or';
+			parsed.push({
+				...createFilterGroup(mode),
+				children: condition.flatMap((item) => parseFilterItems(item, fields))
+			});
+			continue;
+		}
+		if (fieldName.startsWith('$')) continue;
+		const field = fields.find((candidate) => candidate.normalized_name === fieldName);
+		if (!field || !isObject(condition)) continue;
+
+		const fieldType = getFieldType(field);
+		const operator = Object.keys(condition).find((key) =>
+			fieldType?.filterOperators.includes(key as FilterOperator)
+		);
+
+		if (operator) {
+			parsed.push({
+				kind: 'rule',
+				id: createFilterId(),
+				fieldUuid: field.uuid,
+				operator,
+				value: condition[operator]
+			});
+			continue;
+		}
+
+		const childFields = getChildFields(field);
+		if (childFields.length > 0) {
+			parsed.push({
+				kind: 'relation',
+				id: createFilterId(),
+				fieldUuid: field.uuid,
+				group: parseFilterGroup(condition, childFields)
+			});
+		}
+	}
+
+	return parsed;
+}
+
+function parseFilterGroup(value: unknown, fields: CustomTableField[]): FilterGroup {
+	const parsed = parseFilterItems(value, fields);
+	if (parsed.length === 1 && parsed[0].kind === 'group') return parsed[0];
+	return { ...createFilterGroup(), children: parsed };
+}
+
+export function parseApiFilter(value: unknown, fields: CustomTableField[]): FilterGroup {
+	return parseFilterGroup(value, fields);
+}
+
+function hasValue(value: unknown) {
+	if (value == null || value === '') return false;
+	if (Array.isArray(value)) return value.length > 0;
+	return true;
+}
+
+function serializeRule(rule: FilterRule, fields: CustomTableField[]): ApiFilter {
+	const field = fields.find((candidate) => candidate.uuid === rule.fieldUuid);
+	const fieldType = field ? getFieldType(field) : undefined;
+	if (
+		!field ||
+		!fieldType?.filterOperators.includes(rule.operator as FilterOperator) ||
+		!hasValue(rule.value)
+	) {
+		return null;
+	}
+
+	if (rule.operator === 'in') {
+		const values = Array.isArray(rule.value) ? rule.value.filter(hasValue) : [rule.value];
+		return values.length > 0 ? { [field.normalized_name]: { in: values } } : null;
+	}
+
+	if (
+		rule.operator === 'contains' &&
+		(field.field_type === 'multiselect' || field.field_type === 'multi_select') &&
+		Array.isArray(rule.value)
+	) {
+		const clauses = rule.value.filter(hasValue).map((value) => ({
+			[field.normalized_name]: { contains: value }
+		}));
+		if (clauses.length === 0) return null;
+		return clauses.length === 1 ? clauses[0] : { $and: clauses };
+	}
+
+	return { [field.normalized_name]: { [rule.operator]: rule.value } };
+}
+
+function serializeGroup(group: FilterGroup, fields: CustomTableField[]): ApiFilter {
+	const children = group.children.flatMap((node) => {
+		const filter = serializeNode(node, fields);
+		return filter ? [filter] : [];
+	});
+
+	return children.length > 0 ? { [`$${group.mode}`]: children } : null;
+}
+
+function serializeNode(node: FilterNode, fields: CustomTableField[]): ApiFilter {
+	if (node.kind === 'group') return serializeGroup(node, fields);
+	if (node.kind === 'rule') return serializeRule(node, fields);
+
+	const field = fields.find((candidate) => candidate.uuid === node.fieldUuid);
+	if (!field) return null;
+	const nested = serializeGroup(node.group, getChildFields(field));
+	return nested ? { [field.normalized_name]: nested } : null;
+}
+
+export function serializeApiFilter(group: FilterGroup, fields: CustomTableField[]): ApiFilter {
+	return serializeGroup(group, fields);
+}

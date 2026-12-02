@@ -1,13 +1,30 @@
 <script>
-	import { onMount } from "svelte";
+	import { onMount, setContext } from "svelte";
 	import { get } from "../../../../../../lib/api";
 	import DatabaseTableBottomBar from "./database-table-bottom-bar.svelte";
 	import DatabaseTableContent from "./database-table-content.svelte";
 	import DatabaseTableTopBar from "./database-table-top-bar.svelte";
+	import RelationRecordPickerDialog from "#lib/registry/custom-table-fields/field-types/relation/components/RelationRecordPickerDialog.svelte";
+	import { RELATION_PICKER_CONTEXT } from "#lib/registry/custom-table-fields/field-types/relation/components/relation-picker-context";
 
     let {
         table
     } = $props()
+
+    let relationPickerOpen = $state(false)
+    let relationPickerRequest = $state(null)
+
+    setContext(RELATION_PICKER_CONTEXT, {
+        openPicker(request) {
+            relationPickerRequest = request
+            relationPickerOpen = true
+        }
+    })
+
+    function selectRelationRecord(record) {
+        relationPickerRequest?.onSelect(record)
+        relationPickerOpen = false
+    }
 
     let addMode = $state(false)
 
@@ -52,9 +69,14 @@
     })
 </script>
 
-
 <DatabaseTableTopBar bind:ctx bind:addMode></DatabaseTableTopBar>
 
 <DatabaseTableContent bind:ctx bind:rows bind:edited></DatabaseTableContent>
 
 <DatabaseTableBottomBar bind:ctx bind:addMode bind:edited bind:rows tableName={table.plural_name}></DatabaseTableBottomBar>
+
+<RelationRecordPickerDialog
+    bind:open={relationPickerOpen}
+    tableUuid={relationPickerRequest?.tableUuid ?? ""}
+    onSelect={selectRelationRecord}
+/>

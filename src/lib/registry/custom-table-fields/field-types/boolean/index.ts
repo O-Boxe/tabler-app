@@ -7,6 +7,7 @@ const booleanFieldType: CustomFieldType<BooleanFieldConfig, BooleanFieldValue> =
 	type: 'boolean',
 	label: 'Booléen',
 	description: 'Une valeur vraie ou fausse',
+	filterOperators: ['eq', 'ne'],
 	defaultConfig: () => ({}),
 	ConfigComponent: null,
 	InputComponent: BooleanInput,

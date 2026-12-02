@@ -7,6 +7,7 @@ const jsonFieldType: CustomFieldType<JsonFieldConfig, JsonFieldValue> = {
 	type: 'json',
 	label: 'JSON',
 	description: 'Une valeur JSON structurée',
+	filterOperators: [],
 	defaultConfig: () => ({}),
 	ConfigComponent: null,
 	InputComponent: JsonInput,

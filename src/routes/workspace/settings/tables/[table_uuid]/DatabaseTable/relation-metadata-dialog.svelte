@@ -5,6 +5,7 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { put } from '#lib/api.js';
+	import { resolveRelationFilterFields } from '#lib/registry/custom-table-fields/field-types/relation/relation-filter-fields';
 	import { toast } from 'svelte-sonner';
 
 	type TableField = {
@@ -80,10 +81,6 @@
 			(field) => field.field_type === 'id' || field.normalized_name === 'id'
 		);
 		const configuredFilterFields = table.relation_filter_fields;
-		const wasDefaultAllFields =
-			Array.isArray(configuredFilterFields) &&
-			configuredFilterFields.length === filterableFields.length &&
-			filterableFields.every((field) => configuredFilterFields.includes(field.uuid));
 		const groups =
 			table.relation_display_fields == null
 				? [idField ? [idField.uuid] : [], []]
@@ -91,12 +88,9 @@
 		while (groups.length < 2) groups.push([]);
 		displayGroups = groups;
 
-		filterFields =
-			configuredFilterFields == null || wasDefaultAllFields
-				? idField
-					? [idField.uuid]
-					: []
-				: [...configuredFilterFields];
+		filterFields = resolveRelationFilterFields(table.custom_fields, configuredFilterFields).map(
+			(field) => field.uuid
+		);
 		displaySelections = groups.map(() => '');
 		filterSearch = '';
 		previewOpen = true;

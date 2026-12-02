@@ -1,4 +1,4 @@
-import { CustomTableField } from "../custom-table-fields/custom-table-field-type";
+import type { CustomTableField } from '../custom-table-fields/custom-table-field-type';
 
 export interface CustomTable {
 	uuid: string;
