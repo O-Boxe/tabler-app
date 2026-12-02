@@ -1,13 +1,14 @@
 <script lang="ts">
-	import { Check, ChevronDown, LoaderCircle, Search, X } from '@lucide/svelte';
-	import Button from '#lib/components/ui/button/button.svelte';
+	import { LoaderCircle, Search, X } from '@lucide/svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { get } from '#lib/api.js';
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
+	import CustomTableRecordCard from '#lib/registry/custom-tables/components/custom-table-record-card.svelte';
 	import type { RelationFieldConfig, RelationFieldValue } from '../types';
 
 	type SearchField = {
+		uuid: string;
 		field_type: string;
 		normalized_name: string;
 		props?: Record<string, unknown>;
@@ -62,6 +63,7 @@
 		return fields.flatMap((field) => {
 			if (
 				!isObject(field) ||
+				typeof field.uuid !== 'string' ||
 				typeof field.field_type !== 'string' ||
 				typeof field.normalized_name !== 'string'
 			) {
@@ -70,6 +72,7 @@
 
 			return [
 				{
+					uuid: field.uuid,
 					field_type: field.field_type,
 					normalized_name: field.normalized_name,
 					props: isObject(field.props) ? field.props : undefined
@@ -168,11 +171,11 @@
 					break;
 				case 'id':
 					if (/^\d+$/.test(search) && Number.isSafeInteger(numericSearch)) {
-						clauses.push({ [name]: { contains : numericSearch } });
+						clauses.push({ [name]: { contains: numericSearch } });
 					}
 					break;
 				case 'uuid':
-					clauses.push({ [name]: { contains : search } });
+					clauses.push({ [name]: { contains: search } });
 					break;
 				case 'relation':
 					break;
@@ -229,7 +232,23 @@
 		const search = query.trim();
 		const tableUuid = config.table_uuid;
 		const table = relatedTable;
-		const fields = table ? getSearchFields(table.custom_fields) : null;
+		const searchFields = table ? getSearchFields(table.custom_fields) : [];
+		const filterableSearchFields = searchFields.filter((field) => field.field_type !== 'relation');
+		const idFilterFields = filterableSearchFields.filter(
+			(field) => field.field_type === 'id' || field.normalized_name === 'id'
+		);
+		const configuredFilterFields = table?.relation_filter_fields;
+		const wasDefaultAllFields =
+			Array.isArray(configuredFilterFields) &&
+			configuredFilterFields.length === filterableSearchFields.length &&
+			filterableSearchFields.every((field) => configuredFilterFields.includes(field.uuid));
+		const allowedFilterFields =
+			configuredFilterFields == null || wasDefaultAllFields
+				? idFilterFields.map((field) => field.uuid)
+				: configuredFilterFields;
+		const fields = table
+			? filterableSearchFields.filter((field) => allowedFilterFields.includes(field.uuid))
+			: null;
 		const requestId = ++requestSequence;
 
 		if (!isOpen) return;
@@ -251,7 +270,6 @@
 	});
 
 	$effect(() => {
-		const isOpen = open;
 		const selectedValue = value;
 		const tableUuid = config.table_uuid;
 		const matchingRecord = records.find((record) => String(record.id) === String(selectedValue));
@@ -261,8 +279,6 @@
 			selectedRecordError = '';
 			return;
 		}
-
-		if (!isOpen) return;
 
 		if (matchingRecord) {
 			selectedRecord = matchingRecord;
@@ -300,44 +316,11 @@
 		};
 	});
 
-	function valueLabel(value: unknown): string {
-		if (typeof value === 'string' || typeof value === 'number') return String(value);
-		if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
-		if (Array.isArray(value)) return value.map(valueLabel).filter(Boolean).join(', ');
-		return '';
-	}
-
-	function recordLabel(record: RelationRecord) {
-		const fields = relatedTable?.custom_fields ?? [];
-		const preferredNames = new Set([
-			'nom',
-			'name',
-			'title',
-			'titre',
-			'label',
-			'libelle',
-			'email',
-			'reference',
-			'numero'
-		]);
-		const candidates = fields.filter(
-			(field) => field.field_type !== 'id' && field.field_type !== 'uuid'
-		);
-		const labelField =
-			candidates.find(
-				(field) =>
-					preferredNames.has(field.normalized_name.toLocaleLowerCase()) &&
-					valueLabel(record.values[field.normalized_name])
-			) ?? candidates.find((field) => valueLabel(record.values[field.normalized_name]));
-		const label = labelField ? valueLabel(record.values[labelField.normalized_name]) : '';
-
-		return label || `Entrée #${record.id}`;
-	}
-
 	function selectRecord(record: RelationRecord) {
 		selectedRecord = record;
 		selectedRecordError = '';
 		onChange(record.id);
+		open = false;
 	}
 
 	function clearSelection() {
@@ -345,35 +328,30 @@
 		onChange(null);
 	}
 
-	const selectedLabel = $derived(
-		value == null
-			? ''
-			: selectedRecord &&
-				  selectedRecord.table_uuid === config.table_uuid &&
-				  String(selectedRecord.id) === String(value)
-				? recordLabel(selectedRecord)
-				: `Entrée #${value}`
+	const matchingSelectedRecord = $derived(
+		selectedRecord &&
+			selectedRecord.table_uuid === config.table_uuid &&
+			String(selectedRecord.id) === String(value)
+			? selectedRecord
+			: null
 	);
+	const selectedLabel = $derived(value == null ? '' : `Entrée #${value}`);
 </script>
 
 <DropdownMenu.Root bind:open>
 	<DropdownMenu.Trigger>
 		{#snippet child({ props })}
-			<Button
-				{...props}
-				variant="outline"
-				size="xs"
-				class="w-full min-w-0 justify-between"
-				aria-label={selectedLabel || 'Choisir une entrée liée'}
-				aria-required={required}
+			<CustomTableRecordCard
+				tableUuid={config.table_uuid}
+				record={matchingSelectedRecord}
+				asButton
+				triggerProps={props}
+				placeholder={selectedLabel ||
+					`Choisir ${relatedTable?.singular_name?.toLocaleLowerCase() ?? 'une entrée'}`}
+				ariaLabel={matchingSelectedRecord ? undefined : selectedLabel || 'Choisir une entrée liée'}
 				disabled={!config.table_uuid}
-			>
-				<span class="min-w-0 truncate">
-					{selectedLabel ||
-						`Choisir ${relatedTable?.singular_name?.toLocaleLowerCase() ?? 'une entrée'}`}
-				</span>
-				<ChevronDown class="size-3 shrink-0 text-muted-foreground/70" aria-hidden="true" />
-			</Button>
+				{required}
+			/>
 		{/snippet}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="start" class="w-72">
@@ -417,15 +395,18 @@
 				{query ? 'Aucune entrée trouvée.' : 'Aucune entrée disponible.'}
 			</p>
 		{:else}
-			{#each records as record (String(record.id))}
-				<DropdownMenu.Item onclick={() => selectRecord(record)} class="min-w-0">
-					<span class="min-w-0 flex-1 truncate">{recordLabel(record)}</span>
-					<span class="text-xs text-muted-foreground">#{record.id}</span>
-					{#if String(value) === String(record.id)}
-						<Check class="size-3 text-muted-foreground/70" aria-hidden="true" />
-					{/if}
-				</DropdownMenu.Item>
-			{/each}
+			<div class="space-y-1 px-1">
+				{#each records as record (String(record.id))}
+					<CustomTableRecordCard
+						tableUuid={config.table_uuid}
+						{record}
+						asButton
+						showChevron={false}
+						selected={String(value) === String(record.id)}
+						onSelect={() => selectRecord(record)}
+					/>
+				{/each}
+			</div>
 		{/if}
 	</DropdownMenu.Content>
 </DropdownMenu.Root>

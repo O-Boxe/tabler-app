@@ -5,11 +5,26 @@
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as ButtonGroup from "#lib/components/ui/button-group/index.js";
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
+	import {
+		registerCustomTables,
+		customTables
+	} from '#lib/registry/custom-tables/custom-tables-registry.ts';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
-	import { Plus, Check, X, ChevronLeft, ChevronRight, ChevronDown, Settings2, Trash2, Eraser } from '@lucide/svelte';
+	import {
+		Plus,
+		Check,
+		X,
+		ChevronLeft,
+		ChevronRight,
+		ChevronDown,
+		Settings2,
+		Trash2,
+		Eraser,
+		Link2
+	} from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { path } from '#lib/path.js';
+	import RelationMetadataDialog from './relation-metadata-dialog.svelte';
 
 	let {
 		ctx = $bindable(null),
@@ -20,6 +35,12 @@
 
 	let clearTableDialogOpen = $state(false);
 	let deleteTableDialogOpen = $state(false);
+	let relationMetadataDialogOpen = $state(false);
+
+	function saveRelationMetadata(metadata) {
+		ctx.table = { ...ctx.table, ...metadata };
+		customTables.update(ctx.table.uuid, metadata);
+	}
 
 	function clearTable() {
 		toast.promise(
@@ -227,6 +248,18 @@
 						<Eraser />
 						Vider la table
 					</DropdownMenu.Item>
+					<DropdownMenu.Sub>
+						<DropdownMenu.SubTrigger>
+							<Settings2 />
+							Configuration
+						</DropdownMenu.SubTrigger>
+						<DropdownMenu.SubContent>
+							<DropdownMenu.Item onclick={() => (relationMetadataDialogOpen = true)}>
+								<Link2 />
+								Relation
+							</DropdownMenu.Item>
+						</DropdownMenu.SubContent>
+					</DropdownMenu.Sub>
 					<DropdownMenu.Item
 						variant="destructive"
 						onclick={() => {
@@ -241,3 +274,9 @@
 		</div>
 	</div>
 </div>
+
+<RelationMetadataDialog
+	bind:open={relationMetadataDialogOpen}
+	table={ctx.table}
+	onSaved={saveRelationMetadata}
+/>

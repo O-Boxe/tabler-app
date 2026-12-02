@@ -10,4 +10,4 @@
 	} = $props();
 </script>
 
-<span class="break-words text-sm">{value}</span>
+<span class="break-words text-sm p-1">{value}</span>

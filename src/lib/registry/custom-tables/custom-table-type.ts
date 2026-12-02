@@ -8,6 +8,8 @@ export interface CustomTable {
 	slug: string;
 	symbol: string;
 	custom_fields: Array<CustomTableField>;
+	relation_display_fields?: string[][] | null;
+	relation_filter_fields?: string[] | null;
 	created_at: string;
 	updated_at: string;
 }
