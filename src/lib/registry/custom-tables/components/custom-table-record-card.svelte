@@ -86,7 +86,7 @@
 		{#if record}
 			<span class="flex min-w-0 flex-1 flex-col">
 				{#each displayLines as line, index (index)}
-					<span class="min-w-0 truncate text-sm text-left {index === 0 ? 'font-medium' : ''}">{line}</span>
+					<span class="min-w-0 truncate text-xs text-left {index === 0 ? 'font-medium' : ''}">{line}</span>
 				{/each}
 			</span>
 		{:else}

@@ -2,65 +2,49 @@
 	import { Plus, Trash2 } from '@lucide/svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
 	import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
 	import {
 		createFilterGroup,
-		createFilterId,
+		createFilterNodeFromPath,
 		createFilterRule,
 		getChildFields,
 		getFilterableFields,
 		type FilterGroup,
 		type FilterNode,
-		type FilterRelationGroup,
 		type FilterRule
 	} from './advanced-filter-types';
 	import AdvancedFilterCondition from './advanced-filter-condition.svelte';
+	import AdvancedFilterFieldMenu from './advanced-filter-field-menu.svelte';
 	import AdvancedFilterGroup from './advanced-filter-group.svelte';
 
 	let {
 		group,
 		fields,
 		heading,
+		relationDepth = 0,
 		onChange,
 		onRemove
 	}: {
 		group: FilterGroup;
 		fields: CustomTableField[];
 		heading?: string;
+		relationDepth?: number;
 		onChange: (group: FilterGroup) => void;
 		onRemove?: () => void;
 	} = $props();
 
 	const availableFields = $derived(getFilterableFields(fields));
-	const relationFields = $derived(
-		fields.filter((field) => {
-			const fieldType = customTableFieldTypes.get(field.field_type);
-			return fieldType?.getChildFields && getChildFields(field).length > 0;
-		})
-	);
 
-	function addRule(fieldUuid: string) {
-		const field = availableFields.find((candidate) => candidate.uuid === fieldUuid);
+	function addRulePath(path: CustomTableField[]) {
+		const field = path[path.length - 1];
 		if (!field) return;
-		onChange({ ...group, children: [...group.children, createFilterRule(field)] });
+		const rule = createFilterRule(field);
+		const node = createFilterNodeFromPath(path, rule);
+		onChange({ ...group, children: [...group.children, node] });
 	}
 
 	function addGroup() {
 		onChange({ ...group, children: [...group.children, createFilterGroup()] });
-	}
-
-	function addRelationGroup(fieldUuid: string) {
-		const field = relationFields.find((candidate) => candidate.uuid === fieldUuid);
-		if (!field) return;
-
-		const relationGroup: FilterRelationGroup = {
-			kind: 'relation',
-			id: createFilterId(),
-			fieldUuid,
-			group: createFilterGroup()
-		};
-		onChange({ ...group, children: [...group.children, relationGroup] });
 	}
 
 	function updateChild(index: number, child: FilterNode) {
@@ -78,6 +62,10 @@
 
 	function updateRule(index: number, rule: FilterRule) {
 		updateChild(index, rule);
+	}
+
+	function updateRulePath(index: number, path: CustomTableField[], rule: FilterRule) {
+		updateChild(index, createFilterNodeFromPath(path, rule));
 	}
 
 	function updateGroup(index: number, child: FilterGroup) {
@@ -129,13 +117,7 @@
 				{#if availableFields.length === 0}
 					<p class="px-2 py-1.5 text-xs text-muted-foreground">Aucun champ filtrable.</p>
 				{:else}
-					{#each availableFields as field (field.uuid)}
-						{@const fieldType = customTableFieldTypes.get(field.field_type)}
-						<DropdownMenu.Item onclick={() => addRule(field.uuid)}>
-							<span>{field.name}</span>
-							<span class="ms-2 text-xs text-muted-foreground">{fieldType?.label}</span>
-						</DropdownMenu.Item>
-					{/each}
+					<AdvancedFilterFieldMenu {fields} depth={relationDepth} onSelect={addRulePath} />
 				{/if}
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
@@ -144,26 +126,6 @@
 			<Plus class="size-3" />
 			Groupe
 		</Button>
-
-		{#if relationFields.length > 0}
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
-					{#snippet child({ props })}
-						<Button {...props} variant="outline" size="xs" class="gap-1">
-							<Plus class="size-3" />
-							Relation
-						</Button>
-					{/snippet}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="end" class="max-h-64 overflow-y-auto">
-					{#each relationFields as field (field.uuid)}
-						<DropdownMenu.Item onclick={() => addRelationGroup(field.uuid)}>
-							{field.name}
-						</DropdownMenu.Item>
-					{/each}
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
-		{/if}
 
 		{#if onRemove}
 			<Button
@@ -179,7 +141,7 @@
 	</div>
 
 	{#if group.children.length === 0}
-		<p class="px-1 text-xs text-muted-foreground">Ajoutez un filtre, un groupe ou une relation.</p>
+		<p class="px-1 text-xs text-muted-foreground">Ajoutez un filtre ou un groupe.</p>
 	{:else}
 		<div class="space-y-2">
 			{#each group.children as child, index (child.id)}
@@ -187,13 +149,16 @@
 					<AdvancedFilterCondition
 						rule={child}
 						{fields}
+						{relationDepth}
 						onChange={(rule) => updateRule(index, rule)}
+						onSelectPath={(path, rule) => updateRulePath(index, path, rule)}
 						onRemove={() => removeChild(index)}
 					/>
 				{:else if child.kind === 'group'}
 					<AdvancedFilterGroup
 						group={child}
 						{fields}
+						{relationDepth}
 						heading="Groupe imbriqué"
 						onChange={(updated) => updateGroup(index, updated)}
 						onRemove={() => removeChild(index)}
@@ -203,6 +168,7 @@
 					<AdvancedFilterGroup
 						group={child.group}
 						fields={relationField ? getChildFields(relationField) : []}
+						relationDepth={relationDepth + 1}
 						heading={relationField ? `Relation : ${relationField.name}` : 'Relation'}
 						onChange={(updated) => updateRelationGroup(index, updated)}
 						onRemove={() => removeChild(index)}

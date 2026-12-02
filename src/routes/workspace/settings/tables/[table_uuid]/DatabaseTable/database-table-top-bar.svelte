@@ -1,6 +1,8 @@
 <script>
 	import Button from '#lib/components/ui/button/button.svelte';
-	import { Check, Edit, Plus, Trash, X } from '@lucide/svelte';
+	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+	import { Check, Edit, Eraser, Plus, Trash, X } from '@lucide/svelte';
 	import CreateFieldDialog from '../../../../../../lib/registry/custom-table-fields/components/create-field-dialog.svelte';
 	import ChooseFieldTypeDialog from '../../../../../../lib/registry/custom-table-fields/components/choose-field-type-dialog.svelte';
 	import { page } from '$app/state';
@@ -10,17 +12,19 @@
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 	import { toast } from 'svelte-sonner';
 
-	let { ctx, addMode = $bindable(false) } = $props();
+	let { ctx, addMode = $bindable(false), edited = $bindable({}) } = $props();
 
 	let chooseFieldIsOpen = $state(false);
 	let createFieldIsOpen = $state(false);
 	let deleteFieldIsOpen = $state(false);
 
 	let loading = $state(false);
+	let clearingColumn = $state(false);
 
 	let targetColumn = $state(null);
 
 	let fieldType = $state(null);
+	let clearColumnDialogIsOpen = $state(false);
 
 	function selectFieldType(choosedfieldType) {
 		fieldType = choosedfieldType;
@@ -32,6 +36,34 @@
 		await del('/custom-fields/' + targetColumn.uuid);
 		await registerCustomTables();
 		deleteFieldIsOpen = false;
+	}
+
+	async function clearColumnValues() {
+		if (!targetColumn || clearingColumn) return;
+
+		const column = targetColumn;
+		clearingColumn = true;
+		try {
+			await del(
+				`/custom-tables/${encodeURIComponent(ctx.table.uuid)}/fields/${encodeURIComponent(column.uuid)}/values`
+			);
+			edited = Object.fromEntries(
+				Object.entries(edited)
+					.map(([rowId, rowValues]) => {
+						const nextValues = { ...rowValues };
+						delete nextValues[column.normalized_name];
+						return [rowId, nextValues];
+					})
+					.filter(([, rowValues]) => Object.keys(rowValues).length > 0)
+			);
+			await ctx.reload();
+			clearColumnDialogIsOpen = false;
+			toast.success(`La colonne « ${column.name} » a été vidée.`);
+		} catch (error) {
+			toast.error(error?.response?.data?.error ?? 'Impossible de vider cette colonne.');
+		} finally {
+			clearingColumn = false;
+		}
 	}
 
 	let form = $state({});
@@ -80,6 +112,26 @@
 </script>
 
 <DeleteFieldDialog confirm={handleDelete} bind:open={deleteFieldIsOpen}></DeleteFieldDialog>
+<AlertDialog.Root bind:open={clearColumnDialogIsOpen}>
+	<AlertDialog.Content size="sm">
+		<AlertDialog.Header>
+			<AlertDialog.Media class="bg-destructive/10 text-destructive dark:bg-destructive/20">
+				<Eraser />
+			</AlertDialog.Media>
+			<AlertDialog.Title>Vider la colonne ?</AlertDialog.Title>
+			<AlertDialog.Description>
+				Toutes les valeurs de « {targetColumn?.name} » seront supprimées des enregistrements. Les enregistrements
+				eux-mêmes seront conservés.
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel variant="outline" disabled={clearingColumn}>Annuler</AlertDialog.Cancel>
+			<Button variant="destructive" onclick={clearColumnValues} disabled={clearingColumn}>
+				{clearingColumn ? 'Vidage...' : 'Vider la colonne'}
+			</Button>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>
 <ChooseFieldTypeDialog bind:open={chooseFieldIsOpen} onSelectFieldType={selectFieldType}
 ></ChooseFieldTypeDialog>
 <CreateFieldDialog
@@ -109,7 +161,7 @@
 			{@const fieldType = customTableFieldTypes.get(field.field_type)}
 			<div
 				style="--width:{field.width ?? 100}px; "
-				class="w-(--width) min-h-full shrink-0 border-e border-border"
+				class="min-h-full w-(--width) shrink-0 border-e border-border"
 			>
 				{#if fieldType && fieldType.InputComponent}
 					<svelte:component
@@ -153,35 +205,73 @@
 			{column.name}
 		</h5>
 		{#if column.field_type != 'id'}
-			<div
-				class="transition-translate absolute top-0 right-0 flex h-full -translate-y-1 items-center justify-end gap-x-1 p-1 opacity-0 duration-75 ease-out group-hover/parent:translate-0 group-hover/parent:opacity-100"
-			>
-				<Button
-					onclick={() => {
-						fieldType = customTableFieldTypes.get(column.field_type);
-						console.log(fieldType);
-
-						targetColumn = column;
-						createFieldIsOpen = true;
-					}}
-					variant="outline"
-					size="icon-xs"
-					aria-label="éditer"
+			<Tooltip.Provider>
+				<div
+					class="transition-translate absolute top-0 right-0 flex h-full -translate-y-1 items-center justify-end gap-x-1 p-1 opacity-0 duration-75 ease-out group-hover/parent:translate-0 group-hover/parent:opacity-100"
 				>
-					<Edit></Edit>
-				</Button>
-				<Button
-					onclick={() => {
-						targetColumn = column;
-						deleteFieldIsOpen = true;
-					}}
-					variant="destructive"
-					size="icon-xs"
-					aria-label="Suprimmer"
-				>
-					<Trash></Trash>
-				</Button>
-			</div>
+					{#if !column.is_required}
+						<Tooltip.Root>
+							<Tooltip.Trigger>
+								{#snippet child({ props })}
+									<Button
+										{...props}
+										onclick={() => {
+											targetColumn = column;
+											clearColumnDialogIsOpen = true;
+										}}
+										variant="outline"
+										size="icon-xs"
+										aria-label={`Vider toutes les valeurs de ${column.name}`}
+									>
+										<Eraser></Eraser>
+									</Button>
+								{/snippet}
+							</Tooltip.Trigger>
+							<Tooltip.Content>Vider la colonne</Tooltip.Content>
+						</Tooltip.Root>
+					{/if}
+					<Tooltip.Root>
+						<Tooltip.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									onclick={() => {
+										fieldType = customTableFieldTypes.get(column.field_type);
+										console.log(fieldType);
+										targetColumn = column;
+										createFieldIsOpen = true;
+									}}
+									variant="outline"
+									size="icon-xs"
+									aria-label="Éditer la colonne"
+								>
+									<Edit></Edit>
+								</Button>
+							{/snippet}
+						</Tooltip.Trigger>
+						<Tooltip.Content>Éditer la colonne</Tooltip.Content>
+					</Tooltip.Root>
+					<Tooltip.Root>
+						<Tooltip.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									onclick={() => {
+										targetColumn = column;
+										deleteFieldIsOpen = true;
+									}}
+									variant="destructive"
+									size="icon-xs"
+									aria-label="Supprimer la colonne"
+								>
+									<Trash></Trash>
+								</Button>
+							{/snippet}
+						</Tooltip.Trigger>
+						<Tooltip.Content>Supprimer la colonne</Tooltip.Content>
+					</Tooltip.Root>
+				</div>
+			</Tooltip.Provider>
 		{/if}
 	</div>
 {/snippet}

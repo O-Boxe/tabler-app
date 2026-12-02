@@ -4,11 +4,33 @@ import type {
 	CustomFieldType,
 	CustomTableField
 } from '../../custom-table-fields/custom-table-field-type';
-import { createFilterGroup, parseApiFilter, serializeApiFilter } from './advanced-filter-types';
+import {
+	createFilterGroup,
+	createFilterNodeFromPath,
+	createFilterRule,
+	parseApiFilter,
+	serializeApiFilter
+} from './advanced-filter-types';
 
 const personFields: CustomTableField[] = [
 	{
 		uuid: 'person-name',
+		name: 'Nom',
+		normalized_name: 'name',
+		field_type: 'text'
+	},
+	{
+		uuid: 'person-department',
+		name: 'Département',
+		normalized_name: 'department',
+		field_type: 'relation',
+		props: { table_uuid: 'departments' }
+	}
+];
+
+const departmentFields: CustomTableField[] = [
+	{
+		uuid: 'department-name',
 		name: 'Nom',
 		normalized_name: 'name',
 		field_type: 'text'
@@ -46,7 +68,22 @@ const relationFieldType: CustomFieldType<{ table_uuid: string }, string | number
 	label: 'Relation',
 	filterOperators: ['eq', 'ne', 'in'],
 	defaultConfig: () => ({ table_uuid: '' }),
-	getChildFields: (config) => (config.table_uuid === 'people' ? personFields : []),
+	getChildFields: (config) =>
+		config.table_uuid === 'people'
+			? personFields
+			: config.table_uuid === 'departments'
+				? departmentFields
+				: [],
+	ConfigComponent: null,
+	InputComponent: null,
+	DisplayComponent: null
+};
+
+const relationMultipleFieldType: CustomFieldType<Record<string, never>, number[]> = {
+	type: 'relation_multiple',
+	label: 'Relations multiples',
+	filterOperators: ['contains', 'in'],
+	defaultConfig: () => ({}),
 	ConfigComponent: null,
 	InputComponent: null,
 	DisplayComponent: null
@@ -57,6 +94,7 @@ describe('advanced filter serialization', () => {
 		customTableFieldTypes.clear();
 		customTableFieldTypes.register(textFieldType);
 		customTableFieldTypes.register(relationFieldType);
+		customTableFieldTypes.register(relationMultipleFieldType);
 	});
 
 	it('serializes nested boolean groups and relation fields using API syntax', () => {
@@ -89,19 +127,54 @@ describe('advanced filter serialization', () => {
 		];
 
 		expect(serializeApiFilter(group, fields)).toEqual({
-			$or: [
-				{ title: { contains: 'vip' } },
-				{ person: { $and: [{ name: { starts_with: 'Ada' } }] } }
-			]
+			$or: [{ title: { contains: 'vip' } }, { person: { name: { starts_with: 'Ada' } } }]
 		});
 	});
 
 	it('round-trips an API filter with nested relation groups', () => {
 		const filter = {
-			$or: [{ title: { eq: 'Hello' } }, { person: { $and: [{ name: { contains: 'Ada' } }] } }]
+			$or: [{ title: { eq: 'Hello' } }, { person: { name: { contains: 'Ada' } } }]
 		};
 
 		expect(serializeApiFilter(parseApiFilter(filter, fields), fields)).toEqual(filter);
+	});
+
+	it('creates nested relation filters from a hierarchical field path', () => {
+		const departmentName = departmentFields[0];
+		const rule = { ...createFilterRule(departmentName), operator: 'contains', value: 'Design' };
+		const node = createFilterNodeFromPath([fields[1], personFields[1], departmentName], rule);
+		const group = { ...createFilterGroup(), children: [node] };
+
+		expect(serializeApiFilter(group, fields)).toEqual({
+			$and: [
+				{
+					person: {
+						department: {
+							name: { contains: 'Design' }
+						}
+					}
+				}
+			]
+		});
+	});
+
+	it('serializes multiple relation selections using the configured operators', () => {
+		const field: CustomTableField = {
+			uuid: 'people',
+			name: 'Personnes',
+			normalized_name: 'people',
+			field_type: 'relation_multiple'
+		};
+		const rule = { ...createFilterRule(field), operator: 'contains', value: [12, 24] };
+		const group = { ...createFilterGroup(), children: [rule] };
+
+		expect(serializeApiFilter(group, [field])).toEqual({
+			$and: [
+				{
+					$and: [{ people: { contains: 12 } }, { people: { contains: 24 } }]
+				}
+			]
+		});
 	});
 
 	it('omits empty conditions instead of sending incomplete filters', () => {

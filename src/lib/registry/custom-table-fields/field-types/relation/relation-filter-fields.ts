@@ -8,7 +8,9 @@ export function resolveRelationFilterFields<T extends RelationFilterField>(
 	fields: T[],
 	configuredFieldUuids?: readonly string[] | null
 ) {
-	const filterableFields = fields.filter((field) => field.field_type !== 'relation');
+	const filterableFields = fields.filter(
+		(field) => field.field_type !== 'relation' && field.field_type !== 'relation_multiple'
+	);
 
 	if (configuredFieldUuids == null) {
 		return filterableFields.filter(

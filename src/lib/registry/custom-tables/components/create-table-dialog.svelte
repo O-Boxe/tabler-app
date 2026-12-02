@@ -11,7 +11,7 @@
 	import { post } from "../../../api";
     
  
-	let {open = $bindable(false) } = $props();
+	let {open = $bindable(false), onCreate = () => {}} = $props();
     
 	const id = $props.id();
 
@@ -31,6 +31,7 @@
                 symbol,
             })
             open = false
+			onCreate(request.data)
         } catch (error) {
             
         }

@@ -1,82 +1,86 @@
 <script>
-	import { onMount, setContext } from "svelte";
-	import { get } from "../../../../../../lib/api";
-	import DatabaseTableBottomBar from "./database-table-bottom-bar.svelte";
-	import DatabaseTableContent from "./database-table-content.svelte";
-	import DatabaseTableTopBar from "./database-table-top-bar.svelte";
-	import RelationRecordPickerDialog from "#lib/registry/custom-table-fields/field-types/relation/components/RelationRecordPickerDialog.svelte";
-	import { RELATION_PICKER_CONTEXT } from "#lib/registry/custom-table-fields/field-types/relation/components/relation-picker-context";
+	import { onMount, setContext } from 'svelte';
+	import { get } from '../../../../../../lib/api';
+	import DatabaseTableBottomBar from './database-table-bottom-bar.svelte';
+	import DatabaseTableContent from './database-table-content.svelte';
+	import DatabaseTableTopBar from './database-table-top-bar.svelte';
+	import RelationRecordPickerDialog from '#lib/registry/custom-table-fields/field-types/relation/components/RelationRecordPickerDialog.svelte';
+	import { RELATION_PICKER_CONTEXT } from '#lib/registry/custom-table-fields/field-types/relation/components/relation-picker-context';
 
-    let {
-        table
-    } = $props()
+	let { table } = $props();
 
-    let relationPickerOpen = $state(false)
-    let relationPickerRequest = $state(null)
+	let relationPickerOpen = $state(false);
+	let relationPickerRequest = $state(null);
 
-    setContext(RELATION_PICKER_CONTEXT, {
-        openPicker(request) {
-            relationPickerRequest = request
-            relationPickerOpen = true
-        }
-    })
+	setContext(RELATION_PICKER_CONTEXT, {
+		openPicker(request) {
+			relationPickerRequest = request;
+			relationPickerOpen = true;
+		}
+	});
 
-    function selectRelationRecord(record) {
-        relationPickerRequest?.onSelect(record)
-        relationPickerOpen = false
-    }
+	function selectRelationRecord(record) {
+		const request = relationPickerRequest;
+		if (!request) return;
+		request.onSelect(record);
+		if (!request.multiple) relationPickerOpen = false;
+	}
 
-    let addMode = $state(false)
+	let addMode = $state(false);
 
-    let rows = $state(null)
+	let rows = $state(null);
 
-    let edited = $state({})
+	let edited = $state({});
 
-    const pageSizeOptions = [10, 25, 50, 100]
+	const pageSizeOptions = [10, 25, 50, 100];
 
-    let ctx = $state({
-        table,
-        columns:table.custom_fields,
-        offset: 0,
-        limit: 50,
-        total: 0,
-        pageSizeOptions,
-        setLimit: async (limit)=>{
-            ctx.limit = limit;
-            ctx.offset = 0;
-            localStorage.setItem(`database-table-page-size:${table.uuid}`, String(limit));
-            await ctx.reload();
-        },
-        reload:async ()=>{
-            const request = await get(`/custom-tables/${table.uuid}/records`, {
-                params: {
-                    offset: ctx.offset,
-                    limit: ctx.limit
-                }
-            });
+	let ctx = $state({
+		table,
+		columns: table.custom_fields,
+		offset: 0,
+		limit: 50,
+		total: 0,
+		pageSizeOptions,
+		setLimit: async (limit) => {
+			ctx.limit = limit;
+			ctx.offset = 0;
+			localStorage.setItem(`database-table-page-size:${table.uuid}`, String(limit));
+			await ctx.reload();
+		},
+		reload: async () => {
+			const request = await get(`/custom-tables/${table.uuid}/records`, {
+				params: {
+					offset: ctx.offset,
+					limit: ctx.limit
+				}
+			});
 
-            rows = [...request.records];
-            ctx.total = request.total;
-        }
-    })
+			rows = [...request.records];
+			ctx.total = request.total;
+		}
+	});
 
-    onMount(()=>{
-        const savedLimit = Number(localStorage.getItem(`database-table-page-size:${table.uuid}`));
-        if (pageSizeOptions.includes(savedLimit)) {
-            ctx.limit = savedLimit;
-        }
-        ctx.reload()
-    })
+	onMount(() => {
+		const savedLimit = Number(localStorage.getItem(`database-table-page-size:${table.uuid}`));
+		if (pageSizeOptions.includes(savedLimit)) {
+			ctx.limit = savedLimit;
+		}
+		ctx.reload();
+	});
 </script>
 
-<DatabaseTableTopBar bind:ctx bind:addMode></DatabaseTableTopBar>
+<DatabaseTableTopBar bind:ctx bind:addMode bind:edited></DatabaseTableTopBar>
 
 <DatabaseTableContent bind:ctx bind:rows bind:edited></DatabaseTableContent>
 
-<DatabaseTableBottomBar bind:ctx bind:addMode bind:edited bind:rows tableName={table.plural_name}></DatabaseTableBottomBar>
+<DatabaseTableBottomBar bind:ctx bind:addMode bind:edited bind:rows tableName={table.plural_name}
+></DatabaseTableBottomBar>
 
 <RelationRecordPickerDialog
-    bind:open={relationPickerOpen}
-    tableUuid={relationPickerRequest?.tableUuid ?? ""}
-    onSelect={selectRelationRecord}
+	bind:open={relationPickerOpen}
+	tableUuid={relationPickerRequest?.tableUuid ?? ''}
+	multiple={relationPickerRequest?.multiple ?? false}
+	required={relationPickerRequest?.required ?? false}
+	selectedRecordIds={relationPickerRequest?.selectedRecordIds ?? []}
+	onSelect={selectRelationRecord}
 />

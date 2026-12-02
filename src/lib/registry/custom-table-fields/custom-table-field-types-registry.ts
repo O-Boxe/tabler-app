@@ -14,6 +14,7 @@ import jsonFieldType from './field-types/json';
 import multiSelectFieldType from './field-types/multiselect';
 import numberFieldType from './field-types/number';
 import relationFieldType from './field-types/relation';
+import relationMultipleFieldType from './field-types/relation-multiple';
 import selectFieldType from './field-types/select';
 
 export function registerDefaultFieldType() {
@@ -28,5 +29,6 @@ export function registerDefaultFieldType() {
 	customTableFieldTypes.register(multiSelectFieldType);
 	customTableFieldTypes.register(numberFieldType);
 	customTableFieldTypes.register(relationFieldType);
+	customTableFieldTypes.register(relationMultipleFieldType);
 	customTableFieldTypes.register(selectFieldType);
 }

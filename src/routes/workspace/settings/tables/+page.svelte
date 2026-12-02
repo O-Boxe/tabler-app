@@ -13,13 +13,14 @@
 	import CreateTableDialog from '#lib/registry/custom-tables/components/create-table-dialog.svelte';
 	import { path } from '../../../../lib/path';
 	import TableRow from '#lib/registry/custom-tables/components/table-row.svelte';
+	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 
 	const allTables = customTables.selectAll();
 
 	let open = $state(false);
 </script>
 
-<CreateTableDialog bind:open></CreateTableDialog>
+<CreateTableDialog bind:open onCreate={() => { registerCustomTables() }}></CreateTableDialog>
 
 {#if $allTables.length <= 0}
 	<Empty.Root>

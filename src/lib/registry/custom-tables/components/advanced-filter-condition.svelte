@@ -5,21 +5,25 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
 	import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
-	import { getFilterableFields, type FilterRule } from './advanced-filter-types';
+	import { createFilterRule, type FilterRule } from './advanced-filter-types';
+	import AdvancedFilterFieldMenu from './advanced-filter-field-menu.svelte';
 
 	let {
 		rule,
 		fields,
+		relationDepth = 0,
 		onChange,
+		onSelectPath,
 		onRemove
 	}: {
 		rule: FilterRule;
 		fields: CustomTableField[];
+		relationDepth?: number;
 		onChange: (rule: FilterRule) => void;
+		onSelectPath: (path: CustomTableField[], rule: FilterRule) => void;
 		onRemove: () => void;
 	} = $props();
 
-	const availableFields = $derived(getFilterableFields(fields));
 	const selectedField = $derived(fields.find((field) => field.uuid === rule.fieldUuid));
 	const selectedFieldType = $derived(
 		selectedField ? customTableFieldTypes.get(selectedField.field_type) : undefined
@@ -39,22 +43,21 @@
 		in: 'Dans la liste'
 	};
 
-	function selectField(fieldUuid: string) {
-		const field = availableFields.find((candidate) => candidate.uuid === fieldUuid);
+	function selectFieldPath(path: CustomTableField[]) {
+		const field = path[path.length - 1];
 		const fieldType = field ? customTableFieldTypes.get(field.field_type) : undefined;
-		const operator = fieldType?.filterOperators[0];
-		if (!field || !operator) return;
+		if (!field || !fieldType?.filterOperators[0]) return;
 
-		let value: unknown = null;
-		if (field.field_type === 'text' || field.field_type === 'uuid' || field.field_type === 'id') {
-			value = '';
-		} else if (field.field_type === 'multiselect' || field.field_type === 'multi_select') {
-			value = [];
-		} else if (field.field_type === 'boolean') {
-			value = false;
-		}
+		const defaultRule = createFilterRule(field);
+		const nextRule: FilterRule = {
+			...rule,
+			fieldUuid: field.uuid,
+			operator: defaultRule.operator,
+			value: defaultRule.value
+		};
 
-		onChange({ ...rule, fieldUuid, operator, value });
+		if (path.length > 1) onSelectPath(path, nextRule);
+		else onChange(nextRule);
 	}
 
 	function updateValue(value: unknown) {
@@ -94,15 +97,7 @@
 			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="start" class="max-h-64 overflow-y-auto">
-			<DropdownMenu.RadioGroup value={rule.fieldUuid} onValueChange={selectField}>
-				{#each availableFields as field (field.uuid)}
-					{@const fieldType = customTableFieldTypes.get(field.field_type)}
-					<DropdownMenu.RadioItem value={field.uuid} closeOnSelect>
-						<span>{field.name}</span>
-						<span class="ms-2 text-xs text-muted-foreground">{fieldType?.label}</span>
-					</DropdownMenu.RadioItem>
-				{/each}
-			</DropdownMenu.RadioGroup>
+			<AdvancedFilterFieldMenu {fields} depth={relationDepth} onSelect={selectFieldPath} />
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
 

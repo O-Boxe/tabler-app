@@ -37,5 +37,5 @@
 			oninput={(event) => onChange({ ...config, table_uuid: event.currentTarget.value })}
 		/>
 	{/if}
-	<Field.Description>La relation stocke l’identifiant de l’enregistrement lié.</Field.Description>
+	<Field.Description>Choisissez la table contenant les enregistrements liés.</Field.Description>
 </Field.Field>

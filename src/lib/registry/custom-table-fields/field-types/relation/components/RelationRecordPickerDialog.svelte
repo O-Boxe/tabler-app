@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { LoaderCircle, X } from '@lucide/svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
@@ -6,17 +7,24 @@
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
 	import type { CustomTableField } from '../../../custom-table-field-type';
-	import type { ApiFilter } from '#lib/registry/custom-tables/components/advanced-filter-types';
+	import type { ApiFilter } from '#lib/registry/custom-tables/components/advanced-filter-types.ts';
 	import type { RelationRecord } from './relation-picker-context';
+	import { toggleRelationRecordId } from '../types';
 
 	let {
 		open = $bindable(false),
 		tableUuid,
-		onSelect
+		onSelect,
+		multiple = false,
+		required = false,
+		selectedRecordIds: initialSelectedRecordIds = []
 	}: {
 		open?: boolean;
 		tableUuid: string;
 		onSelect: (record: RelationRecord) => void;
+		multiple?: boolean;
+		required?: boolean;
+		selectedRecordIds?: (string | number)[];
 	} = $props();
 
 	const tables = customTables.selectAll();
@@ -30,6 +38,7 @@
 	let total = $state(0);
 	let loading = $state(false);
 	let error = $state('');
+	let selectedIds = $state<(string | number)[]>([]);
 	let requestSequence = 0;
 	const pageSize = 20;
 
@@ -103,6 +112,7 @@
 		appliedFilter = null;
 		offset = 0;
 		error = '';
+		selectedIds = [...untrack(() => initialSelectedRecordIds)];
 	});
 
 	$effect(() => {
@@ -164,9 +174,21 @@
 		return String(value);
 	}
 
+	function isSelected(record: RelationRecord) {
+		return selectedIds.some((id) => String(id) === String(record.id));
+	}
+
 	function selectRecord(record: RelationRecord) {
+		if (!multiple) {
+			onSelect(record);
+			open = false;
+			return;
+		}
+
+		const next = toggleRelationRecordId(selectedIds, record.id, required);
+		if (!next) return;
+		selectedIds = next;
 		onSelect(record);
-		open = false;
 	}
 </script>
 
@@ -174,14 +196,26 @@
 	<Dialog.Content class="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-6xl">
 		<Dialog.Header>
 			<Dialog.Title>
-				Choisir une entrée{table ? ` dans ${table.plural_name}` : ''}
+				{multiple ? 'Choisir des entrées' : 'Choisir une entrée'}{table
+					? ` dans ${table.plural_name}`
+					: ''}
 			</Dialog.Title>
 			<Dialog.Description>
-				Filtrez les entrées puis sélectionnez celle à associer.
+				{multiple
+					? 'Filtrez les entrées puis sélectionnez celles à associer.'
+					: 'Filtrez les entrées puis sélectionnez celle à associer.'}
 			</Dialog.Description>
 		</Dialog.Header>
 
 		<div class="min-h-0 space-y-3 overflow-y-auto">
+			{#if multiple}
+				<p class="text-xs text-muted-foreground" aria-live="polite">
+					{selectedIds.length} entrée{selectedIds.length > 1 ? 's' : ''} sélectionnée{selectedIds.length >
+					1
+						? 's'
+						: ''}
+				</p>
+			{/if}
 			<div class="rounded-lg border border-border p-2">
 				<AdvancedFilter
 					{tableUuid}
@@ -243,7 +277,14 @@
 										<td
 											class="sticky right-0 border-s border-border bg-background px-3 py-1.5 text-right"
 										>
-											<Button size="xs" onclick={() => selectRecord(record)}>Sélectionner</Button>
+											<Button
+												size="xs"
+												variant={multiple && isSelected(record) ? 'secondary' : 'default'}
+												aria-pressed={multiple ? isSelected(record) : undefined}
+												onclick={() => selectRecord(record)}
+											>
+												{multiple ? (isSelected(record) ? 'Retirer' : 'Ajouter') : 'Sélectionner'}
+											</Button>
 										</td>
 									</tr>
 								{/each}

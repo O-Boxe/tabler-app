@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import Button from '#lib/components/ui/button/button.svelte';
-	import * as ButtonGroup from "#lib/components/ui/button-group/index.js";
+	import * as ButtonGroup from '#lib/components/ui/button-group/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import {
 		registerCustomTables,
@@ -18,6 +18,7 @@
 		ChevronRight,
 		ChevronDown,
 		Settings2,
+		Edit,
 		Trash2,
 		Eraser,
 		Link2
@@ -25,6 +26,7 @@
 	import { toast } from 'svelte-sonner';
 	import { path } from '#lib/path.js';
 	import RelationMetadataDialog from './relation-metadata-dialog.svelte';
+	import TableDetailsDialog from './table-details-dialog.svelte';
 
 	let {
 		ctx = $bindable(null),
@@ -36,10 +38,16 @@
 	let clearTableDialogOpen = $state(false);
 	let deleteTableDialogOpen = $state(false);
 	let relationMetadataDialogOpen = $state(false);
+	let tableDetailsDialogOpen = $state(false);
 
 	function saveRelationMetadata(metadata) {
 		ctx.table = { ...ctx.table, ...metadata };
 		customTables.update(ctx.table.uuid, metadata);
+	}
+
+	function saveTableDetails(details) {
+		ctx.table = { ...ctx.table, ...details };
+		customTables.update(ctx.table.uuid, details);
 	}
 
 	function clearTable() {
@@ -49,6 +57,7 @@
 				edited = {};
 				ctx.offset = 0;
 				await ctx.reload();
+				clearTableDialogOpen = false;
 			})(),
 			{
 				loading: 'Vidage de la table...',
@@ -74,9 +83,7 @@
 			}
 		);
 	}
-
 </script>
-
 
 <AlertDialog.Root bind:open={clearTableDialogOpen}>
 	<AlertDialog.Content size="sm">
@@ -104,7 +111,8 @@
 			</AlertDialog.Media>
 			<AlertDialog.Title>Supprimer la table ?</AlertDialog.Title>
 			<AlertDialog.Description>
-				La table « {ctx.table.plural_name} », ses colonnes et tous ses enregistrements seront supprimés. Cette action est irréversible.
+				La table « {ctx.table.plural_name} », ses colonnes et tous ses enregistrements seront supprimés.
+				Cette action est irréversible.
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
@@ -116,51 +124,50 @@
 
 <div class="sticky bottom-0 left-0 flex w-full flex-col border-t border-border bg-background">
 	<!-- verifier si edited a une rowuuid avec des nouvelle valeur ou pas -->
-	 {#if Object.values(edited).find(editedRow=>Object.keys(editedRow).length > 0)}
-		<div class="flex items-center justify-between p-1 border-b border-border">
+	{#if Object.values(edited).find((editedRow) => Object.keys(editedRow).length > 0)}
+		<div class="flex items-center justify-between border-b border-border p-1">
 			<span class="text-sm text-orange-500">Vous avez des modifications non sauvegardées</span>
 
 			<div class="flex items-center gap-x-1">
 				<Button
-				onclick={() => {
-					edited = {};
-				}}
-				variant="outline"
-				size="xs"
-				aria-label="éditer"
-			>
-				<X></X>
-				Annuler
-			</Button>
-			<Button
-				onclick={async () => {
-					const promises = Object.entries(edited).map(async ([rowId, editedRow]) => {
-						return put(`/custom-tables/${ctx.table.uuid}/records/${rowId}`, editedRow);
-					});
+					onclick={() => {
+						edited = {};
+					}}
+					variant="outline"
+					size="xs"
+					aria-label="éditer"
+				>
+					<X></X>
+					Annuler
+				</Button>
+				<Button
+					onclick={async () => {
+						const promises = Object.entries(edited).map(async ([rowId, editedRow]) => {
+							return put(`/custom-tables/${ctx.table.uuid}/records/${rowId}`, editedRow);
+						});
 
-					toast.promise(Promise.all(promises), {
-						loading: 'Sauvegarde en cours...',
-						position: 'top-center',
-						success: () => {
-							edited = {};
-							ctx.reload();
-							return `Modifications sauvegardées avec succès !`;
-						},
-						error: (err) => {
-							return `Erreur lors de la sauvegarde des modifications.`;
-						}
-					});
-				}}
-				size="xs"
-				aria-label="éditer"
-			>
-				<Check></Check>
-				Sauvegarder
-			</Button>
+						toast.promise(Promise.all(promises), {
+							loading: 'Sauvegarde en cours...',
+							position: 'top-center',
+							success: () => {
+								edited = {};
+								ctx.reload();
+								return `Modifications sauvegardées avec succès !`;
+							},
+							error: (err) => {
+								return `Erreur lors de la sauvegarde des modifications.`;
+							}
+						});
+					}}
+					size="xs"
+					aria-label="éditer"
+				>
+					<Check></Check>
+					Sauvegarder
+				</Button>
 			</div>
-
 		</div>
-	 {/if}
+	{/if}
 	<div class="flex items-center justify-between p-1">
 		<Button
 			onclick={() => {
@@ -188,7 +195,9 @@
 					<ChevronLeft></ChevronLeft>
 				</Button>
 				<Button variant="outline" size="xs" disabled aria-label="Page actuelle">
-					{ctx.total === 0 ? 0 : Math.floor(ctx.offset / ctx.limit) + 1} / {Math.ceil(ctx.total / ctx.limit)}
+					{ctx.total === 0 ? 0 : Math.floor(ctx.offset / ctx.limit) + 1} / {Math.ceil(
+						ctx.total / ctx.limit
+					)}
 				</Button>
 				<Button
 					onclick={async () => {
@@ -240,14 +249,10 @@
 					{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content side="top" align="end" class="w-45">
-					<DropdownMenu.Item
-						onclick={() => {
-							clearTableDialogOpen = true;
-						}}
-					>
-						<Eraser />
-						Vider la table
-					</DropdownMenu.Item>
+				<DropdownMenu.Item onclick={() => (tableDetailsDialogOpen = true)}>
+								<Edit />
+								Général
+							</DropdownMenu.Item>
 					<DropdownMenu.Sub>
 						<DropdownMenu.SubTrigger>
 							<Settings2 />
@@ -260,6 +265,15 @@
 							</DropdownMenu.Item>
 						</DropdownMenu.SubContent>
 					</DropdownMenu.Sub>
+					<DropdownMenu.Item
+						onclick={() => {
+							clearTableDialogOpen = true;
+						}}
+					>
+						<Eraser />
+						Vider la table
+					</DropdownMenu.Item>
+
 					<DropdownMenu.Item
 						variant="destructive"
 						onclick={() => {
@@ -279,4 +293,10 @@
 	bind:open={relationMetadataDialogOpen}
 	table={ctx.table}
 	onSaved={saveRelationMetadata}
+/>
+
+<TableDetailsDialog
+	bind:open={tableDetailsDialogOpen}
+	table={ctx.table}
+	onSaved={saveTableDetails}
 />

@@ -72,6 +72,7 @@ export function createFilterRule(field: CustomTableField): FilterRule {
 			break;
 		case 'multiselect':
 		case 'multi_select':
+		case 'relation_multiple':
 			value = [];
 			break;
 		case 'boolean':
@@ -86,6 +87,22 @@ export function createFilterRule(field: CustomTableField): FilterRule {
 		operator,
 		value
 	};
+}
+
+export function createFilterNodeFromPath(path: CustomTableField[], rule: FilterRule): FilterNode {
+	let node: FilterNode = rule;
+
+	for (let index = path.length - 2; index >= 0; index -= 1) {
+		const relationField = path[index];
+		node = {
+			kind: 'relation',
+			id: createFilterId(),
+			fieldUuid: relationField.uuid,
+			group: { ...createFilterGroup(), children: [node] }
+		};
+	}
+
+	return node;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -174,7 +191,9 @@ function serializeRule(rule: FilterRule, fields: CustomTableField[]): ApiFilter 
 
 	if (
 		rule.operator === 'contains' &&
-		(field.field_type === 'multiselect' || field.field_type === 'multi_select') &&
+		(field.field_type === 'multiselect' ||
+			field.field_type === 'multi_select' ||
+			field.field_type === 'relation_multiple') &&
 		Array.isArray(rule.value)
 	) {
 		const clauses = rule.value.filter(hasValue).map((value) => ({
@@ -196,13 +215,38 @@ function serializeGroup(group: FilterGroup, fields: CustomTableField[]): ApiFilt
 	return children.length > 0 ? { [`$${group.mode}`]: children } : null;
 }
 
+function serializeRelationGroup(group: FilterGroup, fields: CustomTableField[]): ApiFilter {
+	const children = group.children.flatMap((node) => {
+		const filter =
+			node.kind === 'group' && node.mode === 'and'
+				? serializeRelationGroup(node, fields)
+				: serializeNode(node, fields);
+		return filter ? [filter] : [];
+	});
+
+	if (children.length === 0) return null;
+	if (group.mode === 'or') return { $or: children };
+
+	const combined: Record<string, unknown> = {};
+	for (const child of children) {
+		for (const [key, value] of Object.entries(child)) {
+			if (Object.prototype.hasOwnProperty.call(combined, key)) {
+				return { $and: children };
+			}
+			combined[key] = value;
+		}
+	}
+
+	return combined;
+}
+
 function serializeNode(node: FilterNode, fields: CustomTableField[]): ApiFilter {
 	if (node.kind === 'group') return serializeGroup(node, fields);
 	if (node.kind === 'rule') return serializeRule(node, fields);
 
 	const field = fields.find((candidate) => candidate.uuid === node.fieldUuid);
 	if (!field) return null;
-	const nested = serializeGroup(node.group, getChildFields(field));
+	const nested = serializeRelationGroup(node.group, getChildFields(field));
 	return nested ? { [field.normalized_name]: nested } : null;
 }
 

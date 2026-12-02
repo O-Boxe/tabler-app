@@ -4,7 +4,8 @@ import { resolveRelationFilterFields, type RelationFilterField } from './relatio
 const fields: RelationFilterField[] = [
 	{ uuid: 'id-uuid', field_type: 'id', normalized_name: 'id' },
 	{ uuid: 'name-uuid', field_type: 'text', normalized_name: 'name' },
-	{ uuid: 'relation-uuid', field_type: 'relation', normalized_name: 'company' }
+	{ uuid: 'relation-uuid', field_type: 'relation', normalized_name: 'company' },
+	{ uuid: 'relations-uuid', field_type: 'relation_multiple', normalized_name: 'companies' }
 ];
 
 describe('resolveRelationFilterFields', () => {
@@ -24,6 +25,6 @@ describe('resolveRelationFilterFields', () => {
 	});
 
 	it('does not use relation fields as direct search fields', () => {
-		expect(resolveRelationFilterFields(fields, ['relation-uuid'])).toEqual([]);
+		expect(resolveRelationFilterFields(fields, ['relation-uuid', 'relations-uuid'])).toEqual([]);
 	});
 });

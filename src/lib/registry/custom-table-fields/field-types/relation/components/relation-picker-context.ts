@@ -1,11 +1,16 @@
+import type { RelationRecordId } from '../types';
+
 export type RelationRecord = {
-	id: string | number;
+	id: RelationRecordId;
 	table_uuid: string;
 	values: Record<string, unknown>;
 };
 
 export type RelationPickerRequest = {
 	tableUuid: string;
+	multiple?: boolean;
+	required?: boolean;
+	selectedRecordIds?: RelationRecordId[];
 	onSelect: (record: RelationRecord) => void;
 };
 
