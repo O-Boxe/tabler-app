@@ -4,6 +4,7 @@
 	import DatabaseTableBottomBar from './database-table-bottom-bar.svelte';
 	import DatabaseTableContent from './database-table-content.svelte';
 	import DatabaseTableTopBar from './database-table-top-bar.svelte';
+	import { serializeApiFilter } from '#lib/registry/custom-tables/components/advanced-filter-types.ts';
 	import RelationRecordPickerDialog from '#lib/registry/custom-table-fields/field-types/relation/components/RelationRecordPickerDialog.svelte';
 	import { RELATION_PICKER_CONTEXT } from '#lib/registry/custom-table-fields/field-types/relation/components/relation-picker-context';
 
@@ -31,6 +32,19 @@
 	let rows = $state(null);
 
 	let edited = $state({});
+	let columnWidths = $state({});
+	let simpleFilters = $state([]);
+	let advancedFilter = $state(null);
+	let advancedFilterEnabled = $state(false);
+	let reloadSequence = 0;
+
+	$effect(() => {
+		for (const field of table.custom_fields) {
+			if (columnWidths[field.uuid] === undefined) {
+				columnWidths[field.uuid] = field.width ?? 100;
+			}
+		}
+	});
 
 	const pageSizeOptions = [10, 25, 50, 100];
 
@@ -48,12 +62,24 @@
 			await ctx.reload();
 		},
 		reload: async () => {
+			const requestId = ++reloadSequence;
+			const filter = advancedFilterEnabled
+				? advancedFilter
+				: serializeApiFilter(
+						{ kind: 'group', id: 'simple-filters', mode: 'and', children: simpleFilters },
+						table.custom_fields
+					);
+			const params = {
+				offset: ctx.offset,
+				limit: ctx.limit
+			};
+			if (filter) params['$filters'] = JSON.stringify(filter);
+
 			const request = await get(`/custom-tables/${table.uuid}/records`, {
-				params: {
-					offset: ctx.offset,
-					limit: ctx.limit
-				}
+				params
 			});
+
+			if (requestId !== reloadSequence) return;
 
 			rows = [...request.records];
 			ctx.total = request.total;
@@ -69,11 +95,26 @@
 	});
 </script>
 
-<DatabaseTableTopBar bind:ctx bind:addMode bind:edited></DatabaseTableTopBar>
+<DatabaseTableTopBar
+	bind:ctx
+	bind:addMode
+	bind:edited
+	bind:columnWidths
+	bind:simpleFilters
+	{advancedFilterEnabled}
+></DatabaseTableTopBar>
 
-<DatabaseTableContent bind:ctx bind:rows bind:edited></DatabaseTableContent>
+<DatabaseTableContent bind:ctx bind:rows bind:edited bind:columnWidths></DatabaseTableContent>
 
-<DatabaseTableBottomBar bind:ctx bind:addMode bind:edited bind:rows tableName={table.plural_name}
+<DatabaseTableBottomBar
+	bind:ctx
+	bind:addMode
+	bind:edited
+	bind:rows
+	bind:simpleFilters
+	bind:advancedFilter
+	bind:advancedFilterEnabled
+	tableName={table.plural_name}
 ></DatabaseTableBottomBar>
 
 <RelationRecordPickerDialog

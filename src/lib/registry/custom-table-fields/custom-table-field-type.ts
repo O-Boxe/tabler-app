@@ -26,9 +26,22 @@ export interface CustomFieldType<TConfig = unknown, TValue = unknown> {
 	ConfigComponent: Component<{
 		config: TConfig;
 		onChange: (config: TConfig) => void;
+		fields?: CustomTableField[];
+	}> | null;
+
+	FilterInputComponent?: Component<{
+		value: TValue;
+		config: TConfig;
+		onChange: (value: TValue) => void;
 	}> | null;
 
 	InputComponent: Component<{
+		value: TValue;
+		config: TConfig;
+		onChange: (value: TValue) => void;
+	}> | null;
+
+	LineInputComponent?: Component<{
 		value: TValue;
 		config: TConfig;
 		onChange: (value: TValue) => void;

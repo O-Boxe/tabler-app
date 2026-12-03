@@ -1,10 +1,17 @@
 <script>
 	import { get } from '#lib/api.js';
+	import { resolveCalculationValues } from '#lib/registry/custom-table-fields/field-types/calculation/calculation-resolution';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 	import CustomTableRecordDetailDialog from '#lib/registry/custom-tables/components/custom-table-record-detail-dialog.svelte';
+	import { getLineManagementMinimumWidth } from '#lib/registry/custom-table-fields/field-types/relation-multiple/line-management-width';
 	import { onMount } from 'svelte';
 
-	let { ctx = $bindable(null), rows = $bindable(null), edited = $bindable({}) } = $props();
+	let {
+		ctx = $bindable(null),
+		rows = $bindable(null),
+		edited = $bindable({}),
+		columnWidths = $bindable({})
+	} = $props();
 	let detailOpen = $state(false);
 	let selectedRecordId = $state(null);
 
@@ -38,17 +45,29 @@
 
 <div class="h-dvh min-h-max">
 	{#if rows}
-		{#each rows as row}
-			<div class="flex border-b min-w-max">
-				{#each ctx.table.custom_fields as field}
+		{#each rows as row (String(row.id))}
+			{@const editedValues = edited[row.id] ?? {}}
+			{@const calculationResolution = resolveCalculationValues(ctx.table.custom_fields, {
+				...row.values,
+				...editedValues
+			})}
+			<div class="flex min-w-max border-b">
+				{#each ctx.table.custom_fields as field (field.uuid)}
 					{@const fieldType = customTableFieldTypes.get(field.field_type)}
 					{#if fieldType && (fieldType.DisplayComponent || fieldType.InputComponent)}
-						{@const fieldValue = Object.hasOwn(edited[row.id] ?? {}, field.normalized_name)
-							? edited[row.id][field.normalized_name]
-							: row.values[field.normalized_name]}
+						{@const width = Math.max(
+							columnWidths[field.uuid] ?? field.width ?? 100,
+							getLineManagementMinimumWidth(field)
+						)}
+						{@const fieldValue =
+							field.field_type === 'calculation'
+								? calculationResolution.values[field.normalized_name]
+								: Object.hasOwn(editedValues, field.normalized_name)
+									? editedValues[field.normalized_name]
+									: row.values[field.normalized_name]}
 						<div
-							style="--width:{field.width ?? 100}px; "
-							class="w-(--width) {Object.keys(edited[row.id] ?? {}).includes(field.normalized_name)
+							style="--width:{width}px; "
+							class="w-(--width) {Object.keys(editedValues).includes(field.normalized_name)
 								? 'border border-orange-500/50 bg-orange-500/50'
 								: ''} shrink-0 border-e border-border text-ellipsis whitespace-nowrap"
 						>
@@ -56,7 +75,7 @@
 								{@const DisplayComponent = fieldType.DisplayComponent}
 								<button
 									type="button"
-									class="block w-full min-h-full cursor-pointer text-left hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+									class="block min-h-full w-full cursor-pointer text-left hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 									aria-label={`Ouvrir l'entrée ${row.id}`}
 									onclick={() => openRecordDetails(row.id)}
 								>
@@ -64,6 +83,14 @@
 										<DisplayComponent config={field.props ?? {}} value={fieldValue} />
 									{/if}
 								</button>
+							{:else if field.field_type === 'calculation' && calculationResolution.errors[field.normalized_name]}
+								<span
+									class="px-1.5 py-1 text-xs text-destructive"
+									title={calculationResolution.errors[field.normalized_name]}
+									role="alert"
+								>
+									Erreur
+								</span>
 							{:else}
 								<svelte:component
 									this={fieldType.InputComponent ?? fieldType.DisplayComponent}

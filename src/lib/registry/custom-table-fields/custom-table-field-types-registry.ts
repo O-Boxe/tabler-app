@@ -16,6 +16,9 @@ import numberFieldType from './field-types/number';
 import relationFieldType from './field-types/relation';
 import relationMultipleFieldType from './field-types/relation-multiple';
 import selectFieldType from './field-types/select';
+import calculationFieldType from './field-types/calculation';
+import createdAtFieldType from './field-types/created-at';
+import updatedAtFieldType from './field-types/updated-at';
 
 export function registerDefaultFieldType() {
 	customTableFieldTypes.register(textFieldType);
@@ -31,4 +34,7 @@ export function registerDefaultFieldType() {
 	customTableFieldTypes.register(relationFieldType);
 	customTableFieldTypes.register(relationMultipleFieldType);
 	customTableFieldTypes.register(selectFieldType);
+	customTableFieldTypes.register(calculationFieldType);
+	customTableFieldTypes.register(createdAtFieldType);
+	customTableFieldTypes.register(updatedAtFieldType);
 }

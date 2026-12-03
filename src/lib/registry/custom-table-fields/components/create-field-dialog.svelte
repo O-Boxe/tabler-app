@@ -7,12 +7,14 @@
 	import Checkbox from '../../../components/ui/checkbox/checkbox.svelte';
 	import Label from '../../../components/ui/label/label.svelte';
 	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
+	import type { CustomTableField } from '../custom-table-field-type';
 
 	let {
 		tableUuid = $bindable(null),
 		fieldType = $bindable(null),
 		open = $bindable(false),
-		field = $bindable(null)
+		field = $bindable(null),
+		fields = []
 	} = $props();
 
 	$effect(()=>{
@@ -42,6 +44,9 @@
 	let fieldProps: unknown = $derived(fieldType?.defaultConfig() ?? {});
 	let loading = $state(false);
 	let error = $state('');
+	const tableFields = $derived(
+		fields.filter((candidate: CustomTableField) => candidate.uuid !== field?.uuid)
+	);
 
 	async function handleConfirm() {
 		loading = true;
@@ -115,7 +120,14 @@
 						</Field.Content>
 						<Label for="is_unique"></Label>
 					</Field.Field>
-					<svelte:component this={fieldType.ConfigComponent} config={fieldProps} onChange={(newConfig)=>{fieldProps = {...newConfig}}}></svelte:component>
+					<svelte:component
+						this={fieldType.ConfigComponent}
+						config={fieldProps}
+						fields={tableFields}
+						onChange={(newConfig: object) => {
+							fieldProps = { ...newConfig };
+						}}
+					></svelte:component>
 				</Field.FieldGroup>
 			</form>
 		</div>

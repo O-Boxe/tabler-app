@@ -1,23 +1,44 @@
 import type { CustomFieldType } from '../../custom-table-field-type';
-import RelationConfig from '../relation/components/RelationConfig.svelte';
+import RelationMultipleConfig from './components/RelationMultipleConfig.svelte';
 import RelationMultipleDisplay from './components/RelationMultipleDisplay.svelte';
 import RelationMultipleInput from './components/RelationMultipleInput.svelte';
-import type { RelationFieldConfig } from '../relation/types';
-import type { RelationMultipleFieldValue } from './types';
+import type { RelationMultipleFieldConfig, RelationMultipleFieldValue } from './types';
 import { customTables } from '../../../custom-tables/custom-tables-registry';
 
-const relationMultipleFieldType: CustomFieldType<RelationFieldConfig, RelationMultipleFieldValue> =
-	{
-		type: 'relation_multiple',
-		label: 'Relations multiples',
-		description: 'Références vers plusieurs enregistrements d’une autre table',
-		filterOperators: ['contains', 'in'],
-		defaultConfig: () => ({ table_uuid: '' }),
-		getChildFields: (config) => customTables.get(config.table_uuid)?.custom_fields ?? [],
-		ConfigComponent: RelationConfig,
-		InputComponent: RelationMultipleInput,
-		DisplayComponent: RelationMultipleDisplay
-	};
+export type {
+	LineManagementColumn,
+	LineManagementConfig,
+	LineManagementField,
+	RelationMultipleFieldEntry,
+	RelationMultipleFieldConfig,
+	RelationMultipleLineValue,
+	RelationMultipleFieldValue
+} from './types';
+export type { RelationFieldConfig } from '../relation/types';
 
-export type { RelationFieldConfig, RelationMultipleFieldValue };
+const relationMultipleFieldType: CustomFieldType<
+	RelationMultipleFieldConfig,
+	RelationMultipleFieldValue
+> = {
+	type: 'relation_multiple',
+	label: 'Relations multiples',
+	description: 'Références vers plusieurs enregistrements d’une autre table',
+	filterOperators: ['contains', 'in'],
+	defaultConfig: () => ({
+		table_uuid: '',
+		line_management: {
+			enabled: false,
+			hide_column_labels: false,
+			hide_field_labels: false,
+			show_row_numbers: false,
+			columns: []
+		}
+	}),
+	getChildFields: (config) => customTables.get(config.table_uuid)?.custom_fields ?? [],
+	ConfigComponent: RelationMultipleConfig,
+	InputComponent: RelationMultipleInput,
+	LineInputComponent: RelationMultipleInput,
+	DisplayComponent: RelationMultipleDisplay
+};
+
 export default relationMultipleFieldType;

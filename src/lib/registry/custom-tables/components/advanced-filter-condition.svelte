@@ -12,6 +12,7 @@
 		rule,
 		fields,
 		relationDepth = 0,
+		showField = true,
 		onChange,
 		onSelectPath,
 		onRemove
@@ -19,8 +20,9 @@
 		rule: FilterRule;
 		fields: CustomTableField[];
 		relationDepth?: number;
+		showField?: boolean;
 		onChange: (rule: FilterRule) => void;
-		onSelectPath: (path: CustomTableField[], rule: FilterRule) => void;
+		onSelectPath?: (path: CustomTableField[], rule: FilterRule) => void;
 		onRemove: () => void;
 	} = $props();
 
@@ -28,7 +30,9 @@
 	const selectedFieldType = $derived(
 		selectedField ? customTableFieldTypes.get(selectedField.field_type) : undefined
 	);
-	const InputComponent = $derived(selectedFieldType?.InputComponent);
+	const InputComponent = $derived(
+		selectedFieldType?.FilterInputComponent ?? selectedFieldType?.InputComponent
+	);
 
 	const operatorLabels: Record<string, string> = {
 		eq: 'Égal à',
@@ -56,7 +60,7 @@
 			value: defaultRule.value
 		};
 
-		if (path.length > 1) onSelectPath(path, nextRule);
+		if (path.length > 1) onSelectPath?.(path, nextRule);
 		else onChange(nextRule);
 	}
 
@@ -80,26 +84,32 @@
 </script>
 
 <div
-	class="grid min-w-0 grid-cols-[minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(8rem,1.3fr)_auto] items-center gap-1.5"
+	class="flex items-center gap-x-1 p-1 border border-border rounded-lg"
 >
-	<DropdownMenu.Root>
-		<DropdownMenu.Trigger>
-			{#snippet child({ props })}
-				<Button
-					{...props}
-					variant="outline"
-					size="xs"
-					class="w-full min-w-0 justify-between"
-					aria-label="Choisir un champ"
-				>
-					<span class="truncate">{selectedField?.name ?? 'Champ'}</span>
-				</Button>
-			{/snippet}
-		</DropdownMenu.Trigger>
-		<DropdownMenu.Content align="start" class="max-h-64 overflow-y-auto">
-			<AdvancedFilterFieldMenu {fields} depth={relationDepth} onSelect={selectFieldPath} />
-		</DropdownMenu.Content>
-	</DropdownMenu.Root>
+	{#if showField}
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						variant="outline"
+						size="xs"
+						class="w-fit justify-between"
+						aria-label="Choisir un champ"
+					>
+						<span class="truncate">{selectedField?.name ?? 'Champ'}</span>
+					</Button>
+				{/snippet}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="start" class="max-h-64 overflow-y-auto">
+				<AdvancedFilterFieldMenu {fields} depth={relationDepth} onSelect={selectFieldPath} />
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+	{:else}
+		<span class="truncate text-xs font-medium" title={selectedField?.name}>
+			{selectedField?.name ?? 'Champ'}
+		</span>
+	{/if}
 
 	{#if selectedFieldType}
 		<DropdownMenu.Root>
@@ -109,7 +119,7 @@
 						{...props}
 						variant="outline"
 						size="xs"
-						class="w-full min-w-0 justify-between"
+						class="w-fit justify-between"
 						aria-label="Choisir une méthode de filtre"
 					>
 						<span class="truncate">{operatorLabels[rule.operator] ?? rule.operator}</span>
@@ -130,7 +140,7 @@
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 
-		<div class="flex h-8 min-w-0 items-center rounded-md border border-input px-1.5">
+		<div class="flex h-8 items-center rounded-md border border-input px-1.5">
 			{#if InputComponent}
 				<InputComponent
 					value={rule.value}

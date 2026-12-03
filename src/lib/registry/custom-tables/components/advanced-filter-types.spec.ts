@@ -131,6 +131,24 @@ describe('advanced filter serialization', () => {
 		});
 	});
 
+	it('serializes simple table filters as an AND group', () => {
+		const titleRule = {
+			...createFilterRule(fields[0]),
+			operator: 'contains',
+			value: 'vip'
+		};
+		const personRule = {
+			...createFilterRule(fields[1]),
+			operator: 'eq',
+			value: 42
+		};
+		const group = { ...createFilterGroup('and'), children: [titleRule, personRule] };
+
+		expect(serializeApiFilter(group, fields)).toEqual({
+			$and: [{ title: { contains: 'vip' } }, { person: { eq: 42 } }]
+		});
+	});
+
 	it('round-trips an API filter with nested relation groups', () => {
 		const filter = {
 			$or: [{ title: { eq: 'Hello' } }, { person: { name: { contains: 'Ada' } } }]

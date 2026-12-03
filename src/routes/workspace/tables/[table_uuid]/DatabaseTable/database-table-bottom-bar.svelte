@@ -4,7 +4,11 @@
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
+	import AdvancedFilterCondition from '#lib/registry/custom-tables/components/advanced-filter-condition.svelte';
+	import { resolveCalculationValues } from '#lib/registry/custom-table-fields/field-types/calculation/calculation-resolution';
 	import {
 		registerCustomTables,
 		customTables
@@ -18,6 +22,7 @@
 		ChevronRight,
 		ChevronDown,
 		Settings2,
+		Filter,
 		Edit,
 		Trash2,
 		Eraser,
@@ -32,13 +37,52 @@
 		ctx = $bindable(null),
 		addMode = $bindable(false),
 		edited = $bindable({}),
-		rows = $bindable(null)
+		rows = $bindable(null),
+		simpleFilters = $bindable([]),
+		advancedFilter = $bindable(null),
+		advancedFilterEnabled = $bindable(false)
 	} = $props();
 
 	let clearTableDialogOpen = $state(false);
 	let deleteTableDialogOpen = $state(false);
 	let relationMetadataDialogOpen = $state(false);
 	let tableDetailsDialogOpen = $state(false);
+	let advancedFilterDialogOpen = $state(false);
+	let draftAdvancedFilter = $state(null);
+
+	function openAdvancedFilterDialog() {
+		draftAdvancedFilter = advancedFilterEnabled ? advancedFilter : null;
+		advancedFilterDialogOpen = true;
+	}
+
+	function updateSimpleFilter(updatedFilter) {
+		simpleFilters = simpleFilters.map((filter) =>
+			filter.id === updatedFilter.id ? updatedFilter : filter
+		);
+		ctx.offset = 0;
+		ctx.reload();
+	}
+
+	function removeSimpleFilter(filterId) {
+		simpleFilters = simpleFilters.filter((filter) => filter.id !== filterId);
+		ctx.offset = 0;
+		ctx.reload();
+	}
+
+	async function applyAdvancedFilter() {
+		advancedFilter = draftAdvancedFilter;
+		advancedFilterEnabled = draftAdvancedFilter !== null;
+		ctx.offset = 0;
+		await ctx.reload();
+		advancedFilterDialogOpen = false;
+	}
+
+	async function disableAdvancedFilter() {
+		advancedFilter = null;
+		advancedFilterEnabled = false;
+		ctx.offset = 0;
+		await ctx.reload();
+	}
 
 	function saveRelationMetadata(metadata) {
 		ctx.table = { ...ctx.table, ...metadata };
@@ -122,6 +166,30 @@
 	</AlertDialog.Content>
 </AlertDialog.Root>
 
+<Dialog.Root bind:open={advancedFilterDialogOpen}>
+	<Dialog.Content class="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
+		<Dialog.Header>
+			<Dialog.Title>Filtres avancés</Dialog.Title>
+			<Dialog.Description>
+				Combinez des conditions avec ET ou OU, des groupes imbriqués et des champs liés.
+			</Dialog.Description>
+		</Dialog.Header>
+		<AdvancedFilter
+			tableUuid={ctx.table.uuid}
+			filter={draftAdvancedFilter}
+			onChange={(filter) => (draftAdvancedFilter = filter)}
+		/>
+		<Dialog.Footer>
+			<Button variant="ghost" onclick={() => (draftAdvancedFilter = null)}>
+				<X class="size-3" />
+				Effacer
+			</Button>
+			<Button variant="outline" onclick={() => (advancedFilterDialogOpen = false)}>Annuler</Button>
+			<Button onclick={applyAdvancedFilter}>Appliquer</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
+
 <div class="sticky bottom-0 left-0 flex w-full flex-col border-t border-border bg-background">
 	<!-- verifier si edited a une rowuuid avec des nouvelle valeur ou pas -->
 	{#if Object.values(edited).find((editedRow) => Object.keys(editedRow).length > 0)}
@@ -142,11 +210,44 @@
 				</Button>
 				<Button
 					onclick={async () => {
-						const promises = Object.entries(edited).map(async ([rowId, editedRow]) => {
-							return put(`/custom-tables/${ctx.table.uuid}/records/${rowId}`, editedRow);
-						});
+						const updates = [];
+						for (const [rowId, editedRow] of Object.entries(edited)) {
+							if (Object.keys(editedRow).length === 0) continue;
 
-						toast.promise(Promise.all(promises), {
+							const row = rows?.find((candidate) => String(candidate.id) === rowId);
+							if (!row) {
+								toast.error(`L’entrée « ${rowId} » est introuvable.`);
+								return;
+							}
+
+							const resolution = resolveCalculationValues(ctx.table.custom_fields, {
+								...row.values,
+								...editedRow
+							});
+							const firstError = Object.entries(resolution.errors)[0];
+							if (firstError) {
+								const [fieldName, message] = firstError;
+								const field = ctx.table.custom_fields.find(
+									(candidate) => candidate.normalized_name === fieldName
+								);
+								toast.error(`Calcul « ${field?.name ?? fieldName} » : ${message}`);
+								return;
+							}
+
+							const calculationValues = Object.fromEntries(
+								ctx.table.custom_fields
+									.filter((field) => field.field_type === 'calculation')
+									.map((field) => [field.normalized_name, resolution.values[field.normalized_name]])
+							);
+							updates.push(
+								put(`/custom-tables/${ctx.table.uuid}/records/${rowId}`, {
+									...editedRow,
+									...calculationValues
+								})
+							);
+						}
+
+						toast.promise(Promise.all(updates), {
 							loading: 'Sauvegarde en cours...',
 							position: 'top-center',
 							success: () => {
@@ -168,6 +269,29 @@
 			</div>
 		</div>
 	{/if}
+	{#if !advancedFilterEnabled && simpleFilters.length > 0}
+		<div class="overflow-x-auto border-b border-border p-1">
+			<div class="flex w-max min-w-full items-center gap-2">
+				{#each simpleFilters as filter, index (filter.id)}
+					{@const field = ctx.table.custom_fields.find(
+						(candidate) => candidate.uuid === filter.fieldUuid
+					)}
+					{#if field}
+						{#if index > 0}
+							<span class="text-xs font-medium text-muted-foreground">ET</span>
+						{/if}
+						<AdvancedFilterCondition
+							rule={filter}
+							fields={[field]}
+							showField={false}
+							onChange={updateSimpleFilter}
+							onRemove={() => removeSimpleFilter(filter.id)}
+						/>
+					{/if}
+				{/each}
+			</div>
+		</div>
+	{/if}
 	<div class="flex items-center justify-between p-1">
 		<Button
 			onclick={() => {
@@ -181,6 +305,22 @@
 			Ajouter
 		</Button>
 		<div class="flex items-center gap-2">
+			<ButtonGroup.Root>
+				<Button onclick={openAdvancedFilterDialog} variant="outline" size="xs">
+					<Filter class="size-3" />
+					Filtres avancés
+				</Button>
+				{#if advancedFilterEnabled}
+					<Button
+						onclick={disableAdvancedFilter}
+						variant="outline"
+						size="icon-xs"
+						aria-label="Désactiver les filtres avancés"
+					>
+						<X class="size-3" />
+					</Button>
+				{/if}
+			</ButtonGroup.Root>
 			<ButtonGroup.Root>
 				<Button
 					onclick={async () => {
@@ -249,10 +389,10 @@
 					{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content side="top" align="end" class="w-45">
-				<DropdownMenu.Item onclick={() => (tableDetailsDialogOpen = true)}>
-								<Edit />
-								Général
-							</DropdownMenu.Item>
+					<DropdownMenu.Item onclick={() => (tableDetailsDialogOpen = true)}>
+						<Edit />
+						Général
+					</DropdownMenu.Item>
 					<DropdownMenu.Sub>
 						<DropdownMenu.SubTrigger>
 							<Settings2 />
