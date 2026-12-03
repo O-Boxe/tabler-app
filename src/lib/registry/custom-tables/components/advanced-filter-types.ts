@@ -70,7 +70,6 @@ export function createFilterRule(field: CustomTableField): FilterRule {
 		case 'id':
 			value = '';
 			break;
-		case 'multiselect':
 		case 'multi_select':
 		case 'relation_multiple':
 			value = [];
@@ -191,8 +190,7 @@ function serializeRule(rule: FilterRule, fields: CustomTableField[]): ApiFilter 
 
 	if (
 		rule.operator === 'contains' &&
-		(field.field_type === 'multiselect' ||
-			field.field_type === 'multi_select' ||
+		(field.field_type === 'multi_select' ||
 			field.field_type === 'relation_multiple') &&
 		Array.isArray(rule.value)
 	) {

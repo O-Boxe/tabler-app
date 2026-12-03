@@ -39,32 +39,34 @@
 		onChange(next);
 	}
 </script>
+<div class="flex min-w-0 items-center gap-1 p-1">
 
-<DropdownMenu.Root>
-	<DropdownMenu.Trigger>
-		{#snippet child({ props })}
-			<Button
-				{...props}
-				variant="outline"
-				size="xs"
-				class="w-full min-w-0 justify-between"
-				aria-required={required}
-			>
-				<span class="min-w-0 truncate">{selectedLabels || 'Sélectionner...'}</span>
-				<ChevronDown class="size-3 shrink-0" />
-			</Button>
-		{/snippet}
-	</DropdownMenu.Trigger>
-	<DropdownMenu.Content align="start">
-		{#each config.options as option}
-			{@const value = optionValue(option)}
-			<DropdownMenu.CheckboxItem
-				checked={isSelected(value)}
-				onCheckedChange={(checked) => toggleOption(value, checked)}
-				closeOnSelect={false}
-			>
-				{optionLabel(option)}
-			</DropdownMenu.CheckboxItem>
-		{/each}
-	</DropdownMenu.Content>
-</DropdownMenu.Root>
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}
+				<Button
+					{...props}
+					variant="outline"
+					size="xs"
+					class="w-full min-w-0 justify-between"
+					aria-required={required}
+				>
+					<span class="min-w-0 truncate">{selectedLabels || 'Sélectionner...'}</span>
+					<ChevronDown class="size-3 shrink-0" />
+				</Button>
+			{/snippet}
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content align="start">
+			{#each config.options as option}
+				{@const value = optionValue(option)}
+				<DropdownMenu.CheckboxItem
+					checked={isSelected(value)}
+					onCheckedChange={(checked) => toggleOption(value, checked)}
+					closeOnSelect={false}
+				>
+					{optionLabel(option)}
+				</DropdownMenu.CheckboxItem>
+			{/each}
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
+</div>

@@ -1,6 +1,6 @@
 <script>
 	import { onMount, setContext } from 'svelte';
-	import { get } from '../../../../../../lib/api';
+	import { get } from '../../../../../lib/api';
 	import DatabaseTableBottomBar from './database-table-bottom-bar.svelte';
 	import DatabaseTableContent from './database-table-content.svelte';
 	import DatabaseTableTopBar from './database-table-top-bar.svelte';

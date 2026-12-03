@@ -11,7 +11,7 @@
 	<div class="flex flex-col w-full max-w-xl gap-y-3">
 		<h3 class="text-muted-foreground">Paramètres</h3>
 		<div class="grid w-full grid-cols-2 max-sm:grid-cols-1 gap-3">
-			<a href="{path.home}/settings/tables">
+			<a href="{path.home}/tables">
 				<Card.Root class="w-full cursor-pointer gap-0 rounded-md p-3 hover:bg-muted">
 					<Card.Header class="flex items-center gap-x-1 p-1">
 						<div class="flex w-fit items-center justify-center rounded-sm border border-border p-1">
@@ -28,7 +28,7 @@
 					<Card.Footer class="flex-col gap-2"></Card.Footer>
 				</Card.Root>
 			</a>
-			<a href="{path.home}/settings/tables">
+			<a href="{path.home}/tables">
 				<Card.Root class="w-full min-h-full cursor-pointer gap-0 rounded-md p-3 hover:bg-muted">
 					<Card.Header class="flex items-center gap-x-1 p-1">
 						<div class="flex w-fit items-center justify-center rounded-sm border border-border p-1">
@@ -44,7 +44,7 @@
 					<Card.Footer class="flex-col gap-2"></Card.Footer>
 				</Card.Root>
 			</a>
-			<a href="{path.home}/settings/tables">
+			<a href="{path.home}/tables">
 				<Card.Root class="w-full min-h-full cursor-pointer gap-0 rounded-md p-3 hover:bg-muted">
 					<Card.Header class="flex items-center gap-x-1 p-1">
 						<div class="flex w-fit items-center justify-center rounded-sm border border-border p-1">
@@ -60,7 +60,7 @@
 					<Card.Footer class="flex-col gap-2"></Card.Footer>
 				</Card.Root>
 			</a>
-			<a href="{path.home}/settings/tables">
+			<a href="{path.home}/tables">
 				<Card.Root class="w-full min-h-full cursor-pointer gap-0 rounded-md p-3 hover:bg-muted">
 					<Card.Header class="flex items-center gap-x-1 p-1">
 						<div class="flex w-fit items-center justify-center rounded-sm border border-border p-1">

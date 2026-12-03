@@ -1,70 +1,71 @@
 <script lang="ts" module>
-	import BookOpenIcon from "@lucide/svelte/icons/book-open";
-	import BotIcon from "@lucide/svelte/icons/bot";
-	import CommandIcon from "@lucide/svelte/icons/command";
-	import FrameIcon from "@lucide/svelte/icons/frame";
-	import LifeBuoyIcon from "@lucide/svelte/icons/life-buoy";
-	import MapIcon from "@lucide/svelte/icons/map";
-	import PieChartIcon from "@lucide/svelte/icons/pie-chart";
-	import SendIcon from "@lucide/svelte/icons/send";
-	import Settings2Icon from "@lucide/svelte/icons/settings-2";
-	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
+	import BookOpenIcon from '@lucide/svelte/icons/book-open';
+	import BotIcon from '@lucide/svelte/icons/bot';
+	import CommandIcon from '@lucide/svelte/icons/command';
+	import FrameIcon from '@lucide/svelte/icons/frame';
+	import LifeBuoyIcon from '@lucide/svelte/icons/life-buoy';
+	import MapIcon from '@lucide/svelte/icons/map';
+	import PieChartIcon from '@lucide/svelte/icons/pie-chart';
+	import SendIcon from '@lucide/svelte/icons/send';
+	import Settings2Icon from '@lucide/svelte/icons/settings-2';
+	import SquareTerminalIcon from '@lucide/svelte/icons/square-terminal';
 
 	const data = {
 		navMain: [
 			{
-				title: "Settings",
+				title: 'Settings',
 				url: `${path.home}/settings`,
 				icon: Settings2Icon,
 				items: [
 					{
-						title: "Tableaux",
-						url: `${path.home}/settings/tables`,
-					},
-				],
-			},
+						title: 'Tableaux',
+						url: `${path.home}/tables`
+					}
+				]
+			}
 		],
 		navSecondary: [
 			{
-				title: "Support",
-				url: "#",
-				icon: LifeBuoyIcon,
+				title: 'Support',
+				url: '#',
+				icon: LifeBuoyIcon
 			},
 			{
-				title: "Feedback",
-				url: "#",
-				icon: SendIcon,
-			},
+				title: 'Feedback',
+				url: '#',
+				icon: SendIcon
+			}
 		],
 		projects: [
 			{
-				name: "Design Engineering",
-				url: "#",
-				icon: FrameIcon,
+				name: 'Design Engineering',
+				url: '#',
+				icon: FrameIcon
 			},
 			{
-				name: "Sales & Marketing",
-				url: "#",
-				icon: PieChartIcon,
+				name: 'Sales & Marketing',
+				url: '#',
+				icon: PieChartIcon
 			},
 			{
-				name: "Travel",
-				url: "#",
-				icon: MapIcon,
-			},
-		],
+				name: 'Travel',
+				url: '#',
+				icon: MapIcon
+			}
+		]
 	};
 </script>
 
 <script lang="ts">
-	import * as Sidebar from "#lib/components/ui/sidebar/index.js";
-	import NavMain from "./nav-main.svelte";
-	import NavProjects from "./nav-projects.svelte";
-	import NavSecondary from "./nav-secondary.svelte";
-	import NavUser from "./nav-user.svelte";
-	import type { ComponentProps } from "svelte";
-	import LogoWithText from "./logo-with-text.svelte";
-	import { path } from "../path";
+	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import NavMain from './nav-main.svelte';
+	import NavCustomTables from './nav-custom-tables.svelte';
+	import NavProjects from './nav-projects.svelte';
+	import NavSecondary from './nav-secondary.svelte';
+	import NavUser from './nav-user.svelte';
+	import type { ComponentProps } from 'svelte';
+	import LogoWithText from './logo-with-text.svelte';
+	import { path } from '../path';
 
 	let { ref = $bindable(null), ...restProps }: ComponentProps<typeof Sidebar.Root> = $props();
 </script>
@@ -96,6 +97,7 @@
 		</Sidebar.Menu> -->
 	</Sidebar.Header>
 	<Sidebar.Content>
+		<NavCustomTables />
 		<NavMain items={data.navMain} />
 		<!-- <NavProjects projects={data.projects} /> -->
 		<!-- <NavSecondary items={data.navSecondary} class="mt-auto" /> -->

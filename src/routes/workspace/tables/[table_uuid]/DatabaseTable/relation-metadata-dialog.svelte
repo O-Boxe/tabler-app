@@ -52,8 +52,7 @@
 		'number',
 		'decimal',
 		'select',
-		'multi_select',
-		'multiselect'
+		'multi_select'
 	]);
 	const displayableFields = $derived(
 		table.custom_fields.filter((field) => displayableTypes.has(field.field_type))
@@ -111,7 +110,6 @@
 				decimal: 'Décimal',
 				select: 'Sélection',
 				multi_select: 'Sélection multiple',
-				multiselect: 'Sélection multiple'
 			}[fieldType] ?? fieldType
 		);
 	}

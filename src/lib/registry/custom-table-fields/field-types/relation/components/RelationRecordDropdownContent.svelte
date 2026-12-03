@@ -170,7 +170,6 @@
 					break;
 				}
 				case 'multi_select':
-				case 'multiselect':
 					for (const option of optionValuesMatching(field, search)) {
 						clauses.push({ [name]: { contains: option } });
 					}
@@ -180,7 +179,7 @@
 						clauses.push({ [name]: { eq: search } });
 					}
 					break;
-				case 'datetime':
+				case 'date_time':
 					if (/^\d{4}-\d{2}-\d{2}T/.test(search) && !Number.isNaN(Date.parse(search))) {
 						clauses.push({ [name]: { eq: search } });
 					}
@@ -390,6 +389,7 @@
 					<CustomTableRecordCard
 						tableUuid={config.table_uuid}
 						{record}
+						variant="ghost"
 						asButton
 						showChevron={false}
 						selected={isSelected(record)}

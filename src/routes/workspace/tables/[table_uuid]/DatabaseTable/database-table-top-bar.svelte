@@ -3,10 +3,10 @@
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { Check, Edit, Eraser, Plus, Trash, X } from '@lucide/svelte';
-	import CreateFieldDialog from '../../../../../../lib/registry/custom-table-fields/components/create-field-dialog.svelte';
-	import ChooseFieldTypeDialog from '../../../../../../lib/registry/custom-table-fields/components/choose-field-type-dialog.svelte';
+	import CreateFieldDialog from '../../../../../lib/registry/custom-table-fields/components/create-field-dialog.svelte';
+	import ChooseFieldTypeDialog from '../../../../../lib/registry/custom-table-fields/components/choose-field-type-dialog.svelte';
 	import { page } from '$app/state';
-	import DeleteFieldDialog from '../../../../../../lib/registry/custom-table-fields/components/delete-field-dialog.svelte';
+	import DeleteFieldDialog from '../../../../../lib/registry/custom-table-fields/components/delete-field-dialog.svelte';
 	import { del, post } from '#lib/api.js';
 	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';

@@ -5,7 +5,7 @@ import MultiSelectDisplay from './components/MultiSelectDisplay.svelte';
 import type { MultiSelectFieldConfig, MultiSelectFieldValue } from './types';
 
 const multiSelectFieldType: CustomFieldType<MultiSelectFieldConfig, MultiSelectFieldValue> = {
-	type: 'multiselect',
+	type: 'multi_select',
 	label: 'Sélection multiple',
 	description: 'Choisir plusieurs valeurs parmi une liste',
 	filterOperators: ['eq', 'ne', 'contains', 'in'],

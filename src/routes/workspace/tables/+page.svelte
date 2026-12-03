@@ -11,7 +11,7 @@
 
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry';
 	import CreateTableDialog from '#lib/registry/custom-tables/components/create-table-dialog.svelte';
-	import { path } from '../../../../lib/path';
+	import { path } from '../../../lib/path';
 	import TableRow from '#lib/registry/custom-tables/components/table-row.svelte';
 	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 

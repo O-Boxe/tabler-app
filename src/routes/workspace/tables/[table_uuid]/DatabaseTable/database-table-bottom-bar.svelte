@@ -73,7 +73,7 @@
 			(async () => {
 				await del(`/custom-tables/${ctx.table.uuid}`);
 				await registerCustomTables();
-				await goto(`${path.home}/settings/tables`);
+				await goto(`${path.home}/tables`);
 			})(),
 			{
 				loading: 'Suppression de la table...',

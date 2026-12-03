@@ -12,7 +12,7 @@
 
 {#key table}
 	<a
-		href="{path.home}/settings/tables/{table.uuid}"
+		href="{path.home}/tables/{table.uuid}"
 		class="flex justify-between gap-x-1 rounded-2xl px-3 py-2 hover:bg-muted"
 	>
 		<h5>{table.plural_name}</h5>

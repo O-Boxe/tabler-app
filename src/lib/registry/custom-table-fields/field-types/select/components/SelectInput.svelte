@@ -29,35 +29,37 @@
 	);
 </script>
 
-<DropdownMenu.Root>
-	<DropdownMenu.Trigger>
-		{#snippet child({ props })}
-			<Button
-				{...props}
-				variant="outline"
-				size="xs"
-				class="w-full min-w-0 justify-between"
-				aria-required={required}
+<div class="flex min-w-0 items-center gap-1 p-1">
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger>
+			{#snippet child({ props })}
+				<Button
+					{...props}
+					variant="outline"
+					size="xs"
+					class="w-full min-w-0 justify-between"
+					aria-required={required}
+				>
+					<span class="min-w-0 truncate">{selectedLabel || 'Sélectionner...'}</span>
+					<ChevronDown class="size-3 shrink-0" />
+				</Button>
+			{/snippet}
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content align="start">
+			{#if !required}
+				<DropdownMenu.Item onclick={() => onChange(null)}>Aucune sélection</DropdownMenu.Item>
+				<DropdownMenu.Separator />
+			{/if}
+			<DropdownMenu.RadioGroup
+				value={String(selectedIndex)}
+				onValueChange={(index) => onChange(optionValue(config.options[Number(index)]))}
 			>
-				<span class="min-w-0 truncate">{selectedLabel || 'Sélectionner...'}</span>
-				<ChevronDown class="size-3 shrink-0" />
-			</Button>
-		{/snippet}
-	</DropdownMenu.Trigger>
-	<DropdownMenu.Content align="start">
-		{#if !required}
-			<DropdownMenu.Item onclick={() => onChange(null)}>Aucune sélection</DropdownMenu.Item>
-			<DropdownMenu.Separator />
-		{/if}
-		<DropdownMenu.RadioGroup
-			value={String(selectedIndex)}
-			onValueChange={(index) => onChange(optionValue(config.options[Number(index)]))}
-		>
-			{#each config.options as option, index}
-				<DropdownMenu.RadioItem value={String(index)} closeOnSelect>
-					{optionLabel(option)}
-				</DropdownMenu.RadioItem>
-			{/each}
-		</DropdownMenu.RadioGroup>
-	</DropdownMenu.Content>
-</DropdownMenu.Root>
+				{#each config.options as option, index}
+					<DropdownMenu.RadioItem value={String(index)} closeOnSelect>
+						{optionLabel(option)}
+					</DropdownMenu.RadioItem>
+				{/each}
+			</DropdownMenu.RadioGroup>
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
+</div>

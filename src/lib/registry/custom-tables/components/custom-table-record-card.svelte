@@ -14,6 +14,7 @@
 		asButton = false,
 		triggerProps = {},
 		placeholder = '',
+		variant = 'outline',
 		ariaLabel,
 		disabled = false,
 		required = false,
@@ -26,6 +27,7 @@
 		asButton?: boolean;
 		triggerProps?: Record<string, unknown>;
 		placeholder?: string;
+		variant?: "outline" | "ghost"
 		ariaLabel?: string;
 		disabled?: boolean;
 		required?: boolean;
@@ -75,9 +77,9 @@
 {#if asButton}
 	<Button
 		{...triggerProps}
-		variant="outline"
+		{variant}
 		size="xs"
-		class="h-auto min-h-6 w-full min-w-0 justify-between rounded-sm px-1 py-1 text-[11px] leading-3 font-light text-muted-foreground"
+		class="h-auto min-h-6 w-full min-w-0 justify-between rounded-sm px-1 py-1"
 		{disabled}
 		aria-required={required}
 		aria-label={ariaLabel}
@@ -86,7 +88,7 @@
 		{#if record}
 			<span class="flex min-w-0 flex-1 flex-col">
 				{#each displayLines as line, index (index)}
-					<span class="min-w-0 truncate text-xs text-left {index === 0 ? 'font-medium' : ''}">{line}</span>
+					<span class="min-w-0 truncate text-left">{line}</span>
 				{/each}
 			</span>
 		{:else}
@@ -100,11 +102,11 @@
 	</Button>
 {:else}
 	<span
-		class="flex min-w-0 flex-1 flex-col rounded-sm px-1 text-[11px] leading-3 font-light text-muted-foreground"
+		class="flex min-w-0 flex-1 flex-col rounded-sm px-1"
 		aria-label={displayLines.join(' ')}
 	>
 		{#each displayLines as line, index (index)}
-			<span class="min-w-0 truncate text-left {index === 0 ? 'font-medium' : ''}">{line}</span>
+			<span class="min-w-0 truncate">{line}</span>
 		{/each}
 	</span>
 {/if}

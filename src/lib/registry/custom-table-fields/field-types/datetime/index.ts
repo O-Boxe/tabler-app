@@ -4,7 +4,7 @@ import DateTimeDisplay from './components/DateTimeDisplay.svelte';
 import type { DateTimeFieldConfig, DateTimeFieldValue } from './types';
 
 const dateTimeFieldType: CustomFieldType<DateTimeFieldConfig, DateTimeFieldValue> = {
-	type: 'datetime',
+	type: 'date_time',
 	label: 'Date et heure',
 	description: 'Une date et une heure au format RFC3339',
 	filterOperators: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'],
