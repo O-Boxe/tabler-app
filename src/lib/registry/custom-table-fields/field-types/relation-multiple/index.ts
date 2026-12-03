@@ -2,6 +2,7 @@ import type { CustomFieldType } from '../../custom-table-field-type';
 import RelationMultipleConfig from './components/RelationMultipleConfig.svelte';
 import RelationMultipleDisplay from './components/RelationMultipleDisplay.svelte';
 import RelationMultipleInput from './components/RelationMultipleInput.svelte';
+import RelationMultipleLineFieldInput from './components/RelationMultipleLineFieldInput.svelte';
 import type { RelationMultipleFieldConfig, RelationMultipleFieldValue } from './types';
 import { customTables } from '../../../custom-tables/custom-tables-registry';
 
@@ -37,7 +38,7 @@ const relationMultipleFieldType: CustomFieldType<
 	getChildFields: (config) => customTables.get(config.table_uuid)?.custom_fields ?? [],
 	ConfigComponent: RelationMultipleConfig,
 	InputComponent: RelationMultipleInput,
-	LineInputComponent: RelationMultipleInput,
+	LineInputComponent: RelationMultipleLineFieldInput,
 	DisplayComponent: RelationMultipleDisplay
 };
 

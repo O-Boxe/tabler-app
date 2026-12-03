@@ -251,7 +251,15 @@
 						{/if}
 						{#if rowHeaderField}
 							<div class="min-w-0 flex-1">
-								{#if headerFieldType?.InputComponent}
+								{#if headerFieldType?.LineInputComponent}
+									<svelte:component
+										this={headerFieldType.LineInputComponent}
+										value={line[rowHeaderField.normalized_name] ?? null}
+										config={rowHeaderField.props ?? {}}
+										required={rowHeaderField.is_required}
+										onChange={(nextValue) => updateLine(lineIndex, rowHeaderField, nextValue)}
+									/>
+								{:else if headerFieldType?.InputComponent}
 									<svelte:component
 										this={headerFieldType.InputComponent}
 										value={line[rowHeaderField.normalized_name] ?? null}
@@ -336,6 +344,7 @@
 																this={fieldType.LineInputComponent}
 																value={fieldValue(line, field) ?? null}
 																config={field.props ?? {}}
+																required={field.is_required}
 																onChange={(nextValue) => updateLine(lineIndex, field, nextValue)}
 															/>
 														{:else if fieldType?.InputComponent}
@@ -367,7 +376,15 @@
 						{#if footerField}
 							{@const footerFieldType = customTableFieldTypes.get(footerField.field_type)}
 							<div class="border-t border-border bg-muted/20 p-1.5">
-								{#if footerFieldType?.InputComponent}
+								{#if footerFieldType?.LineInputComponent}
+									<svelte:component
+										this={footerFieldType.LineInputComponent}
+										value={fieldValue(line, footerField) ?? null}
+										config={footerField.props ?? {}}
+										required={footerField.is_required}
+										onChange={(nextValue) => updateLine(lineIndex, footerField, nextValue)}
+									/>
+								{:else if footerFieldType?.InputComponent}
 									<svelte:component
 										this={footerFieldType.InputComponent}
 										value={fieldValue(line, footerField) ?? null}

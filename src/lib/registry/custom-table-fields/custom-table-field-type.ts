@@ -45,6 +45,7 @@ export interface CustomFieldType<TConfig = unknown, TValue = unknown> {
 		value: TValue;
 		config: TConfig;
 		onChange: (value: TValue) => void;
+		required?: boolean;
 	}> | null;
 
 	DisplayComponent: Component<{

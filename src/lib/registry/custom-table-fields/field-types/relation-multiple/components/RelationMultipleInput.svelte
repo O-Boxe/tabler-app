@@ -2,6 +2,7 @@
 	import { ChevronDown } from '@lucide/svelte';
 	import { getContext } from 'svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 	import RelationMultipleLineInput from './RelationMultipleLineInput.svelte';
@@ -31,9 +32,11 @@
 	const tables = customTables.selectAll();
 	const relatedTable = $derived($tables.find((table) => table.uuid === config.table_uuid));
 	const selectedIds = $derived((value ?? []).filter(isRelationRecordId));
+	const lineCount = $derived((value ?? []).length);
 
 	let open = $state(false);
 	let pickerOpen = $state(false);
+	let lineEditorOpen = $state(false);
 
 	function isRelationRecordId(value: unknown): value is RelationRecordId {
 		return typeof value === 'string' || typeof value === 'number';
@@ -65,7 +68,38 @@
 </script>
 
 {#if config.line_management?.enabled}
-	<RelationMultipleLineInput {value} {config} {onChange} {required} />
+	<Button
+		type="button"
+		variant="outline"
+		size="xs"
+		class="w-full min-w-0 justify-between"
+		disabled={!config.table_uuid}
+		aria-required={required}
+		aria-haspopup="dialog"
+		aria-label={lineCount > 0
+			? `${lineCount} ligne(s) liée(s)`
+			: `Modifier les lignes de ${relatedTable?.plural_name?.toLocaleLowerCase() ?? 'la table liée'}`}
+		onclick={() => (lineEditorOpen = true)}
+	>
+		<span class="truncate">
+			{lineCount > 0
+				? `${lineCount} ligne${lineCount > 1 ? 's' : ''}`
+				: `Modifier ${relatedTable?.plural_name?.toLocaleLowerCase() ?? 'les lignes'}`}
+		</span>
+		<ChevronDown class="size-3 shrink-0" />
+	</Button>
+
+	<Dialog.Root bind:open={lineEditorOpen}>
+		<Dialog.Content class="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-6xl">
+			<Dialog.Header>
+				<Dialog.Title>Modifier les lignes</Dialog.Title>
+				<Dialog.Description>{relatedTable?.plural_name}</Dialog.Description>
+			</Dialog.Header>
+			<div class="min-h-0 flex-1 overflow-auto">
+				<RelationMultipleLineInput {value} {config} {onChange} {required} />
+			</div>
+		</Dialog.Content>
+	</Dialog.Root>
 {:else}
 	<div class="flex min-w-0 items-center gap-1 p-1">
 		<DropdownMenu.Root bind:open>
