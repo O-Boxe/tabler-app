@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { getContext, setContext, untrack } from 'svelte';
 	import { ChevronDown, Plus, Trash2 } from '@lucide/svelte';
 	import { get } from '#lib/api.js';
 	import Button from '#lib/components/ui/button/button.svelte';
@@ -14,6 +14,7 @@
 		RelationMultipleFieldValue,
 		RelationMultipleLineValue
 	} from '../types';
+	import { RELATION_MULTIPLE_LINE_CONTEXT } from './line-management-context';
 
 	type RelatedRecord = {
 		id: RelationRecordId;
@@ -32,6 +33,10 @@
 		onChange: (value: RelationMultipleFieldValue) => void;
 		required?: boolean;
 	} = $props();
+
+	const nestingDepth = getContext<number>(RELATION_MULTIPLE_LINE_CONTEXT) ?? 0;
+	const isNested = nestingDepth > 0;
+	setContext(RELATION_MULTIPLE_LINE_CONTEXT, nestingDepth + 1);
 
 	const tables = customTables.selectAll();
 	const relatedTable = $derived($tables.find((table) => table.uuid === config.table_uuid));
@@ -210,14 +215,41 @@
 			? resolveCalculationValues(relatedTable.custom_fields, line).values[field.normalized_name]
 			: line[field.normalized_name];
 	}
+
+	function columnHasNestedLineInput(column: { fields: { field_uuid: string }[] }) {
+		return column.fields.some(({ field_uuid }) => {
+			const field = relatedTable?.custom_fields.find((candidate) => candidate.uuid === field_uuid);
+			const nestedConfig = field?.props?.line_management;
+			return (
+				field?.field_type === 'relation_multiple' &&
+				isObject(nestedConfig) &&
+				nestedConfig.enabled === true
+			);
+		});
+	}
+
+	const hasNestedLineInput = $derived(
+		lineManagement?.columns.some(columnHasNestedLineInput) ?? false
+	);
 </script>
 
 {#if relatedTable && lineManagement}
-	<div class="min-w-0 space-y-1.5">
+	<div class={isNested ? 'min-w-0 space-y-0' : 'min-w-0 space-y-1.5'}>
 		{#if loading}
-			<p class="px-1 py-2 text-xs text-muted-foreground" role="status">Chargement des lignes…</p>
+			<p
+				class={isNested
+					? 'border-y border-border py-2 text-xs text-muted-foreground'
+					: 'px-1 py-2 text-xs text-muted-foreground'}
+				role="status"
+			>
+				Chargement des lignes…
+			</p>
 		{:else if error}
-			<div class="flex items-center justify-between gap-2 px-1 py-2">
+			<div
+				class={isNested
+					? 'flex items-center justify-between gap-2 border-y border-border py-2'
+					: 'flex items-center justify-between gap-2 px-1 py-2'}
+			>
 				<p class="text-xs text-destructive" role="alert">{error}</p>
 				<Button type="button" variant="outline" size="xs" onclick={() => retrySequence++}>
 					Réessayer
@@ -230,9 +262,16 @@
 				{@const headerFieldType = rowHeaderField
 					? customTableFieldTypes.get(rowHeaderField.field_type)
 					: null}
-				<div class="min-w-0 overflow-hidden rounded-md border border-border bg-background">
+				<div
+					class={isNested
+						? 'min-w-0 border-y border-border bg-background'
+						: 'min-w-0 overflow-hidden rounded-md border border-border bg-background'}
+				>
 					<div
-						class="flex min-w-0 items-center gap-1 border-b border-border bg-muted/40 px-1.5 py-1"
+						class={isNested
+							? 'flex min-w-0 items-center gap-1 border-b border-border bg-muted/40 py-1'
+							: 'flex min-w-0 items-center gap-1 border-b border-border bg-muted/40 px-1.5 py-1'}
+						style={isNested ? `padding-left: ${6 + nestingDepth * 8}px` : undefined}
 					>
 						<Button
 							type="button"
@@ -303,11 +342,17 @@
 						{#if lineManagement.columns.length > 0}
 							{@const calculations = resolveCalculationValues(relatedTable.custom_fields, line)}
 							<div
-								class="grid min-w-max gap-1.5 p-1.5"
-								style={`grid-template-columns: repeat(${lineManagement.columns.length}, minmax(128px, 1fr));`}
+								class={isNested || hasNestedLineInput
+									? 'grid min-w-max gap-0 p-0'
+									: 'grid min-w-max gap-1.5 p-1.5'}
+								style={`grid-template-columns: repeat(${lineManagement.columns.length}, minmax(128px, 1fr));${isNested ? ` padding-left: ${6 + nestingDepth * 8}px;` : ''}`}
 							>
 								{#each lineManagement.columns as column, columnIndex (`${lineKey(line, lineIndex)}-${columnIndex}`)}
-									<div class="min-w-0 border-e border-border/70 px-1 last:border-e-0">
+									<div
+										class={isNested || columnHasNestedLineInput(column)
+											? 'min-w-0'
+											: 'min-w-0 border-e border-border/70 px-1 last:border-e-0'}
+									>
 										{#if !lineManagement.hide_column_labels}
 											<div
 												class="mb-1 truncate border-b border-border pb-1 text-xs font-medium text-muted-foreground"
@@ -315,7 +360,11 @@
 												{column.label}
 											</div>
 										{/if}
-										<div class="flex min-w-0 flex-col gap-1">
+										<div
+											class={columnHasNestedLineInput(column)
+												? 'flex min-w-0 flex-col gap-0'
+												: 'flex min-w-0 flex-col gap-1'}
+										>
 											{#each column.fields as configuredField, fieldIndex (`${columnIndex}-${configuredField.field_uuid}-${fieldIndex}`)}
 												{@const field = relatedTable.custom_fields.find(
 													(candidate) => candidate.uuid === configuredField.field_uuid
@@ -369,13 +418,21 @@
 								{/each}
 							</div>
 						{:else}
-							<p class="px-2 py-2 text-xs text-muted-foreground">
+							<p
+								class={isNested
+									? 'border-y border-border py-2 text-xs text-muted-foreground'
+									: 'px-2 py-2 text-xs text-muted-foreground'}
+							>
 								Configurez les colonnes pour afficher les champs de chaque ligne.
 							</p>
 						{/if}
 						{#if footerField}
 							{@const footerFieldType = customTableFieldTypes.get(footerField.field_type)}
-							<div class="border-t border-border bg-muted/20 p-1.5">
+							<div
+								class={isNested || footerFieldType?.LineInputComponent
+									? 'border-t border-border bg-muted/20 p-0'
+									: 'border-t border-border bg-muted/20 p-1.5'}
+							>
 								{#if footerFieldType?.LineInputComponent}
 									<svelte:component
 										this={footerFieldType.LineInputComponent}
@@ -410,15 +467,34 @@
 					{/if}
 				</div>
 			{:else}
-				<p class="px-1 py-2 text-xs text-muted-foreground">Aucune ligne.</p>
+				<p
+					class={isNested
+						? 'border-y border-border py-2 text-xs text-muted-foreground'
+						: 'px-1 py-2 text-xs text-muted-foreground'}
+				>
+					Aucune ligne.
+				</p>
 			{/each}
 
-			<Button type="button" variant="outline" size="xs" class="w-full" onclick={addLine}>
+			<Button
+				type="button"
+				variant={isNested ? 'ghost' : 'outline'}
+				size="xs"
+				class={isNested ? 'w-full rounded-none border-0 border-y border-border' : 'w-full'}
+				onclick={addLine}
+			>
 				<Plus class="size-3.5" />
 				Ajouter une ligne
 			</Button>
 		{/if}
 	</div>
 {:else}
-	<p class="px-1 py-2 text-xs text-destructive" role="alert">La table liée est introuvable.</p>
+	<p
+		class={isNested
+			? 'border-y border-border py-2 text-xs text-destructive'
+			: 'px-1 py-2 text-xs text-destructive'}
+		role="alert"
+	>
+		La table liée est introuvable.
+	</p>
 {/if}
