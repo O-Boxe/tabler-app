@@ -1,9 +1,9 @@
 import axios from 'axios';
 import { goto } from '$app/navigation';
-import { browser } from '$app/env';
+import { browser } from '$app/environment';
 import { path } from './path';
 
-const API_URL = 'http://localhost:3000';
+const API_URL = import.meta.env.VITE_PUBLIC_API_URL || 'http://localhost:3000';
 
 export const api = axios.create({
     baseURL: API_URL,
