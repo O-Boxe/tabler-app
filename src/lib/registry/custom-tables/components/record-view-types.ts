@@ -1,4 +1,7 @@
 import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
+import { cloneRecordViewLayout, isRecordViewLayoutComponent } from './record-view-components';
+
+export { getSelectFieldOptions } from './record-view-components/select_steps/options';
 
 export type CustomTableRecord = {
 	id: string | number;
@@ -43,44 +46,12 @@ export function createDefaultViewLayout(fields: CustomTableField[]): FieldValueV
 	return fields.map((field) => ({ type: 'field_value', field_uuid: field.uuid }));
 }
 
-export function getSelectFieldOptions(field: CustomTableField): SelectFieldOption[] {
-	const options = field.props?.options;
-	if (!Array.isArray(options)) return [];
-
-	return options.map((option) => {
-		if (!isObject(option)) {
-			return { value: option, label: typeof option === 'string' ? option : String(option) };
-		}
-
-		const value = 'value' in option ? option.value : option;
-		const label =
-			typeof option.label === 'string'
-				? option.label
-				: typeof value === 'string'
-					? value
-					: JSON.stringify(value);
-
-		return { value, label };
-	});
+export function isViewLayoutComponent(value: unknown): value is ViewLayoutComponent {
+	return isRecordViewLayoutComponent(value);
 }
 
-export function isViewLayoutComponent(value: unknown): value is ViewLayoutComponent {
-	if (!isObject(value) || typeof value.type !== 'string') return false;
-
-	if (value.type === 'field_value') return typeof value.field_uuid === 'string';
-	if (value.type === 'select_steps') {
-		return typeof value.field_uuid === 'string' && Array.isArray(value.order);
-	}
-	if (value.type === 'block_2' || value.type === 'block_3') {
-		const expectedCount = value.type === 'block_2' ? 2 : 3;
-		return (
-			Array.isArray(value.children) &&
-			value.children.length === expectedCount &&
-			value.children.every(isViewLayoutComponent)
-		);
-	}
-
-	return false;
+export function cloneViewLayout(layout: ViewLayoutComponent[]): ViewLayoutComponent[] {
+	return cloneRecordViewLayout(layout);
 }
 
 export function isCustomTableView(value: unknown): value is CustomTableView {

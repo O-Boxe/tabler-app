@@ -20,6 +20,10 @@
 					{
 						title: 'Tableaux',
 						url: `${path.home}/tables`
+					},
+					{
+						title: 'Roles',
+						url: `${path.home}/roles`
 					}
 				]
 			}

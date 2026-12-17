@@ -4,6 +4,7 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import type { SelectFieldConfig, SelectFieldValue } from '../types';
 	import { optionLabel, optionValue } from '../types';
+	import { getColor } from '../../shared';
 
 	let {
 		value,
@@ -27,9 +28,12 @@
 				? optionLabel(config.options[selectedIndex])
 				: String(value)
 	);
+
+	let colorClass = $derived(selectedLabel ? getColor(String(selectedLabel)) : "");
+
 </script>
 
-<div class="flex min-w-0 items-center gap-1 p-1">
+<div class="flex min-w-0 items-center gap-1 p-1 {colorClass}">
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}

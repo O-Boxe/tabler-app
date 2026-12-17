@@ -9,6 +9,7 @@
 	import { customTableFields } from '../lib/registry/custom-table-fields/custom-table-fields-registry';
 	import { registerDefaultFieldType } from '../lib/registry/custom-table-fields/custom-table-field-types-registry';
 	import { Toaster } from 'svelte-sonner';
+	import AppLoader from '#lib/components/app-loader.svelte';
 
 	let { children } = $props();
 
@@ -38,7 +39,7 @@
 </svelte:head>
 {#if loading}
     <div class="flex w-full p-1 pt-60 items-center justify-center">
-        <Spinner class="size-8"></Spinner>
+        <AppLoader></AppLoader>
     </div>
 {:else}
     {@render children()}

@@ -10,6 +10,7 @@
 	import RecordViewLayoutEditor from './record-view-layout-editor.svelte';
 	import RecordViewLayoutRenderer from './record-view-layout-renderer.svelte';
 	import {
+		cloneViewLayout,
 		createDefaultViewLayout,
 		isCustomTableRecord,
 		isCustomTableView,
@@ -67,15 +68,7 @@
 	}
 
 	function copyLayout(layout: ViewLayoutComponent[]): ViewLayoutComponent[] {
-		return layout.map((component) => {
-			if (component.type === 'block_2' || component.type === 'block_3') {
-				return { ...component, children: copyLayout(component.children) };
-			}
-			if (component.type === 'select_steps') {
-				return { ...component, order: [...component.order] };
-			}
-			return { ...component };
-		});
+		return cloneViewLayout(layout);
 	}
 
 	$effect(() => {

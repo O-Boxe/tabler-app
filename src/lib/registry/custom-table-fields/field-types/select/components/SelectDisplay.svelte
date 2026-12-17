@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { SelectFieldConfig, SelectFieldValue } from '../types';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { optionLabel, optionValue } from '../types';
+	import { getColor } from '../../shared';
 
 	let {
 		value,
@@ -14,6 +16,12 @@
 		const option = config.options.find((candidate) => optionValue(candidate) === value);
 		return option ? optionLabel(option) : value == null ? '' : String(value);
 	});
+
+	let colorClass = $derived(getColor(String(value ?? '')));
 </script>
 
-<span class="px-1.5 py-1 text-sm">{label}</span>
+{#if label}
+	<Badge class={colorClass}>
+		{label}
+	</Badge>
+{/if}
