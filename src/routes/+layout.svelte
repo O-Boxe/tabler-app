@@ -5,32 +5,45 @@
 	import { get } from '../lib/api';
 	import { user } from '#lib/user.js';
 	import Spinner from '../lib/components/ui/spinner/spinner.svelte';
-	import { customTables, registerCustomTables } from '../lib/registry/custom-tables/custom-tables-registry';
+	import {
+		customTables,
+		registerCustomTables
+	} from '../lib/registry/custom-tables/custom-tables-registry';
 	import { customTableFields } from '../lib/registry/custom-table-fields/custom-table-fields-registry';
 	import { registerDefaultFieldType } from '../lib/registry/custom-table-fields/custom-table-field-types-registry';
 	import { Toaster } from 'svelte-sonner';
 	import AppLoader from '#lib/components/app-loader.svelte';
+	import { localizeHref } from '#lib/path.js';
+	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
 
 	let { children } = $props();
 
-    let loading = $state(true)
+	let loading = $state(true);
+
+    let routeForUnlogged = [
+        localizeHref("/"), 
+        localizeHref("/register"), 
+        localizeHref("/login"), 
+    ]
 
 	onMount(async () => {
-        loading = true
+		loading = true;
 		try {
-            user.set(await get('auth/session'))
+			user.set(await get('auth/session'));
 
-            registerCustomTables()
+			registerCustomTables();
 
-			registerDefaultFieldType()
-            
-            
+			registerDefaultFieldType();
+
+            if ($user && routeForUnlogged.includes(page.url.pathname)) {
+                goto(localizeHref("/workspace"))
+            }
 		} catch (error) {
 			console.error('Erreur lors de la récupération de la session :', error);
 		}
-        
 
-        loading = false
+		loading = false;
 	});
 </script>
 
@@ -38,11 +51,11 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 {#if loading}
-    <div class="flex w-full p-1 pt-60 items-center justify-center">
-        <AppLoader></AppLoader>
-    </div>
+	<div class="flex w-full items-center justify-center p-1 pt-60">
+		<AppLoader></AppLoader>
+	</div>
 {:else}
-    {@render children()}
+	{@render children()}
 {/if}
 
 <Toaster />

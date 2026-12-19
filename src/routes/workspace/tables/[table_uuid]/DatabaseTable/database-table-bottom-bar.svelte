@@ -27,12 +27,10 @@
 		Trash2,
 		Eraser,
 		Link2,
-
 		DoorOpen
-
 	} from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
-	import { path } from '#lib/path.js';
+	import { localizeHref, path } from '#lib/path.js';
 	import RelationMetadataDialog from './relation-metadata-dialog.svelte';
 	import TableDetailsDialog from './table-details-dialog.svelte';
 	import PortalAccessDialog from '#lib/registry/portal-access/components/portal-access-dialog.svelte';
@@ -122,7 +120,7 @@
 			(async () => {
 				await del(`/custom-tables/${ctx.table.uuid}`);
 				await registerCustomTables();
-				await goto(`${path.home}/tables`);
+				await goto(localizeHref(`${path.home}/tables`));
 			})(),
 			{
 				loading: 'Suppression de la table...',
@@ -438,10 +436,7 @@
 	</div>
 </div>
 
-<PortalAccessDialog
-    bind:open={portalAccessIsOpen}
-    table_uuid={ctx.table.uuid}
-></PortalAccessDialog>
+<PortalAccessDialog bind:open={portalAccessIsOpen} table_uuid={ctx.table.uuid}></PortalAccessDialog>
 
 <RelationMetadataDialog
 	bind:open={relationMetadataDialogOpen}

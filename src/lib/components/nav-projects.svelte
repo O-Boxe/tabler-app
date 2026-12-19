@@ -1,14 +1,15 @@
 <script lang="ts">
-	import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
-	import FolderIcon from "@lucide/svelte/icons/folder";
-	import ShareIcon from "@lucide/svelte/icons/share";
-	import Trash2Icon from "@lucide/svelte/icons/trash-2";
-	import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
-	import * as Sidebar from "#lib/components/ui/sidebar/index.js";
-	import type { Component } from "svelte";
+	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
+	import FolderIcon from '@lucide/svelte/icons/folder';
+	import ShareIcon from '@lucide/svelte/icons/share';
+	import Trash2Icon from '@lucide/svelte/icons/trash-2';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import type { Component } from 'svelte';
+	import { localizeHref } from '#lib/path.js';
 
 	let {
-		projects,
+		projects
 	}: {
 		projects: {
 			name: string;
@@ -27,7 +28,7 @@
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton>
 					{#snippet child({ props })}
-						<a href={item.url} {...props}>
+						<a href={localizeHref(item.url)} {...props}>
 							<item.icon />
 							<span>{item.name}</span>
 						</a>
@@ -44,8 +45,8 @@
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Content
 						class="w-48"
-						side={sidebar.isMobile ? "bottom" : "right"}
-						align={sidebar.isMobile ? "end" : "start"}
+						side={sidebar.isMobile ? 'bottom' : 'right'}
+						align={sidebar.isMobile ? 'end' : 'start'}
 					>
 						<DropdownMenu.Item>
 							<FolderIcon class="text-muted-foreground" />

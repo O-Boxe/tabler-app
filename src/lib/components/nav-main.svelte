@@ -3,6 +3,7 @@
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import type { Component } from 'svelte';
+	import { localizeHref } from '#lib/path.js';
 
 	let {
 		items
@@ -30,7 +31,7 @@
 					<Sidebar.MenuItem {...props}>
 						<Sidebar.MenuButton tooltipContent={item.title}>
 							{#snippet child({ props })}
-								<a href={item.url} {...props}>
+								<a href={localizeHref(item.url)} {...props}>
 									<item.icon />
 									<span>{item.title}</span>
 								</a>
@@ -51,7 +52,7 @@
 										<Sidebar.MenuSubItem>
 											<Sidebar.MenuSubButton>
 												{#snippet child({ props })}
-													<a href={subItem.url} {...props}>
+													<a href={localizeHref(subItem.url)} {...props}>
 														{#if subItem.icon}
 															<subItem.icon />
 														{/if}

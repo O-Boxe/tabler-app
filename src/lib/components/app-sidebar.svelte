@@ -9,38 +9,39 @@
 	import SendIcon from '@lucide/svelte/icons/send';
 	import Settings2Icon from '@lucide/svelte/icons/settings-2';
 	import SquareTerminalIcon from '@lucide/svelte/icons/square-terminal';
+	import { localizeHref, path } from '../path';
 
 	const data = {
 		navMain: [
 			{
 				title: 'Settings',
-				url: `${path.home}/settings`,
+				url: localizeHref(`${path.home}/settings`),
 				icon: Settings2Icon,
 				items: [
 					{
-                        icon:Sheet,
+						icon: Sheet,
 						title: 'Tableaux',
-						url: `${path.home}/tables`
+						url: localizeHref(`${path.home}/tables`)
 					},
 					{
-                        icon:IdCardLanyard,
+						icon: IdCardLanyard,
 						title: 'Roles',
-						url: `${path.home}/roles`
+						url: localizeHref(`${path.home}/roles`)
 					},
 					{
-                        icon:GraphHub,
+						icon: GraphHub,
 						title: 'Constantes',
-						url: `${path.home}/constantes`
+						url: localizeHref(`${path.home}/constantes`)
 					},
 					{
-                        icon:PanelLeft,
+						icon: PanelLeft,
 						title: 'Navigation',
-						url: `${path.home}/navigation`
+						url: localizeHref(`${path.home}/navigation`)
 					},
 					{
-                        icon:DoorOpen,
+						icon: DoorOpen,
 						title: 'Accès au portail',
-						url: `${path.home}/portal-access`
+						url: localizeHref(`${path.home}/portal-access`)
 					}
 				]
 			}
@@ -86,7 +87,6 @@
 	import NavUser from './nav-user.svelte';
 	import type { ComponentProps } from 'svelte';
 	import LogoWithText from './logo-with-text.svelte';
-	import { path } from '../path';
 	import { DoorOpen, GraphHub, IdCardLanyard, PanelLeft, Sheet } from '@lucide/svelte';
 
 	let { ref = $bindable(null), ...restProps }: ComponentProps<typeof Sidebar.Root> = $props();

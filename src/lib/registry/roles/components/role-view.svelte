@@ -4,7 +4,7 @@
 
 	import type { TableRole } from '../role-type';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { path } from '#lib/path.js';
+	import { localizeHref, path } from '#lib/path.js';
 	import { del } from '#lib/api.js';
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
@@ -98,7 +98,7 @@
 	async function onDelete() {
 		try {
 			await del('/roles/' + uuid);
-			goto(`${path.home}/roles`);
+			goto(localizeHref(`${path.home}/roles`));
 		} catch (error) {
 			toast.error('Erreur !', {
 				description: 'Erreur lors de la supression.'
@@ -116,7 +116,7 @@
 				<h2 class="text-xl font-semibold">{name}</h2>
 			</div>
 			<div class="flex items-center gap-x-1">
-				<Button size="icon-sm" href="{path.home}/roles/{uuid}/edit">
+				<Button size="icon-sm" href={localizeHref(`${path.home}/roles/${uuid}/edit`)}>
 					<Pen></Pen>
 				</Button>
 				<Button size="icon-sm" variant="destructive" onclick={onDelete}>

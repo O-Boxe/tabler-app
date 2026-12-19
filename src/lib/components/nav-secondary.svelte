@@ -1,6 +1,7 @@
 <script lang="ts">
-	import * as Sidebar from "#lib/components/ui/sidebar/index.js";
-	import type { Component, ComponentProps } from "svelte";
+	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import type { Component, ComponentProps } from 'svelte';
+	import { localizeHref } from '#lib/path.js';
 
 	let {
 		items,
@@ -21,7 +22,7 @@
 				<Sidebar.MenuItem>
 					<Sidebar.MenuButton size="sm">
 						{#snippet child({ props })}
-							<a href={item.url} {...props}>
+							<a href={localizeHref(item.url)} {...props}>
 								<item.icon />
 								<span>{item.title}</span>
 							</a>

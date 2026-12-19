@@ -5,14 +5,14 @@
 
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 
-	import { path } from '../../../../lib/path';
+	import { localizeHref, path } from '../../../../lib/path';
 
 	let { table } = $props();
 </script>
 
 {#key table}
 	<a
-		href="{path.home}/tables/{table.uuid}"
+		href={localizeHref(`${path.home}/tables/${table.uuid}`)}
 		class="flex justify-between gap-x-1 rounded-2xl px-3 py-2 hover:bg-muted"
 	>
 		<h5>{table.plural_name}</h5>

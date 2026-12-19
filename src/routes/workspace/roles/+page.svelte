@@ -6,7 +6,7 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { path } from '#lib/path.js';
+	import { localizeHref, path } from '#lib/path.js';
 	import AppLoader from '#lib/components/app-loader.svelte';
 	import { roles as rolesRegistry } from '#lib/registry/roles/roles-registry.ts';
 
@@ -29,7 +29,7 @@
 			</Empty.Description>
 		</Empty.Header>
 		<Empty.Content class="flex-row justify-center gap-2">
-			<Button href="{path.home}/roles/create">Créer un role</Button>
+			<Button href={localizeHref(`${path.home}/roles/create`)}>Créer un role</Button>
 		</Empty.Content>
 		<!-- <Button variant="link" href="##" class="text-muted-foreground" size="sm">
 		Learn More <ArrowUpRightIcon />
@@ -43,14 +43,14 @@
 					<IdCardLanyard class="size-5 text-red-500" />
 					<h1 class="text-xl font-semibold">Roles</h1>
 				</div>
-				<Button href="{path.home}/roles/create">
+				<Button href={localizeHref(`${path.home}/roles/create`)}>
 					<Plus></Plus>
 					Ajouter
 				</Button>
 			</div>
 			{#each roles as role}
 				<a
-					href="{path.home}/roles/{role.uuid}"
+					href={localizeHref(`${path.home}/roles/${role.uuid}`)}
 					class="flex w-full max-w-150 cursor-pointer rounded-md px-2 py-1 hover:bg-muted"
 				>
 					<p class="font-medium">{role.name}</p>

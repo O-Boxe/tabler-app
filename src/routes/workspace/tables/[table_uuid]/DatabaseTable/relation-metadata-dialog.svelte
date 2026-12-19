@@ -46,14 +46,7 @@
 	let error = $state('');
 	let previewOpen = $state(false);
 
-	const displayableTypes = new Set([
-		'id',
-		'text',
-		'number',
-		'decimal',
-		'select',
-		'multi_select'
-	]);
+	const displayableTypes = new Set(['id', 'text', 'number', 'decimal', 'select', 'multi_select']);
 	const displayableFields = $derived(
 		table.custom_fields.filter((field) => displayableTypes.has(field.field_type))
 	);
@@ -109,7 +102,7 @@
 				number: 'Nombre',
 				decimal: 'Décimal',
 				select: 'Sélection',
-				multi_select: 'Sélection multiple',
+				multi_select: 'Sélection multiple'
 			}[fieldType] ?? fieldType
 		);
 	}
@@ -227,8 +220,9 @@
 	<Dialog.Content class="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
 		<Dialog.Header>
 			<Dialog.Title class="flex items-center gap-2">
-                <Link2 class="size-4"></Link2>
-                Options de relation</Dialog.Title>
+				<Link2 class="size-4"></Link2>
+				Options de relation</Dialog.Title
+			>
 			<Dialog.Description>
 				Configurez l’affichage et les champs recherchés pour les entrées de « {table.plural_name} ».
 			</Dialog.Description>

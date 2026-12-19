@@ -6,7 +6,7 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { path } from '#lib/path.js';
+	import { localizeHref, path } from '#lib/path.js';
 	import { page } from '$app/state';
 	import RoleEditor from '#lib/registry/roles/components/role-editor.svelte';
 	import { goto } from '$app/navigation';
@@ -19,23 +19,23 @@
 			role = await get('/roles/' + page.params.role_uuid);
 			console.log(role);
 		} catch (error) {
-            role = false
+			role = false;
 			toast.error('Erreur !', {
 				description: 'Erreur lors de la récuperation des roles.'
 			});
 		}
 	});
-    async function submit(data) {
-        try {
-            await put("/roles/" + role.uuid, data)
+	async function submit(data) {
+		try {
+			await put('/roles/' + role.uuid, data);
 
-            goto(path.home + "/roles/" + role.uuid)
-        } catch (error) {
-            toast.error("Erreur !", {
-                description:"Une erreur est survenue."
-            })
-        }
-    }
+			goto(localizeHref(path.home + '/roles/' + role.uuid));
+		} catch (error) {
+			toast.error('Erreur !', {
+				description: 'Une erreur est survenue.'
+			});
+		}
+	}
 </script>
 
 {#if role === null}
@@ -54,9 +54,8 @@
 			</Empty.Description>
 		</Empty.Header>
 		<Empty.Content class="flex-row justify-center gap-2">
-			<Button
-            variant="link"
-				href="{path.home}/roles">retourner a la liste des roles</Button
+			<Button variant="link" href={localizeHref(`${path.home}/roles`)}
+				>retourner a la liste des roles</Button
 			>
 		</Empty.Content>
 		<!-- <Button variant="link" href="##" class="text-muted-foreground" size="sm">

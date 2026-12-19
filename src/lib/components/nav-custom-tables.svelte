@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
-	import { path } from '../path';
+	import { localizeHref, path } from '../path';
 	import Button from './ui/button/button.svelte';
 	import { Sheet } from '@lucide/svelte';
 
@@ -14,11 +14,7 @@
 	<Sidebar.Group>
 		<div class="flex items-center justify-between text-sm font-medium text-muted-foreground">
 			<Sidebar.GroupLabel>Tableaux</Sidebar.GroupLabel>
-			<Button
-				variant="ghost"
-				size="icon-xs"
-				href="{path.home}/tables"
-			>
+			<Button variant="ghost" size="icon-xs" href={localizeHref(`${path.home}/tables`)}>
 				<Sheet class="size-4"></Sheet>
 			</Button>
 		</div>
@@ -30,7 +26,7 @@
 						tooltipContent={table.plural_name}
 					>
 						{#snippet child({ props })}
-							<a href="{path.home}/tables/{table.uuid}" {...props}>
+							<a href={localizeHref(`${path.home}/tables/${table.uuid}`)} {...props}>
 								<DatabaseIcon />
 								<span>{table.plural_name}</span>
 							</a>

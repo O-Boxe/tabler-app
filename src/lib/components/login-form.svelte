@@ -16,6 +16,7 @@
 	import { get } from '#lib/api.js';
 	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 	import { registerDefaultFieldType } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
+	import { localizeHref } from '#lib/path.js';
 
 	let { class: className, ...restProps }: HTMLAttributes<HTMLDivElement> = $props();
 
@@ -41,7 +42,7 @@
 			});
 
 			// Le serveur a enregistré les cookies automatiquement.
-			await goto('/workspace');
+			await goto(localizeHref('/workspace'));
 
 			user.set(await get('auth/session'));
 
@@ -59,8 +60,8 @@
 <div class={cn('flex flex-col gap-6', className)} {...restProps}>
 	<Card.Root>
 		<Card.Header class="text-center">
-			<Card.Title class="text-xl">Welcome back</Card.Title>
-			<Card.Description>Login with your credentials</Card.Description>
+			<Card.Title class="text-xl">Heureux de vous revoir</Card.Title>
+			<Card.Description>Connecté vous avec vos identifiant</Card.Description>
 		</Card.Header>
 
 		<Card.Content>
@@ -80,9 +81,12 @@
 
 					<Field>
 						<div class="flex items-center">
-							<FieldLabel for="password-{id}">Password</FieldLabel>
-							<a href="/forgot-password" class="ms-auto text-sm underline-offset-4 hover:underline">
-								Forgot your password?
+							<FieldLabel for="password-{id}">Mot de passe</FieldLabel>
+							<a
+								href={localizeHref('/forgot-password')}
+								class="ms-auto text-sm underline-offset-4 hover:underline"
+							>
+								Mot de passe oublié ?
 							</a>
 						</div>
 
@@ -102,11 +106,12 @@
 
 					<Field>
 						<Button type="submit" disabled={loading}>
-							{loading ? 'Signing in...' : 'Login'}
+							{loading ? 'Connexion...' : 'Se connecter'}
 						</Button>
 
 						<FieldDescription class="text-center">
-							Don't have an account? <a href="/register">Sign up</a>
+							Vous avez un code d'invitation ?
+							<a href={localizeHref('/register')}>Configurer mon accès</a>
 						</FieldDescription>
 					</Field>
 				</FieldGroup>
@@ -115,7 +120,7 @@
 	</Card.Root>
 
 	<FieldDescription class="px-6 text-center">
-		By clicking continue, you agree to our <a href="/terms">Terms of Service</a>
-		and <a href="/privacy">Privacy Policy</a>.
+		By clicking continue, you agree to our <a href={localizeHref('/terms')}>Terms of Service</a>
+		and <a href={localizeHref('/privacy')}>Privacy Policy</a>.
 	</FieldDescription>
 </div>

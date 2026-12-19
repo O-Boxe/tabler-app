@@ -6,7 +6,7 @@
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { path } from '#lib/path.js';
+	import { localizeHref, path } from '#lib/path.js';
 	import { page } from '$app/state';
 	import RoleView from '#lib/registry/roles/components/role-view.svelte';
 	import AppLoader from '#lib/components/app-loader.svelte';
@@ -18,7 +18,7 @@
 			role = await get('/roles/' + page.params.role_uuid);
 			console.log(role);
 		} catch (error) {
-            role = false
+			role = false;
 			toast.error('Erreur !', {
 				description: 'Erreur lors de la récuperation des roles.'
 			});
@@ -37,14 +37,11 @@
 				<IdCardLanyard />
 			</Empty.Media>
 			<Empty.Title>Role introuvable !</Empty.Title>
-			<Empty.Description>
-				Une erreur s'est produite.
-			</Empty.Description>
+			<Empty.Description>Une erreur s'est produite.</Empty.Description>
 		</Empty.Header>
 		<Empty.Content class="flex-row justify-center gap-2">
-			<Button
-            variant="link"
-				href="{path.home}/roles">retourner a la liste des roles</Button
+			<Button variant="link" href={localizeHref(`${path.home}/roles`)}
+				>retourner a la liste des roles</Button
 			>
 		</Empty.Content>
 		<!-- <Button variant="link" href="##" class="text-muted-foreground" size="sm">
@@ -54,11 +51,11 @@
 {:else}
 	<div class="flex w-full flex-col p-2">
 		<RoleView
-            uuid={role.uuid}
-            name={role.name}
-	        normalized_name={role.normalized_name}
-	        slug={role.slug}
-	        table_roles={role.table_roles}
-        ></RoleView>
+			uuid={role.uuid}
+			name={role.name}
+			normalized_name={role.normalized_name}
+			slug={role.slug}
+			table_roles={role.table_roles}
+		></RoleView>
 	</div>
 {/if}
