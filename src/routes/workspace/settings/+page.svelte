@@ -5,11 +5,15 @@
 	import GraphHub from '@lucide/svelte/icons/graph-hub';
 	import PanelLeft from '@lucide/svelte/icons/panel-left';
 	import { path } from '../../../lib/path';
+	import { DoorOpen, Settings2Icon } from '@lucide/svelte';
 </script>
 
 <div class="flex w-full items-center justify-center p-3 pt-30">
 	<div class="flex flex-col w-full max-w-xl gap-y-3">
-		<h3 class="text-muted-foreground">Paramètres</h3>
+		<div class="flex items-center gap-2">
+					<Settings2Icon class="size-5" />
+					<h1 class="text-xl font-semibold">Accès au portail</h1>
+				</div>
 		<div class="grid w-full grid-cols-2 max-sm:grid-cols-1 gap-3">
 			<a href="{path.home}/tables">
 				<Card.Root class="w-full cursor-pointer gap-0 rounded-md p-3 hover:bg-muted">
@@ -71,6 +75,22 @@
 					<Card.Content class="p-3">
 						<p class="text-muted-foreground">
 							Configuré la barre de navigation, Créée des groupes, caché des onglet,...
+						</p>
+					</Card.Content>
+					<Card.Footer class="flex-col gap-2"></Card.Footer>
+				</Card.Root>
+			</a>
+			<a href="{path.home}/portal-access">
+				<Card.Root class="w-full min-h-full cursor-pointer gap-0 rounded-md p-3 hover:bg-muted">
+					<Card.Header class="flex items-center gap-x-1 p-1">
+						<div class="flex w-fit items-center justify-center rounded-sm border border-border p-1">
+							<DoorOpen class="text-violet-500"></DoorOpen>
+						</div>
+						<h4>Accès au portail</h4>
+					</Card.Header>
+					<Card.Content class="p-3">
+						<p class="text-muted-foreground">
+							Donnez à vos clients, contacts et travailleurs un accès personnalisé à vos tableaux, avec des autorisations adaptées à chacun.
 						</p>
 					</Card.Content>
 					<Card.Footer class="flex-col gap-2"></Card.Footer>

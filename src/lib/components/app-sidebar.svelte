@@ -18,12 +18,29 @@
 				icon: Settings2Icon,
 				items: [
 					{
+                        icon:Sheet,
 						title: 'Tableaux',
 						url: `${path.home}/tables`
 					},
 					{
+                        icon:IdCardLanyard,
 						title: 'Roles',
 						url: `${path.home}/roles`
+					},
+					{
+                        icon:GraphHub,
+						title: 'Constantes',
+						url: `${path.home}/constantes`
+					},
+					{
+                        icon:PanelLeft,
+						title: 'Navigation',
+						url: `${path.home}/navigation`
+					},
+					{
+                        icon:DoorOpen,
+						title: 'Accès au portail',
+						url: `${path.home}/portal-access`
 					}
 				]
 			}
@@ -70,6 +87,7 @@
 	import type { ComponentProps } from 'svelte';
 	import LogoWithText from './logo-with-text.svelte';
 	import { path } from '../path';
+	import { DoorOpen, GraphHub, IdCardLanyard, PanelLeft, Sheet } from '@lucide/svelte';
 
 	let { ref = $bindable(null), ...restProps }: ComponentProps<typeof Sidebar.Root> = $props();
 </script>

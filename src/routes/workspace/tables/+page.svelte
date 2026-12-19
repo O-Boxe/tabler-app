@@ -49,7 +49,10 @@
 	<div class="flex w-full items-center justify-center p-3 pt-30">
 		<div class="flex w-full max-w-xl flex-col gap-y-3">
 			<div class="flex items-center justify-between w-full">
-                <h3 class="text-muted-foreground">Tableaux</h3>
+                <div class="flex items-center gap-2">
+					<Sheet class="size-5 text-green-500" />
+					<h1 class="text-xl font-semibold">Tableaux</h1>
+				</div>
                 <Button
 				onclick={() => {
 					open = true;

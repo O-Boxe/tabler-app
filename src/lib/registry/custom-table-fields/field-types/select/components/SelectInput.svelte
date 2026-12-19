@@ -33,7 +33,7 @@
 
 </script>
 
-<div class="flex min-w-0 items-center gap-1 p-1 {colorClass}">
+<div class="flex min-w-0 min-h-full gap-1 p-1 {colorClass}">
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}

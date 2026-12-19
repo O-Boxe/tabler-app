@@ -26,12 +26,16 @@
 		Edit,
 		Trash2,
 		Eraser,
-		Link2
+		Link2,
+
+		DoorOpen
+
 	} from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { path } from '#lib/path.js';
 	import RelationMetadataDialog from './relation-metadata-dialog.svelte';
 	import TableDetailsDialog from './table-details-dialog.svelte';
+	import PortalAccessDialog from '#lib/registry/portal-access/components/portal-access-dialog.svelte';
 
 	let {
 		ctx = $bindable(null),
@@ -45,6 +49,7 @@
 
 	let clearTableDialogOpen = $state(false);
 	let deleteTableDialogOpen = $state(false);
+	let portalAccessIsOpen = $state(false);
 	let relationMetadataDialogOpen = $state(false);
 	let tableDetailsDialogOpen = $state(false);
 	let advancedFilterDialogOpen = $state(false);
@@ -403,6 +408,10 @@
 								<Link2 />
 								Relation
 							</DropdownMenu.Item>
+							<DropdownMenu.Item onclick={() => (portalAccessIsOpen = true)}>
+								<DoorOpen />
+								Accès au portail
+							</DropdownMenu.Item>
 						</DropdownMenu.SubContent>
 					</DropdownMenu.Sub>
 					<DropdownMenu.Item
@@ -428,6 +437,11 @@
 		</div>
 	</div>
 </div>
+
+<PortalAccessDialog
+    bind:open={portalAccessIsOpen}
+    table_uuid={ctx.table.uuid}
+></PortalAccessDialog>
 
 <RelationMetadataDialog
 	bind:open={relationMetadataDialogOpen}

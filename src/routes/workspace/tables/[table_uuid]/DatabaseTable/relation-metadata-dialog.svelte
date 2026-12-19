@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronDown, CreditCard, Plus, RotateCcw, X } from '@lucide/svelte';
+	import { ChevronDown, CreditCard, Link2, Plus, RotateCcw, X } from '@lucide/svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -226,7 +226,9 @@
 <Dialog.Root bind:open>
 	<Dialog.Content class="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
 		<Dialog.Header>
-			<Dialog.Title>Options de relation</Dialog.Title>
+			<Dialog.Title class="flex items-center gap-2">
+                <Link2 class="size-4"></Link2>
+                Options de relation</Dialog.Title>
 			<Dialog.Description>
 				Configurez l’affichage et les champs recherchés pour les entrées de « {table.plural_name} ».
 			</Dialog.Description>
