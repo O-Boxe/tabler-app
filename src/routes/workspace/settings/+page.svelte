@@ -49,7 +49,7 @@
 					<Card.Footer class="flex-col gap-2"></Card.Footer>
 				</Card.Root>
 			</a>
-			<a href={localizeHref(`${path.home}/tables`)}>
+			<a href={localizeHref(`${path.home}/constants`)}>
 				<Card.Root class="w-full min-h-full cursor-pointer gap-0 rounded-md p-3 hover:bg-muted">
 					<Card.Header class="flex items-center gap-x-1 p-1">
 						<div class="flex w-fit items-center justify-center rounded-sm border border-border p-1">

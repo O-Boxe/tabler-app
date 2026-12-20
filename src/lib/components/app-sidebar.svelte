@@ -31,7 +31,7 @@
 					{
 						icon: GraphHub,
 						title: 'Constantes',
-						url: localizeHref(`${path.home}/constantes`)
+						url: localizeHref(`${path.home}/constants`)
 					},
 					{
 						icon: PanelLeft,

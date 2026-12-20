@@ -418,13 +418,13 @@
 								{/each}
 							</div>
 						{:else}
-							<p
+							<!-- <p
 								class={isNested
 									? 'border-y border-border py-2 text-xs text-muted-foreground'
 									: 'px-2 py-2 text-xs text-muted-foreground'}
 							>
 								Configurez les colonnes pour afficher les champs de chaque ligne.
-							</p>
+							</p> -->
 						{/if}
 						{#if footerField}
 							{@const footerFieldType = customTableFieldTypes.get(footerField.field_type)}
