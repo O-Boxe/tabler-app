@@ -39,6 +39,9 @@
 	let invitation = $state<PortalInvitationResponse | null>(null);
 
 	let login_field_uuid: string | null = $state(null);
+	let firstname_field_uuid: string | null = $state(null);
+	let lastname_field_uuid: string | null = $state(null);
+	let email_field_uuid: string | null = $state(null);
 	let role_field_uuid: string | null = $state(null);
 	let access_field_uuid: string | null = $state(null);
 
@@ -90,10 +93,16 @@
 	$effect(() => {
 		if (target_portal_access) {
 			login_field_uuid = target_portal_access.login_field_uuid;
+			firstname_field_uuid = target_portal_access.firstname_field_uuid;
+			lastname_field_uuid = target_portal_access.lastname_field_uuid;
+			email_field_uuid = target_portal_access.email_field_uuid;
 			role_field_uuid = target_portal_access.role_field_uuid;
 			access_field_uuid = target_portal_access.access_field_uuid;
 		} else {
 			login_field_uuid = null;
+			firstname_field_uuid = null;
+			lastname_field_uuid = null;
+			email_field_uuid = null;
 			role_field_uuid = null;
 			access_field_uuid = null;
 		}
@@ -113,6 +122,9 @@
 				{
 					table_uuid,
 					login_field_uuid,
+					firstname_field_uuid,
+					lastname_field_uuid,
+					email_field_uuid,
 					role_field_uuid,
 					access_field_uuid
 				}
@@ -205,7 +217,8 @@
 			</Empty.Root>
 
 			{#if inviting}
-				<div class="w-full max-w-full overflow-hidden mt-4 space-y-4 rounded-xl border border-border bg-muted/20 p-4">
+								<div class="w-full max-w-full overflow-hidden mt-4 space-y-4 rounded-xl border border-border bg-muted/20 p-4">
+
 					<div>
 						<h3 class="font-medium">Inviter un utilisateur</h3>
 						<p class="text-sm text-muted-foreground">
@@ -264,7 +277,7 @@
 				<section class="space-y-3"></section>
 				<Field.Group>
 					<Field.Field>
-						<Field.Label for="checkout-exp-month-ts6">identifiant de connexion</Field.Label>
+						<Field.Label>Identifiant de connexion</Field.Label>
 						<ChooseField
 							bind:field_uuid={login_field_uuid}
 							{table_uuid}
@@ -274,12 +287,39 @@
 						></ChooseField>
 					</Field.Field>
 					<Field.Field>
-						<Field.Label for="checkout-exp-month-ts6">compte activé</Field.Label>
+						<Field.Label>Prénom</Field.Label>
+						<ChooseField
+							bind:field_uuid={firstname_field_uuid}
+							{table_uuid}
+							types="text"
+							required_field
+						></ChooseField>
+					</Field.Field>
+					<Field.Field>
+						<Field.Label>Nom</Field.Label>
+						<ChooseField
+							bind:field_uuid={lastname_field_uuid}
+							{table_uuid}
+							types="text"
+							required_field
+						></ChooseField>
+					</Field.Field>
+					<Field.Field>
+						<Field.Label>Email</Field.Label>
+						<ChooseField
+							bind:field_uuid={email_field_uuid}
+							{table_uuid}
+							types="text"
+							required_field
+						></ChooseField>
+					</Field.Field>
+					<Field.Field>
+						<Field.Label>Compte activé</Field.Label>
 						<ChooseField bind:field_uuid={access_field_uuid} {table_uuid} types="boolean"
 						></ChooseField>
 					</Field.Field>
 					<Field.Field>
-						<Field.Label for="checkout-exp-month-ts6">role</Field.Label>
+						<Field.Label>Rôle</Field.Label>
 						<ChooseField bind:field_uuid={role_field_uuid} {table_uuid} types="role" required_field
 						></ChooseField>
 					</Field.Field>
@@ -294,6 +334,9 @@
 									Identifiant : l'identifiant utilisé pour se connecter (champs texte obligatoire et
 									unique).
 								</li>
+								<li>Prénom : le champ texte contenant le prénom de l'utilisateur.</li>
+								<li>Nom : le champ texte contenant le nom de l'utilisateur.</li>
+								<li>Email : le champ texte contenant l'adresse email de l'utilisateur.</li>
 								<li>Rôle : définit le rôle associé au compte (champs role obligatoire).</li>
 								<li>
 									Compte activé : indique si le compte est autorisé à accéder au portail (champs
