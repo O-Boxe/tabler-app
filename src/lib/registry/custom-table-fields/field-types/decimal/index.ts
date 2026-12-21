@@ -9,6 +9,8 @@ const decimalFieldType: CustomFieldType<DecimalFieldConfig, DecimalFieldValue> =
 	label: 'Décimal',
 	description: 'Un nombre décimal à précision définie',
 	filterOperators: [],
+    filterOperatorsToFieldType:null,
+    bindableTypes:null,
 	defaultConfig: () => ({ min: undefined, max: undefined, precision: 18, scale: 2 }),
 	ConfigComponent: DecimalConfig,
 	InputComponent: DecimalInput,

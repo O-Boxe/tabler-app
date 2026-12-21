@@ -9,6 +9,10 @@ const selectFieldType: CustomFieldType<SelectFieldConfig, SelectFieldValue> = {
 	label: 'Sélection',
 	description: 'Choisir une valeur parmi une liste',
 	filterOperators: ['eq', 'ne', 'in', 'contains'],
+    filterOperatorsToFieldType:{
+        "in":"multi_select"
+    },
+    bindableTypes:null,
 	defaultConfig: () => ({ options: [] }),
 	ConfigComponent: SelectConfig,
 	InputComponent: SelectInput,

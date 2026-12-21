@@ -9,6 +9,8 @@ const roleFieldType: CustomFieldType<RoleFieldConfig, RoleFieldValue> = {
 	label: 'Role',
 	description: 'Assigné un role',
 	filterOperators: ['eq', 'ne'],
+    filterOperatorsToFieldType:null,
+    bindableTypes:null,
 	defaultConfig: () => ({ role_uuid: '' }),
 	ConfigComponent: RoleConfig,
 	InputComponent: RoleInput,

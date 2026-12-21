@@ -13,9 +13,15 @@
 	}: {
 		value: MultiSelectFieldValue | null;
 		config: MultiSelectFieldConfig;
-		onChange: (value: MultiSelectFieldValue) => void;
+		onChange: (value: MultiSelectFieldValue|null) => void;
 		required?: boolean;
 	} = $props();
+
+    // si la valeur n est ni un array ni null il faut mettre a jour value
+    if (value !== null && !Array.isArray(value)) {
+        value = null
+        onChange(value)
+    }
 
 	const selectedLabels = $derived(
 		(value ?? [])

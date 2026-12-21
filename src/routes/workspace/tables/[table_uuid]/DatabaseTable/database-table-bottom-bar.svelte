@@ -34,6 +34,7 @@
 	import RelationMetadataDialog from './relation-metadata-dialog.svelte';
 	import TableDetailsDialog from './table-details-dialog.svelte';
 	import PortalAccessDialog from '#lib/registry/portal-access/components/portal-access-dialog.svelte';
+	import { constants } from '#lib/registry/constants/constant-registry.ts';
 
 	let {
 		ctx = $bindable(null),
@@ -52,6 +53,15 @@
 	let tableDetailsDialogOpen = $state(false);
 	let advancedFilterDialogOpen = $state(false);
 	let draftAdvancedFilter = $state(null);
+
+    const allConstants = constants.selectAll()
+
+	const bindableValues = $derived(($allConstants ?? []).map((constant) => ({
+		field_type: constant.field_type,
+		bind_type: 'constant',
+		name: constant.name,
+		uuid: constant.uuid
+	})));
 
 	function openAdvancedFilterDialog() {
 		draftAdvancedFilter = advancedFilterEnabled ? advancedFilter : null;
@@ -180,6 +190,7 @@
 		<AdvancedFilter
 			tableUuid={ctx.table.uuid}
 			filter={draftAdvancedFilter}
+            {bindableValues}
 			onChange={(filter) => (draftAdvancedFilter = filter)}
 		/>
 		<Dialog.Footer>

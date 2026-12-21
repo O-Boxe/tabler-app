@@ -9,6 +9,8 @@ const calculationFieldType: CustomFieldType<CalculationFieldConfig, CalculationF
 	label: 'Calcul',
 	description: 'Un résultat numérique calculé à partir de deux champs de la table',
 	filterOperators: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'],
+    filterOperatorsToFieldType:null,
+    bindableTypes:null,
 	defaultConfig: () => ({ left_field: '', right_field: '', operation: 'add' }),
 	ConfigComponent: CalculationConfig,
 	FilterInputComponent: CalculationFilterInput,

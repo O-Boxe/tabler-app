@@ -71,6 +71,7 @@
 	        normalized_name={role.normalized_name}
 	        slug={role.slug}
 	        table_roles={role.table_roles}
+	        table_uuid={role.table_uuid}
         ></RoleEditor>
 	</div>
 {/if}

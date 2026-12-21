@@ -8,6 +8,8 @@ const updatedAtFieldType: CustomFieldType<UpdatedAtFieldConfig, UpdatedAtFieldVa
 	label: 'Date de modification',
 	description: 'Date et heure automatiques de dernière modification de l’enregistrement',
 	filterOperators: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'],
+    filterOperatorsToFieldType:null,
+    bindableTypes:null,
 	defaultConfig: () => ({}),
 	ConfigComponent: null,
 	FilterInputComponent: DateTimeInput,

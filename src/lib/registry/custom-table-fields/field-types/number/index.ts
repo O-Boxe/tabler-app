@@ -9,6 +9,8 @@ const numberFieldType: CustomFieldType<NumberFieldConfig, NumberFieldValue> = {
 	label: 'Nombre',
 	description: 'Un nombre entier ou décimal',
 	filterOperators: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'],
+    filterOperatorsToFieldType:null,
+    bindableTypes:null,
 	defaultConfig: () => ({ min: undefined, max: undefined }),
 	ConfigComponent: NumberConfig,
 	InputComponent: NumberInput,

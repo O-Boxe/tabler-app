@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
-	import { Database, Check, X, ShieldCheck, Filter, Pen, Trash } from '@lucide/svelte';
+	import { Database, Check, X, ShieldCheck, Filter, Pen, Trash, ArrowUpRightIcon, Link2 } from '@lucide/svelte';
 
 	import type { TableRole } from '../role-type';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -8,6 +8,7 @@
 	import { del } from '#lib/api.js';
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
+    import { Badge } from '#lib/components/ui/badge/index.ts';
 
 	const recordPermissions = [
 		{ key: 'read', label: 'Voir' },
@@ -29,16 +30,20 @@
 		name = '',
 		normalized_name = '',
 		slug = '',
-		table_roles = []
+		table_roles = [],
+		table_uuid = null
 	}: {
 		uuid?: string;
 		name?: string;
 		normalized_name?: string;
 		slug?: string;
 		table_roles?: TableRole[];
+		table_uuid: string | null;
 	} = $props();
 
 	let tables = customTables.selectAll();
+
+	const table = $derived(table_uuid ? customTables.select(table_uuid) : null);
 
 	function getTableRole(tableUuid: string): TableRole | undefined {
 		return table_roles.find((role) => role.table_uuid === tableUuid);
@@ -111,9 +116,16 @@
 	<!-- Informations du rôle -->
 	<div class="flex flex-col gap-3">
 		<div class="flex items-center justify-between">
-			<div>
-				<p class="text-sm text-muted-foreground">Rôle</p>
-				<h2 class="text-xl font-semibold">{name}</h2>
+			<div class="flex items-center gap-x-3">
+				<div>
+					<p class="text-sm text-muted-foreground">Rôle</p>
+					<h2 class="text-xl font-semibold">{name}</h2>
+				</div>
+				{#if $table}
+					<Badge href={localizeHref(`${path.home}/tables/${$table.uuid}`)}>
+						{$table.plural_name} <Link2 data-icon="inline-end" />
+					</Badge>
+				{/if}
 			</div>
 			<div class="flex items-center gap-x-1">
 				<Button size="icon-sm" href={localizeHref(`${path.home}/roles/${uuid}/edit`)}>

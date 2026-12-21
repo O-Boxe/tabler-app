@@ -11,6 +11,8 @@ export const textFieldType: CustomFieldType<TextFieldConfig, TextFieldValue> = {
 	label: 'Text',
 	description: 'A simple text field',
 	filterOperators: ['eq', 'ne', 'contains', 'starts_with', 'ends_with'],
+    filterOperatorsToFieldType:null,
+    bindableTypes:null,
 
 	defaultConfig: () => ({
 		placeholder: 'mon texte...',

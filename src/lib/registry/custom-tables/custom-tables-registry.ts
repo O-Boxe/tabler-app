@@ -1,4 +1,5 @@
 import { get } from '#lib/api.js';
+import { registerConstants } from '../constants/constant-registry';
 import { customTableFields } from '../custom-table-fields/custom-table-fields-registry';
 import { registerPortalAccesses } from '../portal-access/portal-accesses-registry';
 import { createRegistry } from '../registry';
@@ -10,6 +11,7 @@ export const customTables = createRegistry<CustomTable>();
 export async function registerCustomTables() {
     await registerRoles()
     await registerPortalAccesses()
+    await registerConstants()
 
     customTables.clear();
     

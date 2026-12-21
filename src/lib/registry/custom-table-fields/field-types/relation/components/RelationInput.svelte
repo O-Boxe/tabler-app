@@ -26,6 +26,12 @@
 		required?: boolean;
 	} = $props();
 
+    // si la valeur est un array on set a null
+    if (Array.isArray(value)) {
+        value = null
+        onChange(value)
+    }
+
 	const relationPicker = getContext<RelationPickerContext | undefined>(RELATION_PICKER_CONTEXT);
 	const tables = customTables.selectAll();
 	const relatedTable = $derived($tables.find((table) => table.uuid === config.table_uuid));

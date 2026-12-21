@@ -25,6 +25,10 @@ const relationMultipleFieldType: CustomFieldType<
 	label: 'Relations multiples',
 	description: 'Références vers plusieurs enregistrements d’une autre table',
 	filterOperators: ['contains', 'in'],
+    filterOperatorsToFieldType:{
+        "contains":"relation"
+    },
+    bindableTypes:null,
 	defaultConfig: () => ({
 		table_uuid: '',
 		line_management: {

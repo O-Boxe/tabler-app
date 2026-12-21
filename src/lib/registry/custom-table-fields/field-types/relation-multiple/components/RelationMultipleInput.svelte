@@ -24,9 +24,16 @@
 	}: {
 		value: RelationMultipleFieldValue | null;
 		config: RelationMultipleFieldConfig;
-		onChange: (value: RelationMultipleFieldValue) => void;
+		onChange: (value: RelationMultipleFieldValue|null) => void;
 		required?: boolean;
 	} = $props();
+
+    // si la valeur n est ni un array ni null il faut mettre a jour value
+    if (value !== null && !Array.isArray(value)) {
+        value = null
+        onChange(value)
+    }
+    
 
 	const relationPicker = getContext<RelationPickerContext | undefined>(RELATION_PICKER_CONTEXT);
 	const tables = customTables.selectAll();

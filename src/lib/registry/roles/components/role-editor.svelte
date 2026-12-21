@@ -17,9 +17,27 @@
 
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 
-	import { Database, MoreHorizontal, Check, ListChecks, LoaderCircle } from '@lucide/svelte';
+	import {
+		Database,
+		MoreHorizontal,
+		Check,
+		ListChecks,
+		LoaderCircle,
+		Plus,
+		Filter,
+		X,
+
+		FilterX
+
+	} from '@lucide/svelte';
 
 	import type { TableRole } from '../role-type';
+	import ChooseCustomTable from '#lib/registry/custom-tables/components/choose-custom-table.svelte';
+	import { customTableFields } from '#lib/registry/custom-table-fields/custom-table-fields-registry.ts';
+	import * as Dialog from '#lib/components/ui/dialog/index.ts';
+	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
+	import type { BindableValue } from '#lib/registry/custom-tables/components/advanced-filter-types.ts';
+	import { ButtonGroup } from '#lib/components/ui/button-group/index.ts';
 
 	type RecordPermission = keyof TableRole['record_permissions'];
 	type TablePermission = keyof TableRole['table_permissions'];
@@ -53,6 +71,7 @@
 		normalized_name = $bindable(''),
 		slug = $bindable(''),
 		table_roles = $bindable([]),
+		table_uuid = $bindable(null),
 		onSubmit
 	}: {
 		uuid?: string;
@@ -60,12 +79,14 @@
 		normalized_name?: string;
 		slug?: string;
 		table_roles?: TableRole[];
+		table_uuid?: string | null;
 		onSubmit?: (data: {
 			uuid?: string;
 			name: string;
 			normalized_name: string;
 			slug: string;
 			table_roles: TableRole[];
+			table_uuid?: string | null;
 		}) => void | Promise<void>;
 	} = $props();
 
@@ -75,6 +96,22 @@
 	let errorMessage = $state<string | null>(null);
 
 	let tables = customTables.selectAll();
+
+	let table = $derived(table_uuid ? customTables.select(table_uuid) : null);
+
+	let bindableTableField: BindableValue[] = $derived(
+		($table?.custom_fields ?? []).map((custom_field) => ({
+			field_type: custom_field.field_type,
+			bind_type: 'user_field',
+			name: custom_field.name,
+			uuid: custom_field.uuid
+		}))
+	);
+
+	let advancedFilterDialogOpen = $state(false);
+
+	let targetTableRoleUuid: null | string = $state(null);
+	let draftAdvancedFilter: null | any = $state(null);
 
 	// Permissions par défaut
 	function createDefaultTableRole(tableUuid: string): TableRole {
@@ -306,7 +343,8 @@
 				name,
 				normalized_name,
 				slug,
-				table_roles
+				table_roles,
+				table_uuid
 			});
 		} catch (error) {
 			console.error(error);
@@ -315,7 +353,67 @@
 			loading = false;
 		}
 	}
+
+	function applyAdvancedFiltre() {
+		if (!targetTableRoleUuid) {
+			return;
+		}
+
+		const role = getTableRole(targetTableRoleUuid);
+
+		role.record_filters = draftAdvancedFilter;
+
+		// Déclencher la réactivité du tableau
+		table_roles = [...table_roles];
+		advancedFilterDialogOpen = false;
+	}
+
+    function openToEditAdvancedFilter(tableUuid : string) {
+        targetTableRoleUuid = tableUuid
+        
+        const role = getTableRole(targetTableRoleUuid);
+        draftAdvancedFilter = {...role.record_filters as object}
+        
+
+        advancedFilterDialogOpen = true
+    }
+    function deleteAdvancedFilter(tableUuid : string) {
+        const role = getTableRole(tableUuid);
+        
+		role.record_filters = null;
+        
+		table_roles = [...table_roles];
+    }
 </script>
+
+<Dialog.Root bind:open={advancedFilterDialogOpen}>
+	<Dialog.Content class="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
+		<Dialog.Header>
+			<Dialog.Title>Filtres avancés</Dialog.Title>
+			<Dialog.Description>
+				Combinez des conditions avec ET ou OU, des groupes imbriqués et des champs liés.
+			</Dialog.Description>
+		</Dialog.Header>
+		{#if table_uuid}
+			<AdvancedFilter
+				tableUuid={table_uuid}
+				filter={draftAdvancedFilter}
+				bindableValues={bindableTableField}
+				onChange={(filter) => {
+					draftAdvancedFilter = filter;
+				}}
+			/>
+		{/if}
+		<Dialog.Footer>
+			<Button onclick={() => (draftAdvancedFilter = null)} variant="ghost">
+				<X class="size-3" />
+				Effacer
+			</Button>
+			<Button variant="outline" onclick={() => (advancedFilterDialogOpen = false)}>Annuler</Button>
+			<Button onclick={applyAdvancedFiltre}>Appliquer</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
 
 <form onsubmit={login}>
 	<FieldGroup>
@@ -351,11 +449,17 @@
 				disabled={loading}
 			/>
 		</Field>
+		<Field>
+			<FieldLabel for="slug-{id}">Restreindre le role pour un tableau</FieldLabel>
+			<ChooseCustomTable bind:table_uuid></ChooseCustomTable>
+		</Field>
 
 		{#if $tables.length > 0}
-			<div class="w-full rounded-md border border-border overflow-clip">
+			<div class="w-full overflow-clip rounded-md border border-border">
 				<!-- Actions générales pour toutes les tables -->
-				<div class="sticky top-0 z-2 flex items-center justify-between gap-2 border-b border-border bg-muted p-3">
+				<div
+					class="sticky top-0 z-2 flex items-center justify-between gap-2 border-b border-border bg-muted p-3"
+				>
 					<div class="flex min-w-0 items-center gap-2">
 						<ListChecks class="size-4 shrink-0 text-muted-foreground" />
 						<div class="min-w-0">
@@ -741,6 +845,51 @@
 									{/each}
 								</div>
 							</div>
+							<!-- filtres custom -->
+							<div class="flex flex-col gap-2">
+								<div class="flex items-center justify-between gap-2">
+									<div>
+										<p class="text-sm font-medium">Filtres avancées</p>
+										<p class="text-sm text-muted-foreground">
+											Restreindre l'accès aux ressources a l'aide de filtre avancées
+										</p>
+									</div>
+									{#if role.record_filters === null}
+										<Button
+											onclick={() => {
+												targetTableRoleUuid = role.table_uuid;
+                                                draftAdvancedFilter = null
+												advancedFilterDialogOpen = true;
+											}}
+											variant="secondary"
+											size="icon-sm"
+										>
+											<Filter></Filter>
+										</Button>
+									{:else}
+										<ButtonGroup>
+											<Button
+												onclick={() => {
+													openToEditAdvancedFilter(role.table_uuid)
+												}}
+												variant="secondary"
+												size="icon-sm"
+											>
+												<Filter></Filter>
+											</Button>
+											<Button
+												onclick={()=>{
+                                                    deleteAdvancedFilter(role.table_uuid)
+                                                }}
+												variant="destructive"
+												size="icon-sm"
+											>
+												<FilterX></FilterX>
+											</Button>
+										</ButtonGroup>
+									{/if}
+								</div>
+							</div>
 						</div>
 					</div>
 				{/each}
@@ -751,15 +900,15 @@
 			<p class="text-sm text-destructive">{errorMessage}</p>
 		{/if}
 
-		<div class="w-full flex items-center justify-end">
-            <Button type="submit" class="w-fit" disabled={loading}>
-			{#if loading}
-				<LoaderCircle class="mr-2 size-4 animate-spin" />
-				Enregistrement...
-			{:else}
-				{uuid ? 'Enregistrer les modifications' : 'Créer'}
-			{/if}
-		</Button>
-        </div>
+		<div class="flex w-full items-center justify-end">
+			<Button type="submit" class="w-fit" disabled={loading}>
+				{#if loading}
+					<LoaderCircle class="mr-2 size-4 animate-spin" />
+					Enregistrement...
+				{:else}
+					{uuid ? 'Enregistrer les modifications' : 'Créer'}
+				{/if}
+			</Button>
+		</div>
 	</FieldGroup>
 </form>

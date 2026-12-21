@@ -1,10 +1,13 @@
 <script lang="ts">
-	import { X } from '@lucide/svelte';
+	import { Link2, X } from '@lucide/svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
-	import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
+	import type {
+		CustomTableField,
+		FilterOperator
+	} from '../../custom-table-fields/custom-table-field-type';
 	import { createFilterRule, type BindableValue, type FilterRule } from './advanced-filter-types';
 	import AdvancedFilterFieldMenu from './advanced-filter-field-menu.svelte';
 
@@ -32,15 +35,32 @@
 	const selectedFieldType = $derived(
 		selectedField ? customTableFieldTypes.get(selectedField.field_type) : undefined
 	);
-	const compatibleBindables = $derived(bindableValues.filter((item) => {
-		if (!selectedField) return false;
-		const allowed = selectedField.props?.bindableTypes;
-		return allowed == null ? item.field_type === selectedField.field_type : Array.isArray(allowed) && allowed.includes(item.field_type);
-	}));
-	const selectedBindable = $derived(compatibleBindables.find((item) => item.uuid === rule.bindableValue?.uuid && item.bind_type === rule.bindableValue?.bind_type));
-	const InputComponent = $derived(
-		selectedFieldType?.FilterInputComponent ?? selectedFieldType?.InputComponent
+	const compatibleBindables = $derived(
+		bindableValues.filter((item) => {
+			if (!selectedField) return false;
+			const allowed = selectedField.props?.bindableTypes;
+			return allowed == null
+				? item.field_type === selectedField.field_type
+				: Array.isArray(allowed) && allowed.includes(item.field_type);
+		})
 	);
+	const selectedBindable = $derived(
+		compatibleBindables.find(
+			(item) =>
+				item.uuid === rule.bindableValue?.uuid && item.bind_type === rule.bindableValue?.bind_type
+		)
+	);
+	const InputComponent = $derived.by(() => {
+		const fieldTypeName =
+			selectedFieldType?.filterOperatorsToFieldType?.[rule.operator as FilterOperator] ?? null;
+		if (fieldTypeName) {
+			const fieldType = customTableFieldTypes.get(fieldTypeName);
+			if (fieldType) {
+				return fieldType?.FilterInputComponent ?? fieldType?.InputComponent;
+			}
+		}
+		return selectedFieldType?.FilterInputComponent ?? selectedFieldType?.InputComponent;
+	});
 
 	const operatorLabels: Record<string, string> = {
 		eq: 'Égal à',
@@ -94,11 +114,13 @@
 		}
 		return 'text';
 	}
+
+    function changeOperator(operator: string) {
+        onChange({ ...rule, operator })
+    }
 </script>
 
-<div
-	class="flex items-center gap-x-1 p-1 border border-border rounded-lg"
->
+<div class="flex items-center gap-x-1 rounded-lg border border-border p-1">
 	{#if showField}
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
@@ -106,7 +128,7 @@
 					<Button
 						{...props}
 						variant="outline"
-						size="xs"
+						size="sm"
 						class="w-fit justify-between"
 						aria-label="Choisir un champ"
 					>
@@ -131,7 +153,7 @@
 					<Button
 						{...props}
 						variant="outline"
-						size="xs"
+						size="sm"
 						class="w-fit justify-between"
 						aria-label="Choisir une méthode de filtre"
 					>
@@ -142,7 +164,7 @@
 			<DropdownMenu.Content align="start">
 				<DropdownMenu.RadioGroup
 					value={rule.operator}
-					onValueChange={(operator) => onChange({ ...rule, operator })}
+					onValueChange={(operator) => changeOperator(operator)}
 				>
 					{#each selectedFieldType.filterOperators as operator (operator)}
 						<DropdownMenu.RadioItem value={operator} closeOnSelect>
@@ -152,53 +174,79 @@
 				</DropdownMenu.RadioGroup>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
-
-		{#if compatibleBindables.length > 0}
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
-					{#snippet child({ props })}
-						<Button {...props} variant="outline" size="xs">{selectedBindable?.name ?? (rule.bindableValue ? 'Binding indisponible' : 'Valeur')}</Button>
-					{/snippet}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="start">
-					<DropdownMenu.RadioGroup value={selectedBindable ? selectedBindable.bind_type + ':' + selectedBindable.uuid : 'literal'} onValueChange={(value) => {
-						if (value === 'literal') updateBindable(null);
-						else { const item = compatibleBindables.find((candidate) => candidate.bind_type + ':' + candidate.uuid === value); if (item) updateBindable(item); }
-					}}>
-						<DropdownMenu.RadioItem value="literal" closeOnSelect>Valeur fixe</DropdownMenu.RadioItem>
-						{#each compatibleBindables as item (item.bind_type + ':' + item.uuid)}
-							<DropdownMenu.RadioItem value={item.bind_type + ':' + item.uuid} closeOnSelect>{item.name}</DropdownMenu.RadioItem>
-						{/each}
-					</DropdownMenu.RadioGroup>
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
-		{/if}
 		{#if !rule.bindableValue}
-		<div class="flex h-8 items-center rounded-md border border-input px-1.5">
-			{#if InputComponent}
-				<InputComponent
-					value={rule.value}
-					config={selectedField?.props ?? selectedFieldType.defaultConfig()}
-					onChange={updateValue}
-				/>
-			{:else}
-				<Input
-					type={fallbackInputType()}
-					value={String(rule.value ?? '')}
-					class="h-full border-0 px-0 shadow-none focus-visible:ring-0"
-					placeholder="Valeur"
-					oninput={updateFallbackValue}
-				/>
-			{/if}
-		</div>
+			<div class="flex h-8 items-center rounded-md border border-input px-1.5">
+				{#if InputComponent}
+					<InputComponent
+						value={rule.value}
+						config={selectedField?.props ?? selectedFieldType.defaultConfig()}
+						onChange={updateValue}
+					/>
+				{:else}
+					<Input
+						type={fallbackInputType()}
+						value={String(rule.value ?? "")}
+						class="h-full border-0 px-0 shadow-none focus-visible:ring-0"
+						placeholder="Valeur"
+						oninput={updateFallbackValue}
+					/>
+				{/if}
+			</div>
 		{/if}
 	{:else}
 		<div class="col-span-2 text-xs text-muted-foreground">Type de champ indisponible</div>
 	{/if}
+	{#if compatibleBindables.length > 0}
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						variant="outline"
+						size={selectedBindable ? 'sm' : 'icon-sm'}
+						title={selectedBindable?.name ?? 'Lier une valeur'}
+						aria-label={selectedBindable?.name ?? 'Lier une valeur'}
+					>
+						{#if selectedBindable}
+							{selectedBindable.name}
+						{:else}
+							<Link2 class="size-3.5" />
+						{/if}
+					</Button>
+				{/snippet}
+			</DropdownMenu.Trigger>
 
+			<DropdownMenu.Content align="start">
+				<DropdownMenu.RadioGroup
+					value={selectedBindable
+						? `${selectedBindable.bind_type}:${selectedBindable.uuid}`
+						: 'literal'}
+					onValueChange={(value) => {
+						if (value === 'literal') {
+							updateBindable(null);
+						} else {
+							const item = compatibleBindables.find(
+								(candidate) => `${candidate.bind_type}:${candidate.uuid}` === value
+							);
+
+							if (item) updateBindable(item);
+						}
+					}}
+				>
+					<DropdownMenu.RadioItem value="literal" closeOnSelect>Valeur fixe</DropdownMenu.RadioItem>
+
+					{#each compatibleBindables as item (`${item.bind_type}:${item.uuid}`)}
+						<DropdownMenu.RadioItem value={`${item.bind_type}:${item.uuid}`} closeOnSelect>
+							{item.name}
+						</DropdownMenu.RadioItem>
+					{/each}
+				</DropdownMenu.RadioGroup>
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+	{/if}
 	<Button
 		variant="ghost"
-		size="icon-xs"
+		size="icon-sm"
 		class="text-muted-foreground"
 		aria-label="Supprimer ce filtre"
 		onclick={onRemove}

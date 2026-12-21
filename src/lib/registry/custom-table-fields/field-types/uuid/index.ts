@@ -9,6 +9,8 @@ export const textFieldType: CustomFieldType<UUIDFieldConfig, UUIDFieldValue> = {
 	label: 'UUID',
 	description: 'Un id unique',
 	filterOperators: ['eq', 'ne', 'in', 'contains', 'starts_with', 'ends_with'],
+    filterOperatorsToFieldType:null,
+    bindableTypes:null,
 
 	defaultConfig: () => ({}),
 

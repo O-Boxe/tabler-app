@@ -10,6 +10,10 @@ const relationFieldType: CustomFieldType<RelationFieldConfig, RelationFieldValue
 	label: 'Relation',
 	description: 'Référence vers un enregistrement d’une autre table',
 	filterOperators: ['eq', 'ne', 'in'],
+    filterOperatorsToFieldType:{
+        "in":"multiple_relation"
+    },
+    bindableTypes:null,
 	defaultConfig: () => ({ table_uuid: '' }),
 	getChildFields: (config) => customTables.get(config.table_uuid)?.custom_fields ?? [],
 	ConfigComponent: RelationConfig,

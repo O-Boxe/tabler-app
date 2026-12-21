@@ -18,6 +18,12 @@
 		required?: boolean;
 	} = $props();
 
+    // si la valeur n est ni un array ni null il faut mettre a jour value
+    if (Array.isArray(value)) {
+        value = null
+        onChange(value)
+    }
+
 	const selectedIndex = $derived(
 		config.options.findIndex((option) => optionValue(option) === value)
 	);

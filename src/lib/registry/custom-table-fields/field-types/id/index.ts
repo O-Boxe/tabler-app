@@ -20,6 +20,10 @@ export const textFieldType: CustomFieldType<UUIDFieldConfig, UUIDFieldValue> = {
 		'starts_with',
 		'ends_with'
 	],
+    filterOperatorsToFieldType:{
+        "in" : "relation_multiple"
+    },
+    bindableTypes:null,
 
 	defaultConfig: () => ({}),
 

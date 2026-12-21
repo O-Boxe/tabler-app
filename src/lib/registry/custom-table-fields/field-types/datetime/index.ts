@@ -8,6 +8,8 @@ const dateTimeFieldType: CustomFieldType<DateTimeFieldConfig, DateTimeFieldValue
 	label: 'Date et heure',
 	description: 'Une date et une heure au format RFC3339',
 	filterOperators: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'],
+    filterOperatorsToFieldType:null,
+    bindableTypes:null,
 	defaultConfig: () => ({}),
 	ConfigComponent: null,
 	InputComponent: DateTimeInput,

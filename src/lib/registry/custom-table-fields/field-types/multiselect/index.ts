@@ -9,6 +9,10 @@ const multiSelectFieldType: CustomFieldType<MultiSelectFieldConfig, MultiSelectF
 	label: 'Sélection multiple',
 	description: 'Choisir plusieurs valeurs parmi une liste',
 	filterOperators: ['eq', 'ne', 'contains', 'in'],
+    filterOperatorsToFieldType:{
+        contains:"select"
+    },
+    bindableTypes:null,
 	defaultConfig: () => ({ options: [] }),
 	ConfigComponent: MultiSelectConfig,
 	InputComponent: MultiSelectInput,

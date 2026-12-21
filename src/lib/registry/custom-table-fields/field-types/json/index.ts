@@ -8,6 +8,8 @@ const jsonFieldType: CustomFieldType<JsonFieldConfig, JsonFieldValue> = {
 	label: 'JSON',
 	description: 'Une valeur JSON structurée',
 	filterOperators: [],
+    filterOperatorsToFieldType:null,
+    bindableTypes:null,
 	defaultConfig: () => ({}),
 	ConfigComponent: null,
 	InputComponent: JsonInput,

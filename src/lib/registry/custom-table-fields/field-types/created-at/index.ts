@@ -8,6 +8,8 @@ const createdAtFieldType: CustomFieldType<CreatedAtFieldConfig, CreatedAtFieldVa
 	label: 'Date de création',
 	description: 'Date et heure automatiques de création de l’enregistrement',
 	filterOperators: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'],
+    filterOperatorsToFieldType:null,
+    bindableTypes:null,
 	defaultConfig: () => ({}),
 	ConfigComponent: null,
 	FilterInputComponent: DateTimeInput,

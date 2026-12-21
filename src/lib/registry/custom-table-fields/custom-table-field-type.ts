@@ -19,6 +19,7 @@ export interface CustomFieldType<TConfig = unknown, TValue = unknown> {
 	label: string;
 	description?: string;
 	filterOperators: FilterOperator[];
+	filterOperatorsToFieldType: Partial<Record<FilterOperator, string>>|null;
     bindableTypes:string[]|null;
 
 	defaultConfig: () => TConfig;
