@@ -170,7 +170,7 @@ function parseFilterItems(value: unknown, fields: CustomTableField[], bindableVa
 				kind: 'relation',
 				id: createFilterId(),
 				fieldUuid: field.uuid,
-				group: parseFilterGroup(condition, childFields)
+				group: parseFilterGroup(condition, childFields, bindableValues)
 			});
 		}
 	}
@@ -243,7 +243,7 @@ function serializeRelationGroup(group: FilterGroup, fields: CustomTableField[], 
 		const filter =
 			node.kind === 'group' && node.mode === 'and'
 				? serializeRelationGroup(node, fields, bindableValues)
-				: serializeNode(node, fields);
+				: serializeNode(node, fields, bindableValues);
 		return filter ? [filter] : [];
 	});
 
