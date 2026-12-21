@@ -5,12 +5,13 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
 	import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
-	import { createFilterRule, type FilterRule } from './advanced-filter-types';
+	import { createFilterRule, type BindableValue, type FilterRule } from './advanced-filter-types';
 	import AdvancedFilterFieldMenu from './advanced-filter-field-menu.svelte';
 
 	let {
 		rule,
 		fields,
+		bindableValues = [],
 		relationDepth = 0,
 		showField = true,
 		onChange,
@@ -19,6 +20,7 @@
 	}: {
 		rule: FilterRule;
 		fields: CustomTableField[];
+		bindableValues?: BindableValue[];
 		relationDepth?: number;
 		showField?: boolean;
 		onChange: (rule: FilterRule) => void;
@@ -30,6 +32,12 @@
 	const selectedFieldType = $derived(
 		selectedField ? customTableFieldTypes.get(selectedField.field_type) : undefined
 	);
+	const compatibleBindables = $derived(bindableValues.filter((item) => {
+		if (!selectedField) return false;
+		const allowed = selectedField.props?.bindableTypes;
+		return allowed == null ? item.field_type === selectedField.field_type : Array.isArray(allowed) && allowed.includes(item.field_type);
+	}));
+	const selectedBindable = $derived(compatibleBindables.find((item) => item.uuid === rule.bindableValue?.uuid && item.bind_type === rule.bindableValue?.bind_type));
 	const InputComponent = $derived(
 		selectedFieldType?.FilterInputComponent ?? selectedFieldType?.InputComponent
 	);
@@ -57,11 +65,16 @@
 			...rule,
 			fieldUuid: field.uuid,
 			operator: defaultRule.operator,
-			value: defaultRule.value
+			value: defaultRule.value,
+			bindableValue: null
 		};
 
 		if (path.length > 1) onSelectPath?.(path, nextRule);
 		else onChange(nextRule);
+	}
+
+	function updateBindable(value: BindableValue | null) {
+		onChange({ ...rule, bindableValue: value, value: null });
 	}
 
 	function updateValue(value: unknown) {
@@ -140,6 +153,27 @@
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 
+		{#if compatibleBindables.length > 0}
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button {...props} variant="outline" size="xs">{selectedBindable?.name ?? (rule.bindableValue ? 'Binding indisponible' : 'Valeur')}</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="start">
+					<DropdownMenu.RadioGroup value={selectedBindable ? selectedBindable.bind_type + ':' + selectedBindable.uuid : 'literal'} onValueChange={(value) => {
+						if (value === 'literal') updateBindable(null);
+						else { const item = compatibleBindables.find((candidate) => candidate.bind_type + ':' + candidate.uuid === value); if (item) updateBindable(item); }
+					}}>
+						<DropdownMenu.RadioItem value="literal" closeOnSelect>Valeur fixe</DropdownMenu.RadioItem>
+						{#each compatibleBindables as item (item.bind_type + ':' + item.uuid)}
+							<DropdownMenu.RadioItem value={item.bind_type + ':' + item.uuid} closeOnSelect>{item.name}</DropdownMenu.RadioItem>
+						{/each}
+					</DropdownMenu.RadioGroup>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+		{/if}
+		{#if !rule.bindableValue}
 		<div class="flex h-8 items-center rounded-md border border-input px-1.5">
 			{#if InputComponent}
 				<InputComponent
@@ -157,6 +191,7 @@
 				/>
 			{/if}
 		</div>
+		{/if}
 	{:else}
 		<div class="col-span-2 text-xs text-muted-foreground">Type de champ indisponible</div>
 	{/if}
