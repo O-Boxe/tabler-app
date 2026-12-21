@@ -13,12 +13,20 @@ export interface FilterGroup {
 	children: FilterNode[];
 }
 
+export interface BindableValue {
+	field_type: string;
+	bind_type: string;
+	name: string;
+	uuid: string;
+}
+
 export interface FilterRule {
 	kind: 'rule';
 	id: string;
 	fieldUuid: string;
 	operator: string;
 	value: unknown;
+	bindableValue?: BindableValue | null;
 }
 
 export interface FilterRelationGroup {
@@ -108,7 +116,12 @@ function isObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function parseFilterItems(value: unknown, fields: CustomTableField[]): FilterNode[] {
+function isBindableAllowed(field: CustomTableField, bindable: BindableValue) {
+	const allowed = field.props?.bindableTypes;
+	return allowed == null ? bindable.field_type === field.field_type : Array.isArray(allowed) && allowed.includes(bindable.field_type);
+}
+
+function parseFilterItems(value: unknown, fields: CustomTableField[], bindableValues: BindableValue[]): FilterNode[] {
 	if (!isObject(value)) return [];
 
 	const parsed: FilterNode[] = [];
@@ -118,12 +131,14 @@ function parseFilterItems(value: unknown, fields: CustomTableField[]): FilterNod
 			const mode: FilterMode = fieldName === '$and' ? 'and' : 'or';
 			parsed.push({
 				...createFilterGroup(mode),
-				children: condition.flatMap((item) => parseFilterItems(item, fields))
+				children: condition.flatMap((item) => parseFilterItems(item, fields, bindableValues))
 			});
 			continue;
 		}
 		if (fieldName.startsWith('$')) continue;
-		const field = fields.find((candidate) => candidate.normalized_name === fieldName);
+		const isBind = fieldName.startsWith('bind:');
+		const normalizedFieldName = isBind ? fieldName.slice(5) : fieldName;
+		const field = fields.find((candidate) => candidate.normalized_name === normalizedFieldName);
 		if (!field || !isObject(condition)) continue;
 
 		const fieldType = getFieldType(field);
@@ -132,12 +147,19 @@ function parseFilterItems(value: unknown, fields: CustomTableField[]): FilterNod
 		);
 
 		if (operator) {
+			const rawValue = condition[operator];
+			const separator = typeof rawValue === 'string' ? rawValue.indexOf(':') : -1;
+			const bindType = separator >= 0 ? rawValue.slice(0, separator) : '';
+			const bindUuid = separator >= 0 ? rawValue.slice(separator + 1) : '';
+			const bindableValue = isBind ? bindableValues.find((item) => item.bind_type === bindType && item.uuid === bindUuid && isBindableAllowed(field, item)) : undefined;
+			if (isBind && !bindableValue) continue;
 			parsed.push({
 				kind: 'rule',
 				id: createFilterId(),
 				fieldUuid: field.uuid,
 				operator,
-				value: condition[operator]
+				value: isBind ? null : rawValue,
+				bindableValue: bindableValue ?? null
 			});
 			continue;
 		}
@@ -156,14 +178,14 @@ function parseFilterItems(value: unknown, fields: CustomTableField[]): FilterNod
 	return parsed;
 }
 
-function parseFilterGroup(value: unknown, fields: CustomTableField[]): FilterGroup {
-	const parsed = parseFilterItems(value, fields);
+function parseFilterGroup(value: unknown, fields: CustomTableField[], bindableValues: BindableValue[]): FilterGroup {
+	const parsed = parseFilterItems(value, fields, bindableValues);
 	if (parsed.length === 1 && parsed[0].kind === 'group') return parsed[0];
 	return { ...createFilterGroup(), children: parsed };
 }
 
-export function parseApiFilter(value: unknown, fields: CustomTableField[]): FilterGroup {
-	return parseFilterGroup(value, fields);
+export function parseApiFilter(value: unknown, fields: CustomTableField[], bindableValues: BindableValue[] = []): FilterGroup {
+	return parseFilterGroup(value, fields, bindableValues);
 }
 
 function hasValue(value: unknown) {
@@ -172,16 +194,19 @@ function hasValue(value: unknown) {
 	return true;
 }
 
-function serializeRule(rule: FilterRule, fields: CustomTableField[]): ApiFilter {
+function serializeRule(rule: FilterRule, fields: CustomTableField[], bindableValues: BindableValue[]): ApiFilter {
 	const field = fields.find((candidate) => candidate.uuid === rule.fieldUuid);
 	const fieldType = field ? getFieldType(field) : undefined;
-	if (
-		!field ||
-		!fieldType?.filterOperators.includes(rule.operator as FilterOperator) ||
-		!hasValue(rule.value)
-	) {
+	if (!field || !fieldType?.filterOperators.includes(rule.operator as FilterOperator)) {
 		return null;
 	}
+
+	if (rule.bindableValue) {
+		const bindable = bindableValues.find((item) => item.uuid === rule.bindableValue?.uuid && item.bind_type === rule.bindableValue?.bind_type);
+		if (!bindable || !isBindableAllowed(field, bindable)) return null;
+		return { ['bind:' + field.normalized_name]: { [rule.operator]: bindable.bind_type + ':' + bindable.uuid } };
+	}
+	if (!hasValue(rule.value)) return null;
 
 	if (rule.operator === 'in') {
 		const values = Array.isArray(rule.value) ? rule.value.filter(hasValue) : [rule.value];
@@ -204,20 +229,20 @@ function serializeRule(rule: FilterRule, fields: CustomTableField[]): ApiFilter 
 	return { [field.normalized_name]: { [rule.operator]: rule.value } };
 }
 
-function serializeGroup(group: FilterGroup, fields: CustomTableField[]): ApiFilter {
+function serializeGroup(group: FilterGroup, fields: CustomTableField[], bindableValues: BindableValue[]): ApiFilter {
 	const children = group.children.flatMap((node) => {
-		const filter = serializeNode(node, fields);
+		const filter = serializeNode(node, fields, bindableValues);
 		return filter ? [filter] : [];
 	});
 
 	return children.length > 0 ? { [`$${group.mode}`]: children } : null;
 }
 
-function serializeRelationGroup(group: FilterGroup, fields: CustomTableField[]): ApiFilter {
+function serializeRelationGroup(group: FilterGroup, fields: CustomTableField[], bindableValues: BindableValue[]): ApiFilter {
 	const children = group.children.flatMap((node) => {
 		const filter =
 			node.kind === 'group' && node.mode === 'and'
-				? serializeRelationGroup(node, fields)
+				? serializeRelationGroup(node, fields, bindableValues)
 				: serializeNode(node, fields);
 		return filter ? [filter] : [];
 	});
@@ -238,16 +263,16 @@ function serializeRelationGroup(group: FilterGroup, fields: CustomTableField[]):
 	return combined;
 }
 
-function serializeNode(node: FilterNode, fields: CustomTableField[]): ApiFilter {
-	if (node.kind === 'group') return serializeGroup(node, fields);
-	if (node.kind === 'rule') return serializeRule(node, fields);
+function serializeNode(node: FilterNode, fields: CustomTableField[], bindableValues: BindableValue[]): ApiFilter {
+	if (node.kind === 'group') return serializeGroup(node, fields, bindableValues);
+	if (node.kind === 'rule') return serializeRule(node, fields, bindableValues);
 
 	const field = fields.find((candidate) => candidate.uuid === node.fieldUuid);
 	if (!field) return null;
-	const nested = serializeRelationGroup(node.group, getChildFields(field));
+	const nested = serializeRelationGroup(node.group, getChildFields(field), bindableValues);
 	return nested ? { [field.normalized_name]: nested } : null;
 }
 
-export function serializeApiFilter(group: FilterGroup, fields: CustomTableField[]): ApiFilter {
-	return serializeGroup(group, fields);
+export function serializeApiFilter(group: FilterGroup, fields: CustomTableField[], bindableValues: BindableValue[] = []): ApiFilter {
+	return serializeGroup(group, fields, bindableValues);
 }
