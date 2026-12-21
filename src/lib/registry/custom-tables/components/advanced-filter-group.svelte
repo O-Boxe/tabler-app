@@ -162,6 +162,7 @@
 					<AdvancedFilterGroup
 						group={child}
 						{fields}
+						{bindableValues}
 						{relationDepth}
 						heading="Groupe imbriqué"
 						onChange={(updated) => updateGroup(index, updated)}
