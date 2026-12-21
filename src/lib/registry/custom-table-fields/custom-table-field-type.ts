@@ -19,6 +19,7 @@ export interface CustomFieldType<TConfig = unknown, TValue = unknown> {
 	label: string;
 	description?: string;
 	filterOperators: FilterOperator[];
+    bindableTypes:string[]|null;
 
 	defaultConfig: () => TConfig;
 	getChildFields?: (config: TConfig) => CustomTableField[];

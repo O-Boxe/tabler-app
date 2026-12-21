@@ -50,7 +50,7 @@
 
 			registerDefaultFieldType();
 		} catch (err: any) {
-			error = err.response?.data?.message || 'Email ou mot de passe incorrect.';
+			error = err.response?.data?.error || 'Email ou mot de passe incorrect.';
 		} finally {
 			loading = false;
 		}
