@@ -12,10 +12,12 @@
 	let {
 		tableUuid,
 		filter = null,
+		bindableValues = [],
 		onChange
 	}: {
 		tableUuid: string;
 		filter?: unknown;
+		bindableValues?: import('./advanced-filter-types').BindableValue[];
 		onChange?: (filter: ApiFilter) => void;
 	} = $props();
 
@@ -37,20 +39,20 @@
 		const signature = inputSignature(filter);
 		if (signature === lastInputSignature) return;
 
-		group = parseApiFilter(filter, fields);
+		group = parseApiFilter(filter, fields, bindableValues);
 		lastInputSignature = signature;
 	});
 
 	function updateGroup(updated: FilterGroup) {
 		group = updated;
-		const nextFilter = serializeApiFilter(updated, fields);
+		const nextFilter = serializeApiFilter(updated, fields, bindableValues);
 		lastInputSignature = inputSignature(nextFilter);
 		onChange?.(nextFilter);
 	}
 </script>
 
 {#if table}
-	<AdvancedFilterGroup {group} {fields} heading="Filtres avancés" onChange={updateGroup} />
+	<AdvancedFilterGroup {group} {fields} {bindableValues} heading="Filtres avancés" onChange={updateGroup} />
 {:else}
 	<p class="text-sm text-muted-foreground">La table à filtrer est introuvable.</p>
 {/if}
