@@ -32,7 +32,7 @@
 		const schema = fields.map(
 			(field) => `${field.uuid}:${field.field_type}:${field.normalized_name}`
 		);
-		return `${tableUuid}:${schema.join('|')}:${JSON.stringify(filterValue ?? null)}`;
+		return `${tableUuid}:${schema.join('|')}:${JSON.stringify(bindableValues)}:${JSON.stringify(filterValue ?? null)}`;
 	}
 
 	$effect(() => {
