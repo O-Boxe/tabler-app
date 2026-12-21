@@ -9,6 +9,7 @@
 		createFilterRule,
 		getChildFields,
 		getFilterableFields,
+		type BindableValue,
 		type FilterGroup,
 		type FilterNode,
 		type FilterRule
@@ -21,6 +22,7 @@
 		group,
 		fields,
 		heading,
+		bindableValues = [],
 		relationDepth = 0,
 		onChange,
 		onRemove
@@ -28,6 +30,7 @@
 		group: FilterGroup;
 		fields: CustomTableField[];
 		heading?: string;
+		bindableValues?: BindableValue[];
 		relationDepth?: number;
 		onChange: (group: FilterGroup) => void;
 		onRemove?: () => void;
@@ -149,6 +152,7 @@
 					<AdvancedFilterCondition
 						rule={child}
 						{fields}
+						{bindableValues}
 						{relationDepth}
 						onChange={(rule) => updateRule(index, rule)}
 						onSelectPath={(path, rule) => updateRulePath(index, path, rule)}
@@ -168,6 +172,7 @@
 					<AdvancedFilterGroup
 						group={child.group}
 						fields={relationField ? getChildFields(relationField) : []}
+						{bindableValues}
 						relationDepth={relationDepth + 1}
 						heading={relationField ? `Relation : ${relationField.name}` : 'Relation'}
 						onChange={(updated) => updateRelationGroup(index, updated)}
