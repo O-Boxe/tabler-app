@@ -43,7 +43,7 @@
 	}
 </script>
 
-<div class="h-dvh min-h-max">
+<div class="h-max min-h-dvh shrink-0">
 	{#if rows}
 		{#each rows as row (String(row.id))}
 			{@const editedValues = edited[row.id] ?? {}}

@@ -8,10 +8,10 @@
 	const targetTable = $derived(customTables.select(page.params.table_uuid));
 </script>
 
-{#key $targetTable}
-	{#if $targetTable}
-		<div class="flex h-full w-full flex-1 flex-col overflow-auto">
-			<DatabaseTable table={$targetTable}></DatabaseTable>
-		</div>
-	{/if}
-{/key}
+ {#key $targetTable}
+        {#if $targetTable}
+            <div class="flex h-full w-full flex-1 flex-col overflow-auto">
+                <DatabaseTable table={$targetTable}></DatabaseTable>
+            </div>
+        {/if}
+    {/key}

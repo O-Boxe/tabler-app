@@ -27,7 +27,10 @@
 		Trash2,
 		Eraser,
 		Link2,
-		DoorOpen
+		DoorOpen,
+
+		FileDown
+
 	} from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { localizeHref, path } from '#lib/path.js';
@@ -35,6 +38,7 @@
 	import TableDetailsDialog from './table-details-dialog.svelte';
 	import PortalAccessDialog from '#lib/registry/portal-access/components/portal-access-dialog.svelte';
 	import { constants } from '#lib/registry/constants/constant-registry.ts';
+	import CsvImportDialog from '#lib/registry/custom-tables/components/csv-import-dialog.svelte';
 
 	let {
 		ctx = $bindable(null),
@@ -51,6 +55,7 @@
 	let portalAccessIsOpen = $state(false);
 	let relationMetadataDialogOpen = $state(false);
 	let tableDetailsDialogOpen = $state(false);
+	let tableImportDialogOpen = $state(false);
 	let advancedFilterDialogOpen = $state(false);
 	let draftAdvancedFilter = $state(null);
 
@@ -319,6 +324,12 @@
 					{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content side="top" align="start" class="w-45">
+
+					<DropdownMenu.Item onclick={() => (tableImportDialogOpen = true)}>
+						<FileDown />
+						Importer
+					</DropdownMenu.Item>
+                    <DropdownMenu.Separator></DropdownMenu.Separator>
 					<DropdownMenu.Item onclick={() => (tableDetailsDialogOpen = true)}>
 						<Edit />
 						Général
@@ -339,6 +350,7 @@
 							</DropdownMenu.Item>
 						</DropdownMenu.SubContent>
 					</DropdownMenu.Sub>
+                    <DropdownMenu.Separator></DropdownMenu.Separator>
 					<DropdownMenu.Item
 						onclick={() => {
 							clearTableDialogOpen = true;
@@ -462,4 +474,8 @@
 	bind:open={tableDetailsDialogOpen}
 	table={ctx.table}
 	onSaved={saveTableDetails}
+/>
+<CsvImportDialog
+	bind:open={tableImportDialogOpen}
+	table_uuid={ctx.table.uuid}
 />
