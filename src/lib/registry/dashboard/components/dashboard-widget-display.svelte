@@ -56,7 +56,7 @@
   {:else}
     <Chart.Container config={config} class="min-h-[220px] w-full">
       {#if widget.widget_type === 'chart'}
-        <LineChart data={chartData} x="period" axis="x" series={series} tooltipContext={false}>
+        <LineChart data={chartData} x="period" axis="x" series={series}>
           {#snippet tooltip()}<Chart.Tooltip />{/snippet}
         </LineChart>
       {:else if widget.widget_type === 'bar_chart'}
