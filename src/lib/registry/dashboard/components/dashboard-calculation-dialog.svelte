@@ -6,8 +6,8 @@
   import { dashboardApi } from '../dashboard-api';
   import type { DashboardCalculation, DashboardSearch } from '../dashboard-types';
 
-  let { open = $bindable(false), widgetId, onSaved = () => {} }: {
-    open?: boolean; widgetId: string; onSaved?: (item: DashboardCalculation) => void;
+  let { open = $bindable(false), widgetId, calculation = null, onSaved = () => {} }: {
+    open?: boolean; widgetId: string; calculation?: DashboardCalculation | null; onSaved?: (item: DashboardCalculation) => void;
   } = $props();
 
   let searches = $state<DashboardSearch[]>([]);
@@ -26,12 +26,12 @@
 
   $effect(() => {
     if (open) {
-      name = '';
-      operation = 'sum';
-      searchUuid = '';
-      fieldUuid = '';
-      leftUuid = '';
-      rightUuid = '';
+      name = calculation?.name ?? '';
+      operation = calculation?.operation ?? 'sum';
+      searchUuid = calculation?.search_uuid ?? '';
+      fieldUuid = calculation?.field_uuid ?? '';
+      leftUuid = calculation?.left_calculation_uuid ?? '';
+      rightUuid = calculation?.right_calculation_uuid ?? '';
       error = '';
       void loadOptions();
     }
@@ -68,7 +68,9 @@
         left_calculation_uuid: sourceOperation ? null : leftUuid,
         right_calculation_uuid: sourceOperation ? null : rightUuid
       };
-      const saved = await dashboardApi.createCalculation(widgetId, payload);
+      const saved = calculation
+        ? await dashboardApi.updateCalculation(widgetId, calculation.uuid, payload)
+        : await dashboardApi.createCalculation(widgetId, payload);
       open = false;
       onSaved(saved);
     } catch { error = 'Impossible d’enregistrer le calcul. Vérifiez les éléments sélectionnés.'; }
@@ -79,7 +81,7 @@
 <Dialog.Root bind:open>
   <Dialog.Content class="sm:max-w-xl">
     <Dialog.Header>
-      <Dialog.Title>Ajouter un calcul</Dialog.Title>
+      <Dialog.Title>{calculation ? 'Modifier le calcul' : 'Ajouter un calcul'}</Dialog.Title>
       <Dialog.Description>Créez une agrégation depuis une recherche ou combinez deux calculs déjà définis dans ce widget.</Dialog.Description>
     </Dialog.Header>
     <form class="space-y-4" onsubmit={(event) => { event.preventDefault(); void save(); }}>
@@ -148,7 +150,7 @@
       {#if loading}<p class="text-xs text-muted-foreground">Chargement des options…</p>{/if}
       {#if error}<p class="text-sm text-destructive">{error}</p>{/if}
       <Dialog.Footer>
-        <Button type="submit" disabled={busy || loading}>{busy ? 'Enregistrement…' : 'Créer le calcul'}</Button>
+        <Button type="submit" disabled={busy || loading}>{busy ? 'Enregistrement…' : calculation ? 'Enregistrer le calcul' : 'Créer le calcul'}</Button>
       </Dialog.Footer>
     </form>
   </Dialog.Content>
