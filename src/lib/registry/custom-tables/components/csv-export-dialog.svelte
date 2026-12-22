@@ -48,7 +48,7 @@
 	}
 
 	function safeFilename(value: string) {
-		return value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+		return value.normalize('NFD').replace(/[̀-ͯ]/g, '')
 			.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'export';
 	}
 
