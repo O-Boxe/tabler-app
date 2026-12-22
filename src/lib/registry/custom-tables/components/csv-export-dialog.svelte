@@ -123,7 +123,7 @@
 
 			<button
 				type="button"
-				class="flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors {mode === 'current' ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}"
+				class="flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors {hasCurrentFilter ? (mode === 'current' ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50') : 'cursor-not-allowed border-dashed border-border bg-muted/40 opacity-50'}"
 				aria-pressed={mode === 'current'}
 				disabled={!hasCurrentFilter}
 				onclick={() => chooseMode('current')}
@@ -138,7 +138,7 @@
 						<p class="mt-1 text-xs text-muted-foreground">Aucun filtre n’est actuellement appliqué.</p>
 					{/if}
 				</div>
-				<span class="mt-1 size-4 rounded-full border {mode === 'current' ? 'border-primary bg-primary ring-2 ring-primary/20' : 'border-muted-foreground/40'}"></span>
+				<span class="mt-1 size-4 rounded-full border {mode === 'current' && hasCurrentFilter ? 'border-primary bg-primary ring-2 ring-primary/20' : 'border-muted-foreground/40'}"></span>
 			</button>
 
 			<button
