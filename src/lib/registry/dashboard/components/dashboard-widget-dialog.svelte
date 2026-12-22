@@ -18,7 +18,6 @@
   let name = $state('');
   let type = $state('kpi');
   let frequency = $state('month');
-  let scope = $state('period');
   let searches = $state<DashboardSearch[]>([]);
   let calculations = $state<DashboardCalculation[]>([]);
   let busy = $state(false);
@@ -50,7 +49,6 @@
     name = widget?.name ?? '';
     type = widget?.widget_type ?? 'kpi';
     frequency = widget?.frequency ?? 'month';
-    scope = widget?.calculation_scope ?? 'period';
     searches = [];
     calculations = [];
     if (widget) void loadWidget(widget.uuid);
@@ -169,7 +167,7 @@
       widget: {
         name: name.trim(), widget_type: type as 'kpi'|'chart',
         frequency: frequency as 'day'|'month'|'year',
-        calculation_scope: scope as 'period'|'global', position: widget?.position ?? position
+        calculation_scope: type === 'kpi' ? 'global' : 'period', position: widget?.position ?? position
       },
       searches: searches.map((item, index) => ({
         uuid: item.uuid, name: item.name.trim(), table_uuid: item.table_uuid,
@@ -214,7 +212,7 @@
             <label class="text-sm font-medium">Nom</label>
             <Input bind:value={name} placeholder="Chiffre d’affaires" disabled={busy}/>
           </div>
-          <div class="grid gap-3 sm:grid-cols-3">
+          <div class="grid gap-3 sm:grid-cols-2">
             <div class="space-y-2">
               <label class="text-sm font-medium">Type</label>
               <Select.Root type="single" bind:value={type} disabled={busy}>
@@ -229,13 +227,7 @@
                 <Select.Content><Select.Item value="day">Jour</Select.Item><Select.Item value="month">Mois</Select.Item><Select.Item value="year">Année</Select.Item></Select.Content>
               </Select.Root>
             </div>
-            <div class="space-y-2">
-              <label class="text-sm font-medium">Périmètre</label>
-              <Select.Root type="single" bind:value={scope} disabled={busy}>
-                <Select.Trigger class="w-full"><Select.Value placeholder="Périmètre"/></Select.Trigger>
-                <Select.Content><Select.Item value="period">Par période</Select.Item><Select.Item value="global">Valeur globale</Select.Item></Select.Content>
-              </Select.Root>
-            </div>
+
           </div>
         </section>
 
