@@ -246,6 +246,7 @@
 			step = 1;
 			preview = null;
 		} else if (step === 1) step = 0;
+		else if (step === 3 && !execution) step = 2;
 	}
 
 	function resetImport() {
@@ -385,7 +386,8 @@
 						</div>
 					</div>
 				</div>
-			{:else if step === 3 && execution}
+			{:else if step === 3}
+				{#if execution}
 				<div class="flex flex-col items-center gap-4 py-6 text-center">
 					<div class="flex size-14 items-center justify-center rounded-full {execution.failed_rows === 0 ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}">
 						{#if execution.failed_rows === 0}<CircleCheck class="size-7" />{:else}<AlertCircle class="size-7" />{/if}
@@ -405,12 +407,29 @@
 						</div>
 					{/if}
 				</div>
+				{:else if preview}
+					<div class="mx-auto flex max-w-xl flex-col items-center gap-4 py-8 text-center">
+						<div class="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary"><Check class="size-7" /></div>
+						<div class="space-y-1">
+							<h3 class="text-lg font-semibold">Prêt à importer</h3>
+							<p class="text-sm text-muted-foreground">Vérifiez le récapitulatif, puis confirmez la création des enregistrements valides.</p>
+						</div>
+						<div class="grid w-full grid-cols-3 gap-2 text-left">
+							<div class="rounded-lg border border-border p-3"><p class="text-xs text-muted-foreground">Total</p><p class="text-2xl font-semibold">{preview.total_rows}</p></div>
+							<div class="rounded-lg border border-emerald-500/30 p-3"><p class="text-xs text-muted-foreground">À importer</p><p class="text-2xl font-semibold text-emerald-600">{preview.valid_rows}</p></div>
+							<div class="rounded-lg border border-destructive/30 p-3"><p class="text-xs text-muted-foreground">Ignorées</p><p class="text-2xl font-semibold text-destructive">{preview.invalid_rows}</p></div>
+						</div>
+						{#if preview.invalid_rows > 0}
+							<p class="text-xs text-muted-foreground">Les lignes en erreur ne seront pas importées. Seules les lignes valides seront traitées.</p>
+						{/if}
+					</div>
+				{/if}
 			{/if}
 		</div>
 
 		<Dialog.Footer class="flex-row items-center justify-between border-t border-border pt-4">
 			<div>
-				{#if step > 0 && step < 3}<Button variant="outline" disabled={loading} onclick={goBack}><ArrowLeft class="mr-2 size-4" />Retour</Button>{/if}
+				{#if step > 0 && (step < 3 || (step === 3 && !execution))}<Button variant="outline" disabled={loading} onclick={goBack}><ArrowLeft class="mr-2 size-4" />Retour</Button>{/if}
 			</div>
 			<div class="flex items-center gap-2">
 				{#if step < 2}<Button variant="outline" disabled={loading} onclick={closeDialog}>Annuler</Button>{/if}
@@ -420,11 +439,14 @@
 					</Button>
 				{:else if step === 2}
 					<Button variant="outline" disabled={loading} onclick={() => (step = 1)}>Modifier les associations</Button>
-					<Button disabled={!preview || preview.valid_rows === 0 || loading} onclick={executeImport}>
-						{#if loading}<LoaderCircle class="mr-2 size-4 animate-spin" />Import...{:else}Valider l’import ({preview?.valid_rows ?? 0})<Check class="ml-2 size-4" />{/if}
-					</Button>
-				{:else if step === 3}
+					<Button disabled={!preview || loading} onclick={() => (step = 3)}>Continuer vers la validation<ArrowRight class="ml-2 size-4" /></Button>
+				{:else if step === 3 && execution}
 					<Button onclick={closeDialog}>Terminer</Button>
+				{:else if step === 3}
+					<Button variant="outline" disabled={loading} onclick={() => (step = 2)}>Revoir la simulation</Button>
+					<Button disabled={!preview || preview.valid_rows === 0 || loading} onclick={executeImport}>
+						{#if loading}<LoaderCircle class="mr-2 size-4 animate-spin" />Import...{:else}Confirmer l’import ({preview?.valid_rows ?? 0})<Check class="ml-2 size-4" />{/if}
+					</Button>
 				{:else}
 					<Button disabled={!selectedFile || fieldsLoading || fields.length === 0} onclick={() => (step = 1)}>Continuer<ArrowRight class="ml-2 size-4" /></Button>
 				{/if}
