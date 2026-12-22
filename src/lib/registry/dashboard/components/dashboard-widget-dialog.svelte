@@ -107,7 +107,7 @@
   async function save() {
     if (!name.trim()) { error = 'Le nom est obligatoire.'; return; }
     for (const [index, search] of searches.entries()) {
-      if (!search.name.trim() || !search.table_uuid || !search.date_field_uuid) {
+      if (!search.name.trim() || !search.table_uuid || !search.date_field_uuid || !dateFieldsFor(search.table_uuid).some((field) => field.uuid === search.date_field_uuid)) {
         error = `Complétez le nom, la table et le champ de date de la recherche ${index + 1}.`;
         return;
       }
@@ -115,7 +115,7 @@
     for (const [index, calculation] of calculations.entries()) {
       const source = calculation.operation === 'sum' || calculation.operation === 'average';
       if (!calculation.name.trim()) { error = `Le calcul ${index + 1} doit avoir un nom.`; return; }
-      if (source && (!calculation.search_uuid || !calculation.field_uuid)) {
+      if (source && (!calculation.search_uuid || !calculation.field_uuid || !numericFieldsFor(searches.find((item) => item.uuid === calculation.search_uuid)?.table_uuid ?? '').some((field) => field.uuid === calculation.field_uuid))) {
         error = `Sélectionnez la recherche et le champ numérique du calcul ${index + 1}.`; return;
       }
       if (!source && (!calculation.left_calculation_uuid || !calculation.right_calculation_uuid)) {
@@ -310,7 +310,7 @@
                 </div>
               {:else}
                 <div class="grid gap-3 sm:grid-cols-2">
-                  {#each ['left_calculation_uuid', 'right_calculation_uuid'] as key, side}
+                  {#each [0, 1] as side}
                     <div class="space-y-2">
                       <label class="text-sm font-medium">{side === 0 ? 'Premier calcul' : 'Second calcul'}</label>
                       <Select.Root type="single" value={(side === 0 ? calculation.left_calculation_uuid : calculation.right_calculation_uuid) ?? ''} onValueChange={(value) => updateCalculation(index, side === 0 ? { left_calculation_uuid: value } : { right_calculation_uuid: value })} disabled={busy}>
