@@ -165,7 +165,7 @@
     
         const payload: DashboardWidgetPayload = {
       widget: {
-        name: name.trim(), widget_type: type as 'kpi'|'chart',
+        name: name.trim(), widget_type: type as 'kpi'|'chart'|'bar_chart'|'area_chart',
         frequency: frequency as 'day'|'month'|'year',
         calculation_scope: type === 'kpi' ? 'global' : 'period', position: widget?.position ?? position
       },
@@ -217,7 +217,7 @@
               <label class="text-sm font-medium">Type</label>
               <Select.Root type="single" bind:value={type} disabled={busy}>
                 <Select.Trigger class="w-full"><Select.Value placeholder="Type"/></Select.Trigger>
-                <Select.Content><Select.Item value="kpi">Indicateur (KPI)</Select.Item><Select.Item value="chart">Graphique</Select.Item></Select.Content>
+                <Select.Content><Select.Item value="kpi">Indicateur (KPI)</Select.Item><Select.Item value="chart">Graphique (ligne)</Select.Item><Select.Item value="bar_chart">Graphique en barres</Select.Item><Select.Item value="area_chart">Graphique en aire</Select.Item></Select.Content>
               </Select.Root>
             </div>
             <div class="space-y-2">
