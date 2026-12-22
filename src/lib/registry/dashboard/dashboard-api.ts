@@ -15,5 +15,6 @@ export const dashboardApi = {
   widget: (id: string) => get(`/dashboard/widgets/${id}`) as Promise<DashboardWidgetDetails>,
   createWidget: (rowId: string, payload: DashboardWidgetPayload) => post(`/dashboard/rows/${rowId}/widgets`, payload) as Promise<DashboardWidgetDetails>,
   updateWidget: (id: string, payload: DashboardWidgetPayload) => put(`/dashboard/widgets/${id}`, payload) as Promise<DashboardWidgetDetails>,
+  testWidget: (id: string) => post(`/dashboard/widgets/${id}/test`, {}) as Promise<unknown>,
   deleteWidget: (id: string) => del(`/dashboard/widgets/${id}`)
 };
