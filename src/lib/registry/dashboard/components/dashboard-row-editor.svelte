@@ -18,6 +18,9 @@
   async function removeWidget(widget: DashboardWidget) { if (!confirm(`Supprimer le widget « ${widget.name} » ?`)) return; try { await dashboardApi.deleteWidget(widget.uuid); await refresh(); onChanged(); } catch { error='Suppression du widget impossible.'; } }
   function edit(widget: DashboardWidget|null) { selected=widget; dialogOpen=true; }
   async function saved() { await refresh(); onChanged(); }
+  function typeLabel(type: DashboardWidget['widget_type']) {
+    return ({ kpi: 'Indicateur KPI', chart: 'Courbe', bar_chart: 'Barres', area_chart: 'Aire' })[type];
+  }
 </script>
 <section class="rounded-xl border bg-card p-4 space-y-3">
   <header class="flex flex-wrap items-center justify-between gap-3">
@@ -30,7 +33,7 @@
       {@const widget=widgets.find((item)=>item.position===i)}
       <div class="min-h-28 rounded-lg border border-dashed p-3 flex flex-col justify-between gap-3">
         {#if widget}
-          <div><p class="font-medium text-sm">{widget.name}</p><p class="text-xs text-muted-foreground">{widget.widget_type==='kpi'?'KPI':'Graphique'} · {widget.frequency==='day'?'Jour':widget.frequency==='month'?'Mois':'Année'} · {widget.calculation_scope==='global'?'Global':'Par période'}</p></div>
+          <div><p class="font-medium text-sm">{widget.name}</p><p class="text-xs text-muted-foreground">{typeLabel(widget.widget_type)} · {widget.frequency==='day'?'Jour':widget.frequency==='month'?'Mois':'Année'}</p></div>
           <div class="flex justify-end gap-1"><Button variant="ghost" size="icon" onclick={()=>edit(widget)} aria-label="Configurer"><Pencil class="size-4"/></Button><Button variant="ghost" size="icon" onclick={()=>removeWidget(widget)} aria-label="Supprimer"><Trash2 class="size-4"/></Button></div>
         {:else}
           <p class="text-xs text-muted-foreground">Emplacement {i+1} · Vide</p>
