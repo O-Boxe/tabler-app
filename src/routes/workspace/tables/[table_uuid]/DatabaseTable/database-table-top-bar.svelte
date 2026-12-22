@@ -108,10 +108,7 @@
 			uuid: column.uuid,
 			pointerId: event.pointerId,
 			startX: event.clientX,
-			startWidth: Math.max(
-				columnWidths[column.uuid] ?? column.width ?? 100,
-				getLineManagementMinimumWidth(column)
-			)
+			startWidth: columnWidths[column.uuid] ?? column.width ?? 100
 		};
 	}
 
@@ -135,10 +132,7 @@
 		if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
 
 		event.preventDefault();
-		const width = Math.max(
-			columnWidths[column.uuid] ?? column.width ?? 100,
-			getLineManagementMinimumWidth(column)
-		);
+		const width = columnWidths[column.uuid] ?? column.width ?? 100;
 		columnWidths = {
 			...columnWidths,
 			[column.uuid]: Math.max(80, width + (event.key === 'ArrowRight' ? 10 : -10))
@@ -237,10 +231,7 @@
 	<div class="flex min-w-max items-center border-y border-border">
 		{#each ctx.table.custom_fields as field (field.uuid)}
 			{@const fieldType = customTableFieldTypes.get(field.field_type)}
-			{@const width = Math.max(
-				columnWidths[field.uuid] ?? field.width ?? 100,
-				getLineManagementMinimumWidth(field)
-			)}
+			{@const width = columnWidths[column.uuid] ?? column.width ?? 100}
 			{@const value =
 				field.field_type === 'calculation'
 					? calculationResolution.values[field.normalized_name]
@@ -294,10 +285,7 @@
 	</div>
 {/if}
 {#snippet columnHead(column)}
-	{@const width = Math.max(
-		columnWidths[column.uuid] ?? column.width ?? 100,
-		getLineManagementMinimumWidth(column)
-	)}
+	{@const width = columnWidths[column.uuid] ?? column.width ?? 100}
 	<div
 		style="--width:{width}px;"
 		class="group/parent relative flex min-h-full w-(--width) shrink-0 items-center gap-x-1 border-r border-border px-2 py-1"

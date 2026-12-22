@@ -55,10 +55,7 @@
 				{#each ctx.table.custom_fields as field (field.uuid)}
 					{@const fieldType = customTableFieldTypes.get(field.field_type)}
 					{#if fieldType && (fieldType.DisplayComponent || fieldType.InputComponent)}
-						{@const width = Math.max(
-							columnWidths[field.uuid] ?? field.width ?? 100,
-							getLineManagementMinimumWidth(field)
-						)}
+						{@const width = columnWidths[field.uuid] ?? field.width ?? 100}
 						{@const fieldValue =
 							field.field_type === 'calculation'
 								? calculationResolution.values[field.normalized_name]
