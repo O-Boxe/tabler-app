@@ -22,6 +22,7 @@
 	let {
 		open,
 		config,
+		table_uuid = null,
 		selectedRecordIds,
 		multiple = false,
 		required = false,
@@ -32,6 +33,7 @@
 	}: {
 		open: boolean;
 		config: RelationFieldConfig;
+		table_uuid?: string|null;
 		selectedRecordIds: RelationRecordId[];
 		multiple?: boolean;
 		required?: boolean;
@@ -41,8 +43,10 @@
 		onOpenAdvancedPicker: () => void;
 	} = $props();
 
+    const targetTableUuid = $derived(config.table_uuid ?? table_uuid)
+
 	const tables = customTables.selectAll();
-	const relatedTable = $derived($tables.find((table) => table.uuid === config.table_uuid));
+	const relatedTable = $derived($tables.find((table) => table.uuid === targetTableUuid));
 
 	let query = $state('');
 	let records = $state<RelationRecord[]>([]);
@@ -260,7 +264,7 @@
 	$effect(() => {
 		const isOpen = open;
 		const search = query.trim();
-		const tableUuid = config.table_uuid;
+		const tableUuid = targetTableUuid;
 		const table = relatedTable;
 		const searchFields = table ? getSearchFields(table.custom_fields) : [];
 		const configuredFilterFields = table?.relation_filter_fields;
@@ -383,11 +387,11 @@
 						onCheckedChange={() => onSelect(record)}
 						closeOnSelect={false}
 					>
-						<CustomTableRecordCard tableUuid={config.table_uuid} {record} showChevron={false} />
+						<CustomTableRecordCard tableUuid={targetTableUuid} {record} showChevron={false} />
 					</DropdownMenu.CheckboxItem>
 				{:else}
 					<CustomTableRecordCard
-						tableUuid={config.table_uuid}
+						tableUuid={targetTableUuid}
 						{record}
 						variant="ghost"
 						asButton

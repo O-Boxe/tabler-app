@@ -26,9 +26,7 @@
 		Plus,
 		Filter,
 		X,
-
 		FilterX
-
 	} from '@lucide/svelte';
 
 	import type { TableRole } from '../role-type';
@@ -112,6 +110,9 @@
 
 	let targetTableRoleUuid: null | string = $state(null);
 	let draftAdvancedFilter: null | any = $state(null);
+
+	let changeTableDialogOpen = $state(false);
+	let resolveTableChange: ((confirmed: boolean) => void) | null = null;
 
 	// Permissions par défaut
 	function createDefaultTableRole(tableUuid: string): TableRole {
@@ -368,23 +369,83 @@
 		advancedFilterDialogOpen = false;
 	}
 
-    function openToEditAdvancedFilter(tableUuid : string) {
-        targetTableRoleUuid = tableUuid
-        
-        const role = getTableRole(targetTableRoleUuid);
-        draftAdvancedFilter = {...role.record_filters as object}
-        
+	function openToEditAdvancedFilter(tableUuid: string) {
+		targetTableRoleUuid = tableUuid;
 
-        advancedFilterDialogOpen = true
-    }
-    function deleteAdvancedFilter(tableUuid : string) {
-        const role = getTableRole(tableUuid);
-        
+		const role = getTableRole(targetTableRoleUuid);
+		draftAdvancedFilter = { ...(role.record_filters as object) };
+
+		advancedFilterDialogOpen = true;
+	}
+	function deleteAdvancedFilter(tableUuid: string) {
+		const role = getTableRole(tableUuid);
+
 		role.record_filters = null;
-        
+
 		table_roles = [...table_roles];
-    }
+	}
+
+	async function beforeChangeTable(newTableUuid: string | null): Promise<boolean> {
+		// Aucun filtre avancé : changement direct.
+		const hasAdvancedFilters = table_roles.some((role) => role.record_filters !== null);
+
+		if (!hasAdvancedFilters) return true;
+
+		// Attendre la confirmation utilisateur.
+		changeTableDialogOpen = true;
+
+		return new Promise<boolean>((resolve) => {
+			resolveTableChange = resolve;
+		});
+	}
+
+	function confirmChangeTable() {
+		// Supprimer tous les filtres avancés de tous les rôles.
+		table_roles = table_roles.map((role) => ({
+			...role,
+			record_filters: null
+		}));
+
+		const resolve = resolveTableChange;
+		resolveTableChange = null;
+		changeTableDialogOpen = false;
+
+		resolve?.(true);
+	}
+
+	function cancelChangeTable() {
+		const resolve = resolveTableChange;
+		resolveTableChange = null;
+		changeTableDialogOpen = false;
+
+		resolve?.(false);
+	}
+	$effect(() => {
+		if (!changeTableDialogOpen && resolveTableChange) {
+			const resolve = resolveTableChange;
+			resolveTableChange = null;
+			resolve(false);
+		}
+	});
 </script>
+
+<Dialog.Root bind:open={changeTableDialogOpen}>
+	<Dialog.Content class="sm:max-w-md">
+		<Dialog.Header>
+			<Dialog.Title>Changer de tableau ?</Dialog.Title>
+			<Dialog.Description>
+				Attention, cette modification entraînera la suppression de tous les filtres avancés
+				configurés sur les rôles de tableaux. Cette opération ne pourra pas être annulée.
+			</Dialog.Description>
+		</Dialog.Header>
+
+		<Dialog.Footer>
+			<Button variant="outline" onclick={cancelChangeTable}>Annuler</Button>
+
+			<Button variant="destructive" onclick={confirmChangeTable}>Confirmer le changement</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
 
 <Dialog.Root bind:open={advancedFilterDialogOpen}>
 	<Dialog.Content class="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
@@ -396,7 +457,7 @@
 		</Dialog.Header>
 		{#if table_uuid}
 			<AdvancedFilter
-				tableUuid={table_uuid}
+				tableUuid={targetTableRoleUuid}
 				filter={draftAdvancedFilter}
 				bindableValues={bindableTableField}
 				onChange={(filter) => {
@@ -451,7 +512,7 @@
 		</Field>
 		<Field>
 			<FieldLabel for="slug-{id}">Restreindre le role pour un tableau</FieldLabel>
-			<ChooseCustomTable bind:table_uuid></ChooseCustomTable>
+			<ChooseCustomTable bind:table_uuid beforeChange={beforeChangeTable} />
 		</Field>
 
 		{#if $tables.length > 0}
@@ -858,7 +919,7 @@
 										<Button
 											onclick={() => {
 												targetTableRoleUuid = role.table_uuid;
-                                                draftAdvancedFilter = null
+												draftAdvancedFilter = null;
 												advancedFilterDialogOpen = true;
 											}}
 											variant="secondary"
@@ -870,7 +931,7 @@
 										<ButtonGroup>
 											<Button
 												onclick={() => {
-													openToEditAdvancedFilter(role.table_uuid)
+													openToEditAdvancedFilter(role.table_uuid);
 												}}
 												variant="secondary"
 												size="icon-sm"
@@ -878,9 +939,9 @@
 												<Filter></Filter>
 											</Button>
 											<Button
-												onclick={()=>{
-                                                    deleteAdvancedFilter(role.table_uuid)
-                                                }}
+												onclick={() => {
+													deleteAdvancedFilter(role.table_uuid);
+												}}
 												variant="destructive"
 												size="icon-sm"
 											>

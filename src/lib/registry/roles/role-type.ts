@@ -4,7 +4,8 @@ export interface Role {
     name: string;
     normalized_name: string;
     slug: string;
-
+    
+    table_uuid: string;
     table_roles: TableRole[];
 
     created_at: string;
@@ -12,7 +13,6 @@ export interface Role {
 }
 
 export interface TableRole {
-    table_uuid: string;
 
     // Permissions sur les records
     record_permissions: {

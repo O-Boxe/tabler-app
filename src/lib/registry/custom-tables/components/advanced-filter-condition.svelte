@@ -10,6 +10,7 @@
 	} from '../../custom-table-fields/custom-table-field-type';
 	import { createFilterRule, type BindableValue, type FilterRule } from './advanced-filter-types';
 	import AdvancedFilterFieldMenu from './advanced-filter-field-menu.svelte';
+	import { customTables } from '../custom-tables-registry';
 
 	let {
 		rule,
@@ -33,8 +34,10 @@
 
 	const selectedField = $derived(fields.find((field) => field.uuid === rule.fieldUuid));
 	const selectedFieldType = $derived(
-		selectedField ? customTableFieldTypes.get(selectedField.field_type) : undefined
+        selectedField ? customTableFieldTypes.get(selectedField.field_type) : undefined
 	);
+    const relatedTable = $derived(customTables.getAll().find(table=>table.custom_fields.some(custom_field=>custom_field.uuid === selectedField?.uuid)) ?? null);
+
 	const compatibleBindables = $derived(
 		bindableValues.filter((item) => {
 			if (!selectedField) return false;
@@ -181,6 +184,7 @@
 						value={rule.value}
 						config={selectedField?.props ?? selectedFieldType.defaultConfig()}
 						onChange={updateValue}
+                        table_uuid={relatedTable?.uuid ?? null}
 					/>
 				{:else}
 					<Input

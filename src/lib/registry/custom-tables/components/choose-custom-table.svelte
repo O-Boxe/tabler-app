@@ -1,49 +1,55 @@
-<script>
+<script lang="ts">
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
-	import * as Select from '#lib/components/ui/select/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
+	import { Check, ChevronDown } from '@lucide/svelte';
 
-	let { table_uuid = $bindable(null) } = $props();
+	let {
+		table_uuid = $bindable(null),
+		beforeChange
+	}: {
+		table_uuid?: string | null;
+		beforeChange?: (newValue: string | null, oldValue: string | null) => Promise<boolean> | boolean;
+	} = $props();
+
+	let isChanging = $state(false);
 
 	const all_custom_tables = $derived(customTables.selectAll());
-	const custom_table = $derived(customTables.get(table_uuid));
+	const custom_table = $derived(table_uuid ? customTables.select(table_uuid) : null);
 
-	const custom_tables = $derived(
-		($all_custom_tables ?? []).map((custom_table) => ({
-			value: custom_table.uuid,
-			label: custom_table.plural_name
-		}))
-	);
+	async function handleValueChange(newValue: string) {
+		if (newValue === table_uuid || isChanging) return;
+
+		isChanging = true;
+
+		try {
+			const confirmed = beforeChange ? await beforeChange(newValue, table_uuid) : true;
+
+			if (confirmed) {
+				table_uuid = newValue;
+			}
+		} finally {
+			isChanging = false;
+		}
+	}
 </script>
 
-<Select.Root type="single" bind:value={table_uuid} items={custom_tables}>
-	<Select.Trigger>
-		<Select.Value placeholder="Choisissé un tableau" />
-	</Select.Trigger>
-	<Select.Content>
-		<Select.Group>
-			<Select.Item value={null} label="Choisissé un tableau">
-				Aucun
-			</Select.Item>
-            <Select.Separator></Select.Separator>
-			<Select.Label>Tableaux</Select.Label>
-			{#if custom_tables.length === 0}
-				<Empty.Root class="bg-muted/30 p-2">
-					<Empty.Header>
-						<Empty.Title>Aucun tableau</Empty.Title>
-						<Empty.Description class="max-w-xs text-pretty">
-							Aucun tableau n'est disponible !
-						</Empty.Description>
-					</Empty.Header>
-				</Empty.Root>
-			{:else}
-				{#each custom_tables as custom_table}
-					<Select.Item value={custom_table.value} label={custom_table.label}>
-						{custom_table.label}
-					</Select.Item>
-				{/each}
-			{/if}
-		</Select.Group>
-	</Select.Content>
-</Select.Root>
+<DropdownMenu.Root>
+	<DropdownMenu.Trigger>
+		<Button variant="outline" size="sm" class="w-full justify-between">
+			{$custom_table?.plural_name ?? 'Choisir un tableau'}
+			<ChevronDown class="text-muted-foreground"></ChevronDown>
+		</Button>
+	</DropdownMenu.Trigger>
+
+	<DropdownMenu.Content>
+		{#each $all_custom_tables ?? [] as table (table.uuid)}
+			<DropdownMenu.Item onSelect={() => handleValueChange(table.uuid)}>
+				{table.plural_name}
+				{#if table.uuid === table_uuid}
+					<Check></Check>
+				{/if}
+			</DropdownMenu.Item>
+		{/each}
+	</DropdownMenu.Content>
+</DropdownMenu.Root>

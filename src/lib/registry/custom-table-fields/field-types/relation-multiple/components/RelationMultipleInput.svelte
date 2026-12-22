@@ -20,24 +20,28 @@
 		value,
 		config,
 		onChange,
-		required = false
+		required = false,
+		table_uuid = null
 	}: {
 		value: RelationMultipleFieldValue | null;
 		config: RelationMultipleFieldConfig;
-		onChange: (value: RelationMultipleFieldValue|null) => void;
+		onChange: (value: RelationMultipleFieldValue | null) => void;
 		required?: boolean;
+		table_uuid?: string | null;
 	} = $props();
 
-    // si la valeur n est ni un array ni null il faut mettre a jour value
-    if (value !== null && !Array.isArray(value)) {
-        value = null
-        onChange(value)
-    }
-    
+	// si la valeur n est ni un array ni null il faut mettre a jour value
+	if (value !== null && !Array.isArray(value)) {
+		value = null;
+		onChange(value);
+	}
+
+	const targetTableUuid = $derived(config.table_uuid ?? table_uuid);
+	console.log(targetTableUuid);
 
 	const relationPicker = getContext<RelationPickerContext | undefined>(RELATION_PICKER_CONTEXT);
 	const tables = customTables.selectAll();
-	const relatedTable = $derived($tables.find((table) => table.uuid === config.table_uuid));
+	const relatedTable = $derived($tables.find((table) => table.uuid === targetTableUuid));
 	const selectedIds = $derived((value ?? []).filter(isRelationRecordId));
 	const lineCount = $derived((value ?? []).length);
 
@@ -62,7 +66,7 @@
 		open = false;
 		if (relationPicker) {
 			relationPicker.openPicker({
-				tableUuid: config.table_uuid,
+				tableUuid: targetTableUuid,
 				multiple: true,
 				required,
 				selectedRecordIds: [...selectedIds],
@@ -80,7 +84,7 @@
 		variant="outline"
 		size="xs"
 		class="w-full min-w-0 justify-between"
-		disabled={!config.table_uuid}
+		disabled={!targetTableUuid}
 		aria-required={required}
 		aria-haspopup="dialog"
 		aria-label={lineCount > 0
@@ -117,7 +121,7 @@
 						variant="outline"
 						size="xs"
 						class="w-full min-w-0 justify-between"
-						disabled={!config.table_uuid}
+						disabled={!targetTableUuid}
 						aria-required={required}
 						aria-label={selectedIds.length > 0
 							? `${selectedIds.length} entrée(s) liée(s) sélectionnée(s)`
@@ -133,16 +137,19 @@
 				{/snippet}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="start" class="w-72">
-				<RelationRecordDropdownContent
-					{open}
-					{config}
-					selectedRecordIds={selectedIds}
-					multiple
-					{required}
-					onSelect={selectRecord}
-					onClear={clearSelection}
-					onOpenAdvancedPicker={openAdvancedPicker}
-				/>
+				{#if targetTableUuid}
+					<RelationRecordDropdownContent
+						{open}
+						{config}
+                        table_uuid={targetTableUuid}
+						selectedRecordIds={selectedIds}
+						multiple
+						{required}
+						onSelect={selectRecord}
+						onClear={clearSelection}
+						onOpenAdvancedPicker={openAdvancedPicker}
+					/>
+				{/if}
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	</div>
@@ -150,7 +157,7 @@
 	{#if !relationPicker && pickerOpen}
 		<RelationRecordPickerDialog
 			bind:open={pickerOpen}
-			tableUuid={config.table_uuid}
+			tableUuid={targetTableUuid}
 			multiple
 			{required}
 			selectedRecordIds={[...selectedIds]}

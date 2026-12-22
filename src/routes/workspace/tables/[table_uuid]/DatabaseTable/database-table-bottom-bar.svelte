@@ -54,14 +54,16 @@
 	let advancedFilterDialogOpen = $state(false);
 	let draftAdvancedFilter = $state(null);
 
-    const allConstants = constants.selectAll()
+	const allConstants = constants.selectAll();
 
-	const bindableValues = $derived(($allConstants ?? []).map((constant) => ({
-		field_type: constant.field_type,
-		bind_type: 'constant',
-		name: constant.name,
-		uuid: constant.uuid
-	})));
+	const bindableValues = $derived(
+		($allConstants ?? []).map((constant) => ({
+			field_type: constant.field_type,
+			bind_type: 'constant',
+			name: constant.name,
+			uuid: constant.uuid
+		}))
+	);
 
 	function openAdvancedFilterDialog() {
 		draftAdvancedFilter = advancedFilterEnabled ? advancedFilter : null;
@@ -190,7 +192,7 @@
 		<AdvancedFilter
 			tableUuid={ctx.table.uuid}
 			filter={draftAdvancedFilter}
-            {bindableValues}
+			{bindableValues}
 			onChange={(filter) => (draftAdvancedFilter = filter)}
 		/>
 		<Dialog.Footer>
@@ -307,17 +309,59 @@
 		</div>
 	{/if}
 	<div class="flex items-center justify-between p-1">
-		<Button
-			onclick={() => {
-				addMode = true;
-			}}
-			variant="outline"
-			size="xs"
-			aria-label="éditer"
-		>
-			<Plus></Plus>
-			Ajouter
-		</Button>
+		<div class="flex items-center gap-1">
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button {...props} variant="ghost" size="icon-xs" aria-label="Paramètres de la table">
+							<Settings2 />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content side="top" align="start" class="w-45">
+					<DropdownMenu.Item onclick={() => (tableDetailsDialogOpen = true)}>
+						<Edit />
+						Général
+					</DropdownMenu.Item>
+					<DropdownMenu.Sub>
+						<DropdownMenu.SubTrigger>
+							<Settings2 />
+							Configuration
+						</DropdownMenu.SubTrigger>
+						<DropdownMenu.SubContent>
+							<DropdownMenu.Item onclick={() => (relationMetadataDialogOpen = true)}>
+								<Link2 />
+								Relation
+							</DropdownMenu.Item>
+							<DropdownMenu.Item onclick={() => (portalAccessIsOpen = true)}>
+								<DoorOpen />
+								Accès au portail
+							</DropdownMenu.Item>
+						</DropdownMenu.SubContent>
+					</DropdownMenu.Sub>
+					<DropdownMenu.Item
+						onclick={() => {
+							clearTableDialogOpen = true;
+						}}
+					>
+						<Eraser />
+						Vider la table
+					</DropdownMenu.Item>
+
+					<DropdownMenu.Item
+						variant="destructive"
+						onclick={() => {
+							deleteTableDialogOpen = true;
+						}}
+					>
+						<Trash2 />
+						Supprimer la table
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+
+			<h5>{ctx.table.plural_name}</h5>
+		</div>
 		<div class="flex items-center gap-2">
 			<ButtonGroup.Root>
 				<Button onclick={openAdvancedFilterDialog} variant="outline" size="xs">
@@ -392,58 +436,17 @@
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		</div>
-		<div class="flex items-center gap-1">
-			<h5>{ctx.table.plural_name}</h5>
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
-					{#snippet child({ props })}
-						<Button {...props} variant="ghost" size="icon-xs" aria-label="Paramètres de la table">
-							<Settings2 />
-						</Button>
-					{/snippet}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content side="top" align="end" class="w-45">
-					<DropdownMenu.Item onclick={() => (tableDetailsDialogOpen = true)}>
-						<Edit />
-						Général
-					</DropdownMenu.Item>
-					<DropdownMenu.Sub>
-						<DropdownMenu.SubTrigger>
-							<Settings2 />
-							Configuration
-						</DropdownMenu.SubTrigger>
-						<DropdownMenu.SubContent>
-							<DropdownMenu.Item onclick={() => (relationMetadataDialogOpen = true)}>
-								<Link2 />
-								Relation
-							</DropdownMenu.Item>
-							<DropdownMenu.Item onclick={() => (portalAccessIsOpen = true)}>
-								<DoorOpen />
-								Accès au portail
-							</DropdownMenu.Item>
-						</DropdownMenu.SubContent>
-					</DropdownMenu.Sub>
-					<DropdownMenu.Item
-						onclick={() => {
-							clearTableDialogOpen = true;
-						}}
-					>
-						<Eraser />
-						Vider la table
-					</DropdownMenu.Item>
-
-					<DropdownMenu.Item
-						variant="destructive"
-						onclick={() => {
-							deleteTableDialogOpen = true;
-						}}
-					>
-						<Trash2 />
-						Supprimer la table
-					</DropdownMenu.Item>
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
-		</div>
+		<Button
+			onclick={() => {
+				addMode = true;
+			}}
+			variant="outline"
+			size="xs"
+			aria-label="éditer"
+		>
+			<Plus></Plus>
+			Ajouter
+		</Button>
 	</div>
 </div>
 

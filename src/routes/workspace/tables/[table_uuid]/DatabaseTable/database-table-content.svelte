@@ -96,6 +96,7 @@
 									this={fieldType.InputComponent ?? fieldType.DisplayComponent}
 									config={field.props}
 									value={fieldValue}
+                                    table_uuid={field.table_uuid}
 									required={field.is_required}
 									onChange={(newValue) => {
 										handleChange(row.id, field, newValue);
