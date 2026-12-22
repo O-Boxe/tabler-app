@@ -39,7 +39,7 @@
 	const hasCurrentFilter = $derived(
 		current_filter !== null &&
 			current_filter !== undefined &&
-			JSON.stringify(current_filter) !== JSON.stringify({ kind: 'group', mode: 'and', children: [] })
+			true
 	);
 
 	function chooseMode(next: ExportMode) {
