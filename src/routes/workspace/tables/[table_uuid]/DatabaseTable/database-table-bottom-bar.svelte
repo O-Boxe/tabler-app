@@ -29,7 +29,8 @@
 		Link2,
 		DoorOpen,
 
-		FileDown
+		FileDown,
+		Download
 
 	} from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
@@ -39,6 +40,8 @@
 	import PortalAccessDialog from '#lib/registry/portal-access/components/portal-access-dialog.svelte';
 	import { constants } from '#lib/registry/constants/constant-registry.ts';
 	import CsvImportDialog from '#lib/registry/custom-tables/components/csv-import-dialog.svelte';
+	import CsvExportDialog from '#lib/registry/custom-tables/components/csv-export-dialog.svelte';
+	import { serializeApiFilter } from '#lib/registry/custom-tables/components/advanced-filter-types.ts';
 
 	let {
 		ctx = $bindable(null),
@@ -56,10 +59,20 @@
 	let relationMetadataDialogOpen = $state(false);
 	let tableDetailsDialogOpen = $state(false);
 	let tableImportDialogOpen = $state(false);
+	let tableExportDialogOpen = $state(false);
 	let advancedFilterDialogOpen = $state(false);
 	let draftAdvancedFilter = $state(null);
 
 	const allConstants = constants.selectAll();
+
+	const currentFilter = $derived(
+		advancedFilterEnabled
+			? advancedFilter
+			: serializeApiFilter(
+					{ kind: 'group', id: 'simple-filters', mode: 'and', children: simpleFilters },
+						ctx.table.custom_fields
+					)
+	);
 
 	const bindableValues = $derived(
 		($allConstants ?? []).map((constant) => ({
@@ -325,6 +338,10 @@
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content side="top" align="start" class="w-45">
 
+					<DropdownMenu.Item onclick={() => (tableExportDialogOpen = true)}>
+						<Download />
+						Exporter en CSV
+					</DropdownMenu.Item>
 					<DropdownMenu.Item onclick={() => (tableImportDialogOpen = true)}>
 						<FileDown />
 						Importer
@@ -478,4 +495,10 @@
 <CsvImportDialog
 	bind:open={tableImportDialogOpen}
 	table_uuid={ctx.table.uuid}
+/>
+<CsvExportDialog
+	bind:open={tableExportDialogOpen}
+	table_uuid={ctx.table.uuid}
+	table_name={ctx.table.plural_name}
+	current_filter={currentFilter}
 />
