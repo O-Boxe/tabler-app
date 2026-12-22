@@ -4,101 +4,337 @@
   import { Input } from '#lib/components/ui/input/index.js';
   import * as Select from '#lib/components/ui/select/index.js';
   import { dashboardApi } from '../dashboard-api';
-  import type { DashboardWidget } from '../dashboard-types';
-  import DashboardSearchesEditor from './dashboard-searches-editor.svelte';
-  import DashboardCalculationsEditor from './dashboard-calculations-editor.svelte';
+  import type { DashboardCalculation, DashboardSearch, DashboardWidget, DashboardWidgetDetails, DashboardWidgetPayload } from '../dashboard-types';
+  import { customTables } from '../../custom-tables/custom-tables-registry';
+  import AdvancedFilter from '../../custom-tables/components/advanced-filter.svelte';
+  import Plus from '@lucide/svelte/icons/plus';
+  import Trash2 from '@lucide/svelte/icons/trash-2';
 
   let { open = $bindable(false), rowId, widget = null, position = 0, onSaved = () => {} }: {
     open?: boolean; rowId: string; widget?: DashboardWidget|null; position?: number; onSaved?: (widget: DashboardWidget) => void;
   } = $props();
 
+  const tables = customTables.selectAll();
   let name = $state('');
   let type = $state('kpi');
   let frequency = $state('month');
   let scope = $state('period');
+  let searches = $state<DashboardSearch[]>([]);
+  let calculations = $state<DashboardCalculation[]>([]);
   let busy = $state(false);
-  let activeWidgetId = $state<string | null>(null);
+  let loading = $state(false);
   let error = $state('');
+  let initialized = $state(false);
+
+  const selectedTables = $derived($tables);
+  function fieldsFor(tableUuid: string) {
+    return selectedTables.find((table) => table.uuid === tableUuid)?.custom_fields ?? [];
+  }
+  function dateFieldsFor(tableUuid: string) {
+    return fieldsFor(tableUuid).filter((field) =>
+      frequency === 'day'
+        ? field.field_type === 'date_time'
+        : ['date', 'date_time', 'created_at', 'updated_at'].includes(field.field_type)
+    );
+  }
+  function numericFieldsFor(tableUuid: string) {
+    return fieldsFor(tableUuid).filter((field) => ['number', 'decimal', 'calculation'].includes(field.field_type));
+  }
 
   $effect(() => {
-    if (open) {
-      activeWidgetId = widget?.uuid ?? null;
-      name = widget?.name ?? '';
-      type = widget?.widget_type ?? 'kpi';
-      frequency = widget?.frequency ?? 'month';
-      scope = widget?.calculation_scope ?? 'period';
-      error = '';
-    }
+    if (!open) { initialized = false; return; }
+    if (initialized) return;
+    initialized = true;
+    error = '';
+    name = widget?.name ?? '';
+    type = widget?.widget_type ?? 'kpi';
+    frequency = widget?.frequency ?? 'month';
+    scope = widget?.calculation_scope ?? 'period';
+    searches = [];
+    calculations = [];
+    if (widget) void loadWidget(widget.uuid);
   });
+
+  async function loadWidget(id: string) {
+    loading = true;
+    try {
+      const details: DashboardWidgetDetails = await dashboardApi.widget(id);
+      searches = details.searches.map((item) => ({ ...item, filter: item.filter ?? {} }));
+      calculations = details.calculations;
+    } catch {
+      error = 'Impossible de charger la configuration complète du widget.';
+    } finally { loading = false; }
+  }
+
+  function addSearch() {
+    searches = [...searches, {
+      uuid: crypto.randomUUID(), widget_uuid: widget?.uuid ?? '', name: '', table_uuid: '',
+      filter: {}, date_field_uuid: '', position: searches.length
+    }];
+  }
+  function updateSearch(index: number, patch: Partial<DashboardSearch>) {
+    searches = searches.map((item, i) => i === index ? { ...item, ...patch } : item);
+  }
+  function removeSearch(index: number) {
+    const removed = searches[index];
+    searches = searches.filter((_, i) => i !== index).map((item, i) => ({ ...item, position: i }));
+    calculations = calculations.map((item) =>
+      item.search_uuid === removed.uuid
+        ? { ...item, search_uuid: null, field_uuid: null }
+        : item
+    );
+  }
+
+  function addCalculation() {
+    calculations = [...calculations, {
+      uuid: crypto.randomUUID(), widget_uuid: widget?.uuid ?? '', name: '', operation: 'sum',
+      search_uuid: null, field_uuid: null, left_calculation_uuid: null, right_calculation_uuid: null
+    }];
+  }
+  function updateCalculation(index: number, patch: Partial<DashboardCalculation>) {
+    calculations = calculations.map((item, i) => i === index ? { ...item, ...patch } : item);
+  }
+  function removeCalculation(index: number) {
+    const removed = calculations[index];
+    calculations = calculations.filter((_, i) => i !== index);
+    calculations = calculations.map((item) => ({
+      ...item,
+      left_calculation_uuid: item.left_calculation_uuid === removed.uuid ? null : item.left_calculation_uuid,
+      right_calculation_uuid: item.right_calculation_uuid === removed.uuid ? null : item.right_calculation_uuid
+    }));
+  }
 
   async function save() {
     if (!name.trim()) { error = 'Le nom est obligatoire.'; return; }
+    for (const [index, search] of searches.entries()) {
+      if (!search.name.trim() || !search.table_uuid || !search.date_field_uuid) {
+        error = `Complétez le nom, la table et le champ de date de la recherche ${index + 1}.`;
+        return;
+      }
+    }
+    for (const [index, calculation] of calculations.entries()) {
+      const source = calculation.operation === 'sum' || calculation.operation === 'average';
+      if (!calculation.name.trim()) { error = `Le calcul ${index + 1} doit avoir un nom.`; return; }
+      if (source && (!calculation.search_uuid || !calculation.field_uuid)) {
+        error = `Sélectionnez la recherche et le champ numérique du calcul ${index + 1}.`; return;
+      }
+      if (!source && (!calculation.left_calculation_uuid || !calculation.right_calculation_uuid)) {
+        error = `Sélectionnez les deux calculs du calcul ${index + 1}.`; return;
+      }
+    }
+
+    const payload: DashboardWidgetPayload = {
+      widget: {
+        name: name.trim(), widget_type: type as 'kpi'|'chart',
+        frequency: frequency as 'day'|'month'|'year',
+        calculation_scope: scope as 'period'|'global', position: widget?.position ?? position
+      },
+      searches: searches.map((item, index) => ({
+        uuid: item.uuid, name: item.name.trim(), table_uuid: item.table_uuid,
+        date_field_uuid: item.date_field_uuid, filter: item.filter ?? {}, position: index
+      })),
+      calculations: calculations.map((item) => ({
+        uuid: item.uuid, name: item.name.trim(), operation: item.operation,
+        search_uuid: item.search_uuid, field_uuid: item.field_uuid,
+        left_calculation_uuid: item.left_calculation_uuid,
+        right_calculation_uuid: item.right_calculation_uuid
+      }))
+    };
+
     busy = true;
     error = '';
     try {
-      const data = {
-        name: name.trim(),
-        widget_type: type as 'kpi'|'chart',
-        frequency: frequency as 'day'|'month'|'year',
-        calculation_scope: scope as 'period'|'global',
-        position: widget?.position ?? position
-      };
       const saved = widget
-        ? await dashboardApi.updateWidget(widget.uuid, data)
-        : await dashboardApi.createWidget(rowId, data);
-      activeWidgetId = saved.uuid;
-      onSaved(saved);
-    } catch { error = 'Impossible d’enregistrer ce widget.'; }
-    finally { busy = false; }
+        ? await dashboardApi.updateWidget(widget.uuid, payload)
+        : await dashboardApi.createWidget(rowId, payload);
+      onSaved(saved.widget);
+      open = false;
+    } catch {
+      error = 'Impossible d’enregistrer le widget et sa configuration. Vérifiez les champs et les dépendances entre calculs.';
+    } finally { busy = false; }
   }
 </script>
 
 <Dialog.Root bind:open>
-  <Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+  <Dialog.Content class="max-h-[92vh] overflow-y-auto sm:max-w-4xl">
     <Dialog.Header>
       <Dialog.Title>{widget ? 'Configurer le widget' : 'Ajouter un widget'}</Dialog.Title>
-      <Dialog.Description>Définissez l’affichage, les recherches sources et les calculs du widget.</Dialog.Description>
+      <Dialog.Description>Configurez le widget, ses recherches et ses calculs. Toute la configuration sera enregistrée en une seule requête.</Dialog.Description>
     </Dialog.Header>
 
-    <form onsubmit={(event) => { event.preventDefault(); void save(); }} class="space-y-4">
-      <div class="space-y-2">
-        <label class="text-sm font-medium">Nom</label>
-        <Input bind:value={name} placeholder="Chiffre d’affaires" disabled={busy}/>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div class="space-y-2">
-          <label class="text-sm font-medium">Type</label>
-          <Select.Root type="single" bind:value={type}>
-            <Select.Trigger class="w-full"><Select.Value placeholder="Type"/></Select.Trigger>
-            <Select.Content><Select.Item value="kpi">Indicateur (KPI)</Select.Item><Select.Item value="chart">Graphique</Select.Item></Select.Content>
-          </Select.Root>
-        </div>
-        <div class="space-y-2">
-          <label class="text-sm font-medium">Fréquence</label>
-          <Select.Root type="single" bind:value={frequency}>
-            <Select.Trigger class="w-full"><Select.Value placeholder="Fréquence"/></Select.Trigger>
-            <Select.Content><Select.Item value="day">Jour</Select.Item><Select.Item value="month">Mois</Select.Item><Select.Item value="year">Année</Select.Item></Select.Content>
-          </Select.Root>
-        </div>
-      </div>
-      <div class="space-y-2">
-        <label class="text-sm font-medium">Périmètre de calcul</label>
-        <Select.Root type="single" bind:value={scope}>
-          <Select.Trigger class="w-full"><Select.Value placeholder="Mode de calcul"/></Select.Trigger>
-          <Select.Content><Select.Item value="period">Par période</Select.Item><Select.Item value="global">Valeur globale</Select.Item></Select.Content>
-        </Select.Root>
-      </div>
-      {#if error}<p class="text-sm text-destructive" role="alert">{error}</p>{/if}
-      <Dialog.Footer><Button type="submit" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer le widget'}</Button></Dialog.Footer>
-    </form>
-
-    {#if activeWidgetId}
-      <div class="mt-3 grid gap-6 border-t pt-5">
-        <DashboardSearchesEditor widgetId={activeWidgetId}/>
-        <DashboardCalculationsEditor widgetId={activeWidgetId}/>
-      </div>
+    {#if loading}
+      <p class="py-8 text-center text-sm text-muted-foreground">Chargement de la configuration…</p>
     {:else}
-      <p class="border-t pt-4 text-xs text-muted-foreground">Enregistrez le widget pour débloquer immédiatement la configuration de ses recherches et de ses calculs.</p>
+      <form onsubmit={(event) => { event.preventDefault(); void save(); }} class="space-y-6">
+        <section class="space-y-3">
+          <h3 class="text-sm font-semibold">Affichage</h3>
+          <div class="space-y-2">
+            <label class="text-sm font-medium">Nom</label>
+            <Input bind:value={name} placeholder="Chiffre d’affaires" disabled={busy}/>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-3">
+            <div class="space-y-2">
+              <label class="text-sm font-medium">Type</label>
+              <Select.Root type="single" bind:value={type} disabled={busy}>
+                <Select.Trigger class="w-full"><Select.Value placeholder="Type"/></Select.Trigger>
+                <Select.Content><Select.Item value="kpi">Indicateur (KPI)</Select.Item><Select.Item value="chart">Graphique</Select.Item></Select.Content>
+              </Select.Root>
+            </div>
+            <div class="space-y-2">
+              <label class="text-sm font-medium">Fréquence</label>
+              <Select.Root type="single" bind:value={frequency} disabled={busy}>
+                <Select.Trigger class="w-full"><Select.Value placeholder="Fréquence"/></Select.Trigger>
+                <Select.Content><Select.Item value="day">Jour</Select.Item><Select.Item value="month">Mois</Select.Item><Select.Item value="year">Année</Select.Item></Select.Content>
+              </Select.Root>
+            </div>
+            <div class="space-y-2">
+              <label class="text-sm font-medium">Périmètre</label>
+              <Select.Root type="single" bind:value={scope} disabled={busy}>
+                <Select.Trigger class="w-full"><Select.Value placeholder="Périmètre"/></Select.Trigger>
+                <Select.Content><Select.Item value="period">Par période</Select.Item><Select.Item value="global">Valeur globale</Select.Item></Select.Content>
+              </Select.Root>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-3 border-t pt-5">
+          <div class="flex items-center justify-between gap-3">
+            <div><h3 class="text-sm font-semibold">Recherches sources</h3><p class="text-xs text-muted-foreground">Choisissez une table, son champ temporel et définissez les conditions avec les filtres avancés.</p></div>
+            <Button type="button" size="sm" variant="outline" onclick={addSearch} disabled={busy}><Plus class="mr-1 size-4"/>Ajouter</Button>
+          </div>
+          {#if searches.length === 0}
+            <p class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Aucune recherche. Ajoutez une source pour pouvoir créer des agrégations.</p>
+          {/if}
+          {#each searches as search, index (search.uuid)}
+            <div class="space-y-4 rounded-lg border p-4">
+              <div class="flex items-center justify-between">
+                <h4 class="text-sm font-medium">Recherche {index + 1}</h4>
+                <Button type="button" size="icon" variant="ghost" aria-label="Supprimer la recherche" onclick={() => removeSearch(index)}><Trash2 class="size-4"/></Button>
+              </div>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div class="space-y-2">
+                  <label class="text-sm font-medium">Nom</label>
+                  <Input value={search.name} oninput={(event) => updateSearch(index, { name: event.currentTarget.value })} placeholder="Factures validées" disabled={busy}/>
+                </div>
+                <div class="space-y-2">
+                  <label class="text-sm font-medium">Table</label>
+                  <Select.Root type="single" value={search.table_uuid} onValueChange={(value) => updateSearch(index, { table_uuid: value, date_field_uuid: '', filter: {} })} disabled={busy}>
+                    <Select.Trigger class="w-full"><Select.Value placeholder="Sélectionner une table"/></Select.Trigger>
+                    <Select.Content>
+                      {#each selectedTables as table (table.uuid)}
+                        <Select.Item value={table.uuid}>{table.plural_name}</Select.Item>
+                      {/each}
+                    </Select.Content>
+                  </Select.Root>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <label class="text-sm font-medium">Champ de date</label>
+                <Select.Root type="single" value={search.date_field_uuid} onValueChange={(value) => updateSearch(index, { date_field_uuid: value })} disabled={busy || !search.table_uuid}>
+                  <Select.Trigger class="w-full"><Select.Value placeholder="Sélectionner un champ temporel"/></Select.Trigger>
+                  <Select.Content>
+                    {#each dateFieldsFor(search.table_uuid) as field (field.uuid)}
+                      <Select.Item value={field.uuid}>{field.name} · {field.field_type}</Select.Item>
+                    {/each}
+                  </Select.Content>
+                </Select.Root>
+                {#if search.table_uuid && dateFieldsFor(search.table_uuid).length === 0}
+                  <p class="text-xs text-muted-foreground">Aucun champ de date compatible avec la fréquence sélectionnée ({frequency}).</p>
+                {/if}
+              </div>
+              {#if search.table_uuid}
+                <div class="space-y-2">
+                  <label class="text-sm font-medium">Filtres</label>
+                  <AdvancedFilter tableUuid={search.table_uuid} filter={search.filter} onChange={(filter) => updateSearch(index, { filter: filter ?? {} })}/>
+                </div>
+              {/if}
+            </div>
+          {/each}
+        </section>
+
+        <section class="space-y-3 border-t pt-5">
+          <div class="flex items-center justify-between gap-3">
+            <div><h3 class="text-sm font-semibold">Calculs</h3><p class="text-xs text-muted-foreground">Agrégations de recherche et formules combinant des calculs précédents.</p></div>
+            <Button type="button" size="sm" variant="outline" onclick={addCalculation} disabled={busy}><Plus class="mr-1 size-4"/>Ajouter</Button>
+          </div>
+          {#if calculations.length === 0}
+            <p class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Aucun calcul configuré.</p>
+          {/if}
+          {#each calculations as calculation, index (calculation.uuid)}
+            <div class="space-y-3 rounded-lg border p-4">
+              <div class="flex items-center justify-between">
+                <h4 class="text-sm font-medium">Calcul {index + 1}</h4>
+                <Button type="button" size="icon" variant="ghost" aria-label="Supprimer le calcul" onclick={() => removeCalculation(index)}><Trash2 class="size-4"/></Button>
+              </div>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div class="space-y-2">
+                  <label class="text-sm font-medium">Nom</label>
+                  <Input value={calculation.name} oninput={(event) => updateCalculation(index, { name: event.currentTarget.value })} placeholder="Total des ventes" disabled={busy}/>
+                </div>
+                <div class="space-y-2">
+                  <label class="text-sm font-medium">Opération</label>
+                  <Select.Root type="single" value={calculation.operation} onValueChange={(value) => updateCalculation(index, {
+                    operation: value, search_uuid: null, field_uuid: null, left_calculation_uuid: null, right_calculation_uuid: null
+                  })} disabled={busy}>
+                    <Select.Trigger class="w-full"><Select.Value placeholder="Opération"/></Select.Trigger>
+                    <Select.Content>
+                      <Select.Item value="sum">Somme</Select.Item><Select.Item value="average">Moyenne</Select.Item>
+                      <Select.Item value="add">Addition</Select.Item><Select.Item value="subtract">Soustraction</Select.Item>
+                      <Select.Item value="multiply">Multiplication</Select.Item><Select.Item value="divide">Division</Select.Item>
+                    </Select.Content>
+                  </Select.Root>
+                </div>
+              </div>
+              {#if calculation.operation === 'sum' || calculation.operation === 'average'}
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <div class="space-y-2">
+                    <label class="text-sm font-medium">Recherche source</label>
+                    <Select.Root type="single" value={calculation.search_uuid ?? ''} onValueChange={(value) => updateCalculation(index, { search_uuid: value, field_uuid: null })} disabled={busy}>
+                      <Select.Trigger class="w-full"><Select.Value placeholder="Sélectionner une recherche"/></Select.Trigger>
+                      <Select.Content>
+                        {#each searches as search (search.uuid)}<Select.Item value={search.uuid}>{search.name || 'Recherche sans nom'}</Select.Item>{/each}
+                      </Select.Content>
+                    </Select.Root>
+                  </div>
+                  <div class="space-y-2">
+                    <label class="text-sm font-medium">Champ numérique</label>
+                    <Select.Root type="single" value={calculation.field_uuid ?? ''} onValueChange={(value) => updateCalculation(index, { field_uuid: value })} disabled={busy || !calculation.search_uuid}>
+                      <Select.Trigger class="w-full"><Select.Value placeholder="Sélectionner un champ"/></Select.Trigger>
+                      <Select.Content>
+                        {#each numericFieldsFor(searches.find((item) => item.uuid === calculation.search_uuid)?.table_uuid ?? '') as field (field.uuid)}
+                          <Select.Item value={field.uuid}>{field.name}</Select.Item>
+                        {/each}
+                      </Select.Content>
+                    </Select.Root>
+                  </div>
+                </div>
+              {:else}
+                <div class="grid gap-3 sm:grid-cols-2">
+                  {#each ['left_calculation_uuid', 'right_calculation_uuid'] as key, side}
+                    <div class="space-y-2">
+                      <label class="text-sm font-medium">{side === 0 ? 'Premier calcul' : 'Second calcul'}</label>
+                      <Select.Root type="single" value={(side === 0 ? calculation.left_calculation_uuid : calculation.right_calculation_uuid) ?? ''} onValueChange={(value) => updateCalculation(index, side === 0 ? { left_calculation_uuid: value } : { right_calculation_uuid: value })} disabled={busy}>
+                        <Select.Trigger class="w-full"><Select.Value placeholder="Choisir un calcul précédent"/></Select.Trigger>
+                        <Select.Content>
+                          {#each calculations.slice(0, index) as previous (previous.uuid)}
+                            <Select.Item value={previous.uuid}>{previous.name || `Calcul ${calculations.indexOf(previous) + 1}`}</Select.Item>
+                          {/each}
+                        </Select.Content>
+                      </Select.Root>
+                    </div>
+                  {/each}
+                </div>
+                {#if index === 0}<p class="text-xs text-muted-foreground">Une formule doit référencer des calculs créés avant elle.</p>{/if}
+              {/if}
+            </div>
+          {/each}
+        </section>
+
+        {#if error}<p class="text-sm text-destructive" role="alert">{error}</p>{/if}
+        <Dialog.Footer>
+          <Button type="submit" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer le widget complet'}</Button>
+        </Dialog.Footer>
+      </form>
     {/if}
   </Dialog.Content>
 </Dialog.Root>
