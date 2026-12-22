@@ -3,6 +3,7 @@ import type { DashboardCalculation, DashboardRow, DashboardSearch, DashboardShee
 
 export const dashboardApi = {
   sheets: () => get('/dashboard/sheets') as Promise<DashboardSheet[]>,
+  sheet: (id: string) => get(`/dashboard/sheets/${id}`) as Promise<DashboardSheet>,
   createSheet: (name: string) => post('/dashboard/sheets', { name }) as Promise<DashboardSheet>,
   updateSheet: (id: string, name: string) => put(`/dashboard/sheets/${id}`, { name }) as Promise<DashboardSheet>,
   deleteSheet: (id: string) => del(`/dashboard/sheets/${id}`),
