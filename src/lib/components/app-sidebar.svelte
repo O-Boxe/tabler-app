@@ -82,6 +82,7 @@
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import NavMain from './nav-main.svelte';
 	import NavCustomTables from './nav-custom-tables.svelte';
+	import NavDashboardSheets from './nav-dashboard-sheets.svelte';
 	import NavProjects from './nav-projects.svelte';
 	import NavSecondary from './nav-secondary.svelte';
 	import NavUser from './nav-user.svelte';
@@ -120,6 +121,7 @@
 	</Sidebar.Header>
 	<Sidebar.Content>
 		<NavCustomTables />
+		<NavDashboardSheets />
 		<NavMain items={data.navMain} />
 		<!-- <NavProjects projects={data.projects} /> -->
 		<!-- <NavSecondary items={data.navSecondary} class="mt-auto" /> -->
