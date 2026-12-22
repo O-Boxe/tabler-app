@@ -83,6 +83,13 @@
 		requiredFields.filter((field) => !boundUuids.includes(field.uuid))
 	);
 	const canPreview = $derived(boundUuids.length > 0 && missingRequired.length === 0);
+	const previewCreated = $derived(
+		preview?.rows.filter((row) => row.valid && row.operation !== 'update').length ?? 0
+	);
+	const previewUpdated = $derived(
+		preview?.rows.filter((row) => row.valid && row.operation === 'update').length ?? 0
+	);
+	const previewErrors = $derived(preview?.rows.filter((row) => !row.valid).length ?? 0);
 	const delimiter = $derived(
 		delimiterChoice === 'auto' ? detectDelimiter(csvContent) : delimiterChoice
 	);
@@ -584,25 +591,21 @@
 					<div>
 						<h3 class="font-medium">Résultat de la simulation</h3>
 						<p class="text-sm text-muted-foreground">
-							Aucune donnée n’a encore été créée. Vérifiez les lignes avant de lancer l’import.
+							Aucune donnée n’a encore été modifiée. Vérifiez les créations et mises à jour prévues avant de lancer l’import.
 						</p>
 					</div>
 					<div class="grid grid-cols-3 gap-2">
-						<div class="rounded-lg border border-border p-3">
-							<p class="text-xs text-muted-foreground">Lignes détectées</p>
-							<p class="mt-1 text-2xl font-semibold tabular-nums">{preview.total_rows}</p>
+						<div class="rounded-lg border border-sky-500/30 p-3">
+							<p class="text-xs text-muted-foreground">Mis à jour</p>
+							<p class="mt-1 text-2xl font-semibold text-sky-600 tabular-nums">{previewUpdated}</p>
 						</div>
 						<div class="rounded-lg border border-emerald-500/30 p-3">
-							<p class="text-xs text-muted-foreground">Prêtes à importer</p>
-							<p class="mt-1 text-2xl font-semibold text-emerald-600 tabular-nums">
-								{preview.valid_rows}
-							</p>
+							<p class="text-xs text-muted-foreground">Créés</p>
+							<p class="mt-1 text-2xl font-semibold text-emerald-600 tabular-nums">{previewCreated}</p>
 						</div>
 						<div class="rounded-lg border border-destructive/30 p-3">
-							<p class="text-xs text-muted-foreground">Avec erreurs</p>
-							<p class="mt-1 text-2xl font-semibold text-destructive tabular-nums">
-								{preview.invalid_rows}
-							</p>
+							<p class="text-xs text-muted-foreground">Avec erreur</p>
+							<p class="mt-1 text-2xl font-semibold text-destructive tabular-nums">{previewErrors}</p>
 						</div>
 					</div>
 					<div class="space-y-2">
@@ -616,7 +619,7 @@
 									<div class="flex items-center gap-2">
 										{#if row.valid}<CircleCheck class="size-4 shrink-0 text-emerald-600" /><span
 												class="text-sm font-medium">Ligne {row.row_number}</span
-											><span class="ml-auto text-xs text-emerald-600">Valide</span>
+											><span class="ml-auto rounded-full px-2 py-0.5 text-xs font-medium {row.operation === 'update' ? 'bg-sky-500/10 text-sky-600' : 'bg-emerald-500/10 text-emerald-600'}">{row.operation === 'update' ? 'Mise à jour' : 'Création'}</span>
 										{:else}<CircleX class="size-4 shrink-0 text-destructive" /><span
 												class="text-sm font-medium">Ligne {row.row_number}</span
 											><span class="ml-auto text-xs text-destructive"
