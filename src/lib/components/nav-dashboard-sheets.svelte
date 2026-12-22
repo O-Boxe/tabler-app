@@ -15,7 +15,7 @@
   let open = $state(false);
   let error = $state('');
   async function load() { try { sheets=await dashboardApi.sheets(); } catch { error='Chargement des feuilles impossible.'; } }
-  onMount(load);
+  onMount(() => { void load(); });
   async function created(sheet: DashboardSheet) {
     sheets=[...sheets,sheet];
     await goto(localizeHref(`${path.home}/dashboards/${sheet.uuid}`));
