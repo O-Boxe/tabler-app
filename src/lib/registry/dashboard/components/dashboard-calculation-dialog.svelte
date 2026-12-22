@@ -91,7 +91,7 @@
       </div>
       <div class="space-y-2">
         <label class="text-sm font-medium">Opération</label>
-        <Select.Root type="single" bind:value={operation}>
+        <Select.Root type="single" bind:value={operation} disabled={!!calculation}>
           <Select.Trigger class="w-full"><Select.Value placeholder="Choisir une opération"/></Select.Trigger>
           <Select.Content>
             <Select.Item value="sum">Somme</Select.Item>
