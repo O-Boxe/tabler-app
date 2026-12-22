@@ -10,11 +10,9 @@
 		LoaderCircle
 	} from '@lucide/svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
-	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { get, post } from '#lib/api.js';
 	import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
-	import * as Field from '#lib/components/ui/field/index.ts';
 
 	type FieldError = { field_uuid: string | null; field_name: string | null; message: string };
 	type PreviewRow = {
@@ -436,7 +434,7 @@
 					<div class="w-full max-w-md space-y-2 text-left">
 						<label
 							for="csv-import-file"
-							class="group relative flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 border-dashed p-5 text-center transition-colors {isDraggingFile ? 'border-primary bg-primary/10' : 'border-border bg-muted/20 hover:border-primary/60 hover:bg-primary/5'} {fieldsLoading ? 'pointer-events-none opacity-50' : ''}"
+							class="group relative flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 border-dashed p-5 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 {isDraggingFile ? 'border-primary bg-primary/10' : 'border-border bg-muted/20 hover:border-primary/60 hover:bg-primary/5'} {fieldsLoading ? 'pointer-events-none opacity-50' : ''}"
 							ondragover={handleFileDragOver}
 							ondragleave={handleFileDragLeave}
 							ondrop={handleFileDrop}
