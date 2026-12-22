@@ -161,7 +161,11 @@
       }
     }
 
-    let calculationOrder: DashboardCalculation[];\n    try { calculationOrder = orderedCalculations(calculations); }\n    catch (cause) { error = cause instanceof Error ? cause.message : 'Dépendance circulaire entre les calculs.'; return; }\n\n    const payload: DashboardWidgetPayload = {
+    let calculationOrder: DashboardCalculation[];
+        try { calculationOrder = orderedCalculations(calculations); }
+        catch (cause) { error = cause instanceof Error ? cause.message : 'Dépendance circulaire entre les calculs.'; return; }
+    
+        const payload: DashboardWidgetPayload = {
       widget: {
         name: name.trim(), widget_type: type as 'kpi'|'chart',
         frequency: frequency as 'day'|'month'|'year',
