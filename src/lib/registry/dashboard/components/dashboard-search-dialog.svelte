@@ -74,7 +74,7 @@
       <div class="space-y-2">
         <label class="text-sm font-medium">Filtre JSON</label>
         <Textarea bind:value={filterText} rows={9} class="font-mono text-xs" disabled={busy}/>
-        <p class="text-xs text-muted-foreground">Le filtre est transmis tel quel au moteur de filtres de Tabler. Utilisez {} pour ne pas ajouter de restriction.</p>
+        <p class="text-xs text-muted-foreground">Le filtre est transmis tel quel au moteur de filtres de Tabler. Utilisez {`{}`} pour ne pas ajouter de restriction.</p>
       </div>
       {#if error}<p class="text-sm text-destructive">{error}</p>{/if}
       <Dialog.Footer>
