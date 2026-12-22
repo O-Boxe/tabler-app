@@ -17,10 +17,12 @@
   let frequency = $state('month');
   let scope = $state('period');
   let busy = $state(false);
+  let activeWidgetId = $state<string | null>(null);
   let error = $state('');
 
   $effect(() => {
     if (open) {
+      activeWidgetId = widget?.uuid ?? null;
       name = widget?.name ?? '';
       type = widget?.widget_type ?? 'kpi';
       frequency = widget?.frequency ?? 'month';
@@ -44,7 +46,7 @@
       const saved = widget
         ? await dashboardApi.updateWidget(widget.uuid, data)
         : await dashboardApi.createWidget(rowId, data);
-      open = false;
+      activeWidgetId = saved.uuid;
       onSaved(saved);
     } catch { error = 'Impossible d’enregistrer ce widget.'; }
     finally { busy = false; }
@@ -90,13 +92,13 @@
       <Dialog.Footer><Button type="submit" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer le widget'}</Button></Dialog.Footer>
     </form>
 
-    {#if widget}
+    {#if activeWidgetId}
       <div class="mt-3 grid gap-6 border-t pt-5">
-        <DashboardSearchesEditor widgetId={widget.uuid}/>
-        <DashboardCalculationsEditor widgetId={widget.uuid}/>
+        <DashboardSearchesEditor widgetId={activeWidgetId}/>
+        <DashboardCalculationsEditor widgetId={activeWidgetId}/>
       </div>
     {:else}
-      <p class="border-t pt-4 text-xs text-muted-foreground">Enregistrez d’abord le widget. Vous pourrez ensuite ajouter ses recherches et ses calculs en ouvrant sa configuration.</p>
+      <p class="border-t pt-4 text-xs text-muted-foreground">Enregistrez le widget pour débloquer immédiatement la configuration de ses recherches et de ses calculs.</p>
     {/if}
   </Dialog.Content>
 </Dialog.Root>
