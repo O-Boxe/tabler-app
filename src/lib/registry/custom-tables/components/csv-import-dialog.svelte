@@ -64,6 +64,7 @@
 	let headers = $state<string[]>([]);
 	let delimiterChoice = $state<'auto' | ',' | ';'>('auto');
 	let bindings = $state<Record<string, string>>({});
+	let matchField = $state('');
 	let preview = $state<Preview | null>(null);
 	let execution = $state<Execution | null>(null);
 	let loading = $state(false);
@@ -75,6 +76,9 @@
 		importableFields.filter((field) => field.is_required && field.field_type !== 'id')
 	);
 	const boundUuids = $derived(Object.values(bindings).filter(Boolean));
+	const matchableFields = $derived(
+		importableFields.filter((field) => field.is_unique === true && boundUuids.includes(field.uuid))
+	);
 	const missingRequired = $derived(
 		requiredFields.filter((field) => !boundUuids.includes(field.uuid))
 	);
@@ -274,6 +278,7 @@
 		if (fieldUuid) next[header] = fieldUuid;
 		else delete next[header];
 		bindings = next;
+		if (matchField && !Object.values(next).includes(matchField)) matchField = '';
 		preview = null;
 		error = '';
 	}
@@ -295,6 +300,7 @@
 			)
 		);
 		if (delimiterChoice !== 'auto') formData.append('delimiter', delimiterChoice);
+		if (matchField) formData.append('match_field', matchField);
 		return formData;
 	}
 
@@ -359,6 +365,7 @@
 		headers = [];
 		delimiterChoice = 'auto';
 		bindings = {};
+		matchField = '';
 		preview = null;
 		execution = null;
 		error = '';
@@ -535,6 +542,34 @@
 								</div>
 							{/each}
 						</div>
+					</div>
+					<div class="space-y-2 rounded-lg border border-border p-3">
+						<div class="space-y-1">
+							<label for="csv-match-field" class="text-sm font-medium">Champ unique d’identification (facultatif)</label>
+							<p class="text-xs text-muted-foreground">Sélectionnez un champ unique déjà associé à une colonne du fichier pour activer la mise à jour des enregistrements existants.</p>
+						</div>
+						<select
+							id="csv-match-field"
+							class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+							value={matchField}
+							onchange={(event) => {
+								matchField = (event.currentTarget as HTMLSelectElement).value;
+								preview = null;
+								error = '';
+							}}
+						>
+							<option value="">Aucun — créer tous les enregistrements</option>
+							{#each matchableFields as field (field.uuid)}
+								<option value={field.uuid}>{field.name}</option>
+							{/each}
+						</select>
+						<div class="flex items-start gap-2 rounded-md border border-blue-500/20 bg-blue-500/5 p-3 text-xs text-muted-foreground">
+							<CircleCheck class="mt-0.5 size-4 shrink-0 text-blue-600" />
+							<p>Si un champ est sélectionné, Tabler compare sa valeur dans chaque ligne importée avec les enregistrements existants. Lorsqu’une valeur correspond (par exemple un ID), l’enregistrement existant est modifié au lieu d’en créer un nouveau. Si aucune correspondance n’est trouvée, un nouvel enregistrement est créé.</p>
+						</div>
+						{#if matchableFields.length === 0}
+							<p class="text-xs text-muted-foreground">Aucun champ unique n’est actuellement associé à une colonne.</p>
+						{/if}
 					</div>
 					{#if missingRequired.length > 0}
 						<div class="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
