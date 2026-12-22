@@ -167,7 +167,7 @@
       widget: {
         name: name.trim(), widget_type: type as 'kpi'|'chart'|'bar_chart'|'area_chart',
         frequency: frequency as 'day'|'month'|'year',
-        calculation_scope: type === 'kpi' ? 'global' : 'period', position: widget?.position ?? position
+        position: widget?.position ?? position
       },
       searches: searches.map((item, index) => ({
         uuid: item.uuid, name: item.name.trim(), table_uuid: item.table_uuid,
