@@ -22,6 +22,7 @@
   let searches = $state<DashboardSearch[]>([]);
   let calculations = $state<DashboardCalculation[]>([]);
   let busy = $state(false);
+  let testing = $state(false);
   let loading = $state(false);
   let error = $state('');
   let initialized = $state(false);
@@ -126,6 +127,19 @@
 
     items.forEach(visit);
     return ordered;
+  }
+
+  async function testWidget() {
+    if (!widget || testing || busy) return;
+    testing = true;
+    error = '';
+    try {
+      await dashboardApi.testWidget(widget.uuid);
+    } catch {
+      error = 'Impossible de tester le widget. Vérifiez la requête et la configuration.';
+    } finally {
+      testing = false;
+    }
   }
 
   async function save() {
@@ -356,7 +370,12 @@
 
         {#if error}<p class="text-sm text-destructive" role="alert">{error}</p>{/if}
         <Dialog.Footer>
-          <Button type="submit" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer le widget complet'}</Button>
+          {#if widget}
+            <Button type="button" variant="outline" onclick={() => void testWidget()} disabled={busy || testing}>
+              {testing ? 'Test en cours…' : 'Tester le widget'}
+            </Button>
+          {/if}
+          <Button type="submit" disabled={busy || testing}>{busy ? 'Enregistrement…' : 'Enregistrer le widget complet'}</Button>
         </Dialog.Footer>
       </form>
     {/if}
