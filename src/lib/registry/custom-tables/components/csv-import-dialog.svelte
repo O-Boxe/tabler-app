@@ -61,6 +61,7 @@
 	let fields = $state<CustomTableField[]>([]);
 	let fieldsLoading = $state(false);
 	let selectedFile = $state<File | null>(null);
+	let isDraggingFile = $state(false);
 	let csvContent = $state('');
 	let headers = $state<string[]>([]);
 	let delimiterChoice = $state<'auto' | ',' | ';'>('auto');
@@ -199,7 +200,14 @@
 
 	async function handleFileChange(event: Event) {
 		const file = (event.currentTarget as HTMLInputElement).files?.[0] ?? null;
-		if (!file) return;
+		if (file) await loadSelectedFile(file);
+	}
+
+	async function loadSelectedFile(file: File) {
+		if (!file.name.toLowerCase().endsWith('.csv') && file.type !== 'text/csv') {
+			error = 'Veuillez sélectionner un fichier CSV.';
+			return;
+		}
 		try {
 			const content = await file.text();
 			const parsedHeaders = parseHeader(
@@ -224,6 +232,25 @@
 			csvContent = '';
 			headers = [];
 		}
+	}
+
+	function handleFileDragOver(event: DragEvent) {
+		event.preventDefault();
+		isDraggingFile = true;
+	}
+
+	function handleFileDragLeave(event: DragEvent) {
+		event.preventDefault();
+		const currentTarget = event.currentTarget as HTMLElement;
+		if (event.relatedTarget instanceof Node && currentTarget.contains(event.relatedTarget)) return;
+		isDraggingFile = false;
+	}
+
+	function handleFileDrop(event: DragEvent) {
+		event.preventDefault();
+		isDraggingFile = false;
+		const file = event.dataTransfer?.files?.[0];
+		if (file) void loadSelectedFile(file);
 	}
 
 	function updateDelimiter(value: string) {
@@ -329,6 +356,7 @@
 	function resetImport() {
 		step = 0;
 		selectedFile = null;
+		isDraggingFile = false;
 		csvContent = '';
 		headers = [];
 		delimiterChoice = 'auto';
@@ -406,27 +434,41 @@
 						</p>
 					</div>
 					<div class="w-full max-w-md space-y-2 text-left">
-						<Field.Field>
-							<Field.Label for="picture">Picture</Field.Label>
-							
-						<Input
-							type="file"
-							accept=".csv,text/csv"
-							onchange={handleFileChange}
-							disabled={fieldsLoading}
-						/>
-							<Field.Description>Select a picture to upload.</Field.Description>
-						</Field.Field>
-						{#if fieldsLoading}<p class="text-xs text-muted-foreground">
-								Chargement des champs de la table...
-							</p>{/if}
+						<label
+							for="csv-import-file"
+							class="group relative flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 border-dashed p-5 text-center transition-colors {isDraggingFile ? 'border-primary bg-primary/10' : 'border-border bg-muted/20 hover:border-primary/60 hover:bg-primary/5'} {fieldsLoading ? 'pointer-events-none opacity-50' : ''}"
+							ondragover={handleFileDragOver}
+							ondragleave={handleFileDragLeave}
+							ondrop={handleFileDrop}
+						>
+							<input
+								id="csv-import-file"
+								class="absolute inset-0 size-full cursor-pointer opacity-0"
+								type="file"
+								accept=".csv,text/csv"
+								onchange={handleFileChange}
+								disabled={fieldsLoading}
+							/>
+							<div class="flex size-11 items-center justify-center rounded-xl bg-background text-muted-foreground shadow-sm transition-colors group-hover:text-primary">
+								<FileSpreadsheet class="size-5" />
+							</div>
+							<div class="space-y-1">
+								<p class="text-sm font-medium">{isDraggingFile ? 'Déposez votre fichier ici' : selectedFile ? 'Changer de fichier CSV' : 'Glissez-déposez votre fichier CSV'}</p>
+								<p class="text-xs text-muted-foreground">ou cliquez pour parcourir vos fichiers</p>
+							</div>
+							<span class="rounded-md border border-border bg-background px-2 py-1 text-[11px] text-muted-foreground">.csv · Virgule ou point-virgule</span>
+						</label>
+						{#if fieldsLoading}
+							<p class="text-xs text-muted-foreground">Chargement des champs de la table...</p>
+						{/if}
 						{#if selectedFile}
-							<div class="flex items-center gap-2 rounded-md border border-border p-3 text-sm">
-								<FileSpreadsheet class="size-4 text-muted-foreground" /><span
-									class="min-w-0 flex-1 truncate">{selectedFile.name}</span
-								><span class="text-xs text-muted-foreground">{headers.length} colonnes</span>
+							<div class="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
+								<FileSpreadsheet class="size-4 shrink-0 text-primary" />
+								<span class="min-w-0 flex-1 truncate font-medium">{selectedFile.name}</span>
+								<span class="shrink-0 text-xs text-muted-foreground">{headers.length} colonnes</span>
 							</div>
 						{/if}
+					</div>
 					</div>
 				</div>
 			{:else if step === 1}
