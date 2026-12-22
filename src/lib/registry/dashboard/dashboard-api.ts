@@ -1,5 +1,5 @@
 import { del, get, post, put } from '#lib/api.js';
-import type { DashboardCalculation, DashboardRow, DashboardSearch, DashboardSheet, DashboardWidget, DashboardWidgetDetails, DashboardWidgetPayload } from './dashboard-types';
+import type { DashboardCalculation, DashboardRow, DashboardSearch, DashboardSheet, DashboardWidget, DashboardWidgetDetails, DashboardWidgetPayload, DashboardWidgetTestResult } from './dashboard-types';
 
 export const dashboardApi = {
   sheets: () => get('/dashboard/sheets') as Promise<DashboardSheet[]>,
@@ -15,6 +15,6 @@ export const dashboardApi = {
   widget: (id: string) => get(`/dashboard/widgets/${id}`) as Promise<DashboardWidgetDetails>,
   createWidget: (rowId: string, payload: DashboardWidgetPayload) => post(`/dashboard/rows/${rowId}/widgets`, payload) as Promise<DashboardWidgetDetails>,
   updateWidget: (id: string, payload: DashboardWidgetPayload) => put(`/dashboard/widgets/${id}`, payload) as Promise<DashboardWidgetDetails>,
-  testWidget: (id: string) => post(`/dashboard/widgets/${id}/test`, {}) as Promise<unknown>,
+  testWidget: (id: string) => post(`/dashboard/widgets/${id}/test`, {}) as Promise<DashboardWidgetTestResult>,
   deleteWidget: (id: string) => del(`/dashboard/widgets/${id}`)
 };
