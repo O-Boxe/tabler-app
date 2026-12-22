@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { localizeHref } from '#lib/path.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import { dashboardApi } from '../dashboard-api';
   import type { DashboardRow, DashboardSheet } from '../dashboard-types';
@@ -18,21 +20,21 @@
   async function load() {
     loading=true; error='';
     try {
-      const [allSheets, nextRows] = await Promise.all([dashboardApi.sheets(), dashboardApi.rows(sheetId)]);
-      sheet=allSheets.find((item)=>item.uuid===sheetId)??null;
+      const [currentSheet, nextRows] = await Promise.all([dashboardApi.sheet(sheetId), dashboardApi.rows(sheetId)]);
+      sheet=currentSheet;
       rows=nextRows.sort((a,b)=>a.position-b.position);
       if (!sheet) error='Cette feuille est introuvable.';
     } catch { error='Impossible de charger cette feuille de dashboard.'; }
     finally { loading=false; }
   }
-  onMount(load);
+  onMount(() => { void load(); });
   async function addRow() {
     try { await dashboardApi.createRow(sheetId,rows.length,2); await load(); }
     catch { error='Impossible d’ajouter une ligne.'; }
   }
   async function removeSheet() {
     if (!confirm('Supprimer cette feuille ainsi que toutes ses lignes et widgets ?')) return;
-    try { await dashboardApi.deleteSheet(sheetId); window.location.href='/workspace'; }
+    try { await dashboardApi.deleteSheet(sheetId); await goto(localizeHref('/workspace')); }
     catch { error='Suppression de la feuille impossible.'; }
   }
 </script>
