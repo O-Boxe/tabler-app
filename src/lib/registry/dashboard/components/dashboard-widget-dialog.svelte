@@ -104,6 +104,30 @@
     }));
   }
 
+  function orderedCalculations(items: DashboardCalculation[]) {
+    const byId = new Map(items.map((item) => [item.uuid, item]));
+    const visited = new Set<string>();
+    const visiting = new Set<string>();
+    const ordered: DashboardCalculation[] = [];
+
+    function visit(item: DashboardCalculation) {
+      if (visited.has(item.uuid)) return;
+      if (visiting.has(item.uuid)) throw new Error('Une dépendance circulaire existe entre les calculs.');
+      visiting.add(item.uuid);
+      for (const dependencyId of [item.left_calculation_uuid, item.right_calculation_uuid]) {
+        if (!dependencyId) continue;
+        const dependency = byId.get(dependencyId);
+        if (dependency) visit(dependency);
+      }
+      visiting.delete(item.uuid);
+      visited.add(item.uuid);
+      ordered.push(item);
+    }
+
+    items.forEach(visit);
+    return ordered;
+  }
+
   async function save() {
     if (!name.trim()) { error = 'Le nom est obligatoire.'; return; }
     for (const [index, search] of searches.entries()) {
@@ -123,7 +147,7 @@
       }
     }
 
-    const payload: DashboardWidgetPayload = {
+    let calculationOrder: DashboardCalculation[];\n    try { calculationOrder = orderedCalculations(calculations); }\n    catch (cause) { error = cause instanceof Error ? cause.message : 'Dépendance circulaire entre les calculs.'; return; }\n\n    const payload: DashboardWidgetPayload = {
       widget: {
         name: name.trim(), widget_type: type as 'kpi'|'chart',
         frequency: frequency as 'day'|'month'|'year',
@@ -133,7 +157,7 @@
         uuid: item.uuid, name: item.name.trim(), table_uuid: item.table_uuid,
         date_field_uuid: item.date_field_uuid, filter: item.filter ?? {}, position: index
       })),
-      calculations: calculations.map((item) => ({
+      calculations: calculationOrder.map((item) => ({
         uuid: item.uuid, name: item.name.trim(), operation: item.operation,
         search_uuid: item.search_uuid, field_uuid: item.field_uuid,
         left_calculation_uuid: item.left_calculation_uuid,
