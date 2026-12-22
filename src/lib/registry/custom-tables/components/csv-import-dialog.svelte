@@ -474,7 +474,6 @@
 							</div>
 						{/if}
 					</div>
-					</div>
 				</div>
 			{:else if step === 1}
 				<div class="space-y-4">
@@ -535,7 +534,7 @@
 										<option value="">Ne pas importer</option>
 										{#each optionsForHeader(header) as field (field.uuid)}
 											<option value={field.uuid}
-												>{field.name}{field.is_required ? ' · Obligatoire' : ''} ({field.field_type})</option
+												>{field.name} ({field.field_type})</option
 											>
 										{/each}
 									</select>
