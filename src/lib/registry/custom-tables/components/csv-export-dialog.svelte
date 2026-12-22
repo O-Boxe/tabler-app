@@ -5,8 +5,7 @@
 	import { get } from '#lib/api.js';
 	import AdvancedFilter from './advanced-filter.svelte';
 	import { constants } from '#lib/registry/constants/constant-registry.ts';
-	import { serializeApiFilter } from './advanced-filter-types';
-
+	
 	type ExportMode = 'all' | 'current' | 'custom';
 
 	let {
@@ -37,9 +36,7 @@
 	);
 
 	const hasCurrentFilter = $derived(
-		current_filter !== null &&
-			current_filter !== undefined &&
-			true
+		current_filter !== null && current_filter !== undefined
 	);
 
 	function chooseMode(next: ExportMode) {
