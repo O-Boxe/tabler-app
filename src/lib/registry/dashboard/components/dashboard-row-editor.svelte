@@ -12,7 +12,7 @@
   let widgets = $state<DashboardWidget[]>([]); let columns = $state(String(row.columns_count));
   let dialogOpen = $state(false); let selected = $state<DashboardWidget|null>(null); let loading = $state(false); let error = $state('');
   async function refresh() { loading=true; try { widgets=await dashboardApi.widgets(row.uuid); } catch { error='Chargement des widgets impossible.'; } finally { loading=false; } }
-  $effect(() => { refresh(); });
+  $effect(() => { void refresh(); });
   async function saveColumns() { try { await dashboardApi.updateRow(row.uuid,{columns_count:Number(columns)}); onChanged(); } catch { error='Impossible de modifier le nombre de colonnes.'; } }
   async function removeRow() { if (!confirm('Supprimer cette ligne et ses widgets ?')) return; try { await dashboardApi.deleteRow(row.uuid); onDeleted(); } catch { error='Suppression impossible.'; } }
   async function removeWidget(widget: DashboardWidget) { if (!confirm(`Supprimer le widget « ${widget.name} » ?`)) return; try { await dashboardApi.deleteWidget(widget.uuid); await refresh(); onChanged(); } catch { error='Suppression du widget impossible.'; } }
@@ -40,4 +40,4 @@
     {/each}
   </div>
 </section>
-<DashboardWidgetDialog bind:open={dialogOpen} rowId={row.uuid} widget={selected} position={widgets.length} onSaved={saved}/>
+<DashboardWidgetDialog bind:open={dialogOpen} rowId={row.uuid} widget={selected} position={Array.from({length: row.columns_count}, (_, i) => i).find((i) => !widgets.some((item) => item.position === i)) ?? widgets.length} onSaved={saved}/>
