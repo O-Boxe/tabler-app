@@ -5,34 +5,98 @@
   import * as Select from '#lib/components/ui/select/index.js';
   import { dashboardApi } from '../dashboard-api';
   import type { DashboardWidget } from '../dashboard-types';
+  import DashboardSearchesEditor from './dashboard-searches-editor.svelte';
+  import DashboardCalculationsEditor from './dashboard-calculations-editor.svelte';
 
-  let { open = $bindable(false), rowId, widget = null, position = 0, onSaved = () => {} }: { open?: boolean; rowId: string; widget?: DashboardWidget|null; position?: number; onSaved?: (widget: DashboardWidget) => void } = $props();
-  let name = $state(''); let type = $state('kpi'); let frequency = $state('month'); let scope = $state('period');
-  let busy = $state(false); let error = $state('');
-  $effect(() => { if (open) { name=widget?.name??''; type=widget?.widget_type??'kpi'; frequency=widget?.frequency??'month'; scope=widget?.calculation_scope??'period'; error=''; } });
+  let { open = $bindable(false), rowId, widget = null, position = 0, onSaved = () => {} }: {
+    open?: boolean; rowId: string; widget?: DashboardWidget|null; position?: number; onSaved?: (widget: DashboardWidget) => void;
+  } = $props();
+
+  let name = $state('');
+  let type = $state('kpi');
+  let frequency = $state('month');
+  let scope = $state('period');
+  let busy = $state(false);
+  let error = $state('');
+
+  $effect(() => {
+    if (open) {
+      name = widget?.name ?? '';
+      type = widget?.widget_type ?? 'kpi';
+      frequency = widget?.frequency ?? 'month';
+      scope = widget?.calculation_scope ?? 'period';
+      error = '';
+    }
+  });
+
   async function save() {
-    if (!name.trim()) { error='Le nom est obligatoire.'; return; }
-    busy=true; error='';
+    if (!name.trim()) { error = 'Le nom est obligatoire.'; return; }
+    busy = true;
+    error = '';
     try {
-      const data = { name:name.trim(), widget_type:type as 'kpi'|'chart', frequency:frequency as 'day'|'month'|'year', calculation_scope:scope as 'period'|'global', position:widget?.position??position };
-      const saved = widget ? await dashboardApi.updateWidget(widget.uuid,data) : await dashboardApi.createWidget(rowId,data);
-      open=false; onSaved(saved);
-    } catch { error='Impossible d’enregistrer ce widget.'; }
-    finally { busy=false; }
+      const data = {
+        name: name.trim(),
+        widget_type: type as 'kpi'|'chart',
+        frequency: frequency as 'day'|'month'|'year',
+        calculation_scope: scope as 'period'|'global',
+        position: widget?.position ?? position
+      };
+      const saved = widget
+        ? await dashboardApi.updateWidget(widget.uuid, data)
+        : await dashboardApi.createWidget(rowId, data);
+      open = false;
+      onSaved(saved);
+    } catch { error = 'Impossible d’enregistrer ce widget.'; }
+    finally { busy = false; }
   }
 </script>
+
 <Dialog.Root bind:open>
-  <Dialog.Content>
-    <Dialog.Header><Dialog.Title>{widget ? 'Configurer le widget' : 'Ajouter un widget'}</Dialog.Title><Dialog.Description>Définissez le type d’affichage et sa période d’analyse.</Dialog.Description></Dialog.Header>
-    <form onsubmit={(e)=>{e.preventDefault();save();}} class="space-y-4">
-      <div class="space-y-2"><label class="text-sm font-medium">Nom</label><Input bind:value={name} placeholder="Chiffre d’affaires" disabled={busy}/></div>
-      <div class="grid grid-cols-2 gap-3">
-        <div class="space-y-2"><label class="text-sm font-medium">Type</label><Select.Root type="single" bind:value={type}><Select.Trigger class="w-full"><Select.Value placeholder="Type"/></Select.Trigger><Select.Content><Select.Item value="kpi">Indicateur (KPI)</Select.Item><Select.Item value="chart">Graphique</Select.Item></Select.Content></Select.Root></div>
-        <div class="space-y-2"><label class="text-sm font-medium">Fréquence</label><Select.Root type="single" bind:value={frequency}><Select.Trigger class="w-full"><Select.Value placeholder="Fréquence"/></Select.Trigger><Select.Content><Select.Item value="day">Jour</Select.Item><Select.Item value="month">Mois</Select.Item><Select.Item value="year">Année</Select.Item></Select.Content></Select.Root></div>
+  <Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+    <Dialog.Header>
+      <Dialog.Title>{widget ? 'Configurer le widget' : 'Ajouter un widget'}</Dialog.Title>
+      <Dialog.Description>Définissez l’affichage, les recherches sources et les calculs du widget.</Dialog.Description>
+    </Dialog.Header>
+
+    <form onsubmit={(event) => { event.preventDefault(); void save(); }} class="space-y-4">
+      <div class="space-y-2">
+        <label class="text-sm font-medium">Nom</label>
+        <Input bind:value={name} placeholder="Chiffre d’affaires" disabled={busy}/>
       </div>
-      <div class="space-y-2"><label class="text-sm font-medium">Calcul</label><Select.Root type="single" bind:value={scope}><Select.Trigger class="w-full"><Select.Value placeholder="Mode de calcul"/></Select.Trigger><Select.Content><Select.Item value="period">Par période</Select.Item><Select.Item value="global">Valeur globale</Select.Item></Select.Content></Select.Root></div>
-      {#if error}<p class="text-sm text-destructive">{error}</p>{/if}
-      <Dialog.Footer><Button type="submit" disabled={busy}>{busy?'Enregistrement…':'Enregistrer'}</Button></Dialog.Footer>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-2">
+          <label class="text-sm font-medium">Type</label>
+          <Select.Root type="single" bind:value={type}>
+            <Select.Trigger class="w-full"><Select.Value placeholder="Type"/></Select.Trigger>
+            <Select.Content><Select.Item value="kpi">Indicateur (KPI)</Select.Item><Select.Item value="chart">Graphique</Select.Item></Select.Content>
+          </Select.Root>
+        </div>
+        <div class="space-y-2">
+          <label class="text-sm font-medium">Fréquence</label>
+          <Select.Root type="single" bind:value={frequency}>
+            <Select.Trigger class="w-full"><Select.Value placeholder="Fréquence"/></Select.Trigger>
+            <Select.Content><Select.Item value="day">Jour</Select.Item><Select.Item value="month">Mois</Select.Item><Select.Item value="year">Année</Select.Item></Select.Content>
+          </Select.Root>
+        </div>
+      </div>
+      <div class="space-y-2">
+        <label class="text-sm font-medium">Périmètre de calcul</label>
+        <Select.Root type="single" bind:value={scope}>
+          <Select.Trigger class="w-full"><Select.Value placeholder="Mode de calcul"/></Select.Trigger>
+          <Select.Content><Select.Item value="period">Par période</Select.Item><Select.Item value="global">Valeur globale</Select.Item></Select.Content>
+        </Select.Root>
+      </div>
+      {#if error}<p class="text-sm text-destructive" role="alert">{error}</p>{/if}
+      <Dialog.Footer><Button type="submit" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer le widget'}</Button></Dialog.Footer>
     </form>
+
+    {#if widget}
+      <div class="mt-3 grid gap-6 border-t pt-5">
+        <DashboardSearchesEditor widgetId={widget.uuid}/>
+        <DashboardCalculationsEditor widgetId={widget.uuid}/>
+      </div>
+    {:else}
+      <p class="border-t pt-4 text-xs text-muted-foreground">Enregistrez d’abord le widget. Vous pourrez ensuite ajouter ses recherches et ses calculs en ouvrant sa configuration.</p>
+    {/if}
   </Dialog.Content>
 </Dialog.Root>
