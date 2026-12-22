@@ -231,7 +231,7 @@
 	<div class="flex min-w-max items-center border-y border-border">
 		{#each ctx.table.custom_fields as field (field.uuid)}
 			{@const fieldType = customTableFieldTypes.get(field.field_type)}
-			{@const width = columnWidths[column.uuid] ?? column.width ?? 100}
+			{@const width = columnWidths[field.uuid] ?? field.width ?? 100}
 			{@const value =
 				field.field_type === 'calculation'
 					? calculationResolution.values[field.normalized_name]

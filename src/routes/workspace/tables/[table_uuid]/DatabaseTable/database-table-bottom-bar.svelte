@@ -495,6 +495,7 @@
 <CsvImportDialog
 	bind:open={tableImportDialogOpen}
 	table_uuid={ctx.table.uuid}
+    onComplete={()=>{ctx.reload()}}
 />
 <CsvExportDialog
 	bind:open={tableExportDialogOpen}
