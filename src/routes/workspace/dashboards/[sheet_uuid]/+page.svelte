@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import DashboardSheetManager from '#lib/registry/dashboard/components/dashboard-sheet-manager.svelte';
+  import DashboardSheetView from '#lib/registry/dashboard/components/dashboard-sheet-view.svelte';
 </script>
 
-<DashboardSheetManager sheetId={page.params.sheet_uuid}/>
+<DashboardSheetView sheetId={page.params.sheet_uuid}/>
