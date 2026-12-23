@@ -60,11 +60,12 @@
 	);
 </script>
 
-{@const singleKpi = widget.widget_type === 'kpi' && calculations.length === 1}
-<article class={singleKpi
+{@const isKpi = widget.widget_type === 'kpi'}
+{@const singleKpi = isKpi && calculations.length === 1}
+<article class={isKpi
 	? 'flex h-full min-w-0 flex-col'
 	: 'group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md'}>
-	{#if !singleKpi}
+	{#if !isKpi}
 		<header class="flex items-center justify-between gap-2 border-b px-3 py-2">
 			<div class="flex min-w-0 items-center gap-2">
 				<h2 class="truncate text-xs font-semibold">{widget.name}</h2>
@@ -81,16 +82,16 @@
 			{/if}
 		</header>
 	{/if}
-	<div class={singleKpi ? 'flex flex-1 flex-col' : 'flex flex-1 flex-col p-3'}>
+	<div class={isKpi ? 'flex flex-1 flex-col' : 'flex flex-1 flex-col p-3'}>
 		{#if !result}
 			<div class="flex min-h-32 flex-1 items-center justify-center text-sm text-muted-foreground">Aucun résultat disponible.</div>
 		{:else if calculations.length === 0}
 			<div class="flex min-h-32 flex-1 items-center justify-center text-sm text-muted-foreground">Aucun calcul configuré.</div>
 		{:else if widget.widget_type === 'kpi'}
-			<div class={singleKpi ? 'flex flex-1 flex-col' : 'grid flex-1 gap-x-4 gap-y-2 sm:grid-cols-2'}>
+			<div class={singleKpi ? 'flex flex-1 flex-col' : 'grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2'}>
 				{#each calculations as calculation, index (calculation.calculation_uuid)}
 					{@const current = latest(calculation.values)}
-					<div class="flex min-w-0 flex-col py-1">
+					<div class="flex min-w-0 flex-col rounded-xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md">
 						{#if !singleKpi}
 							<p class="truncate text-[10px] font-medium text-muted-foreground">{calculation.name}</p>
 						{/if}
@@ -104,9 +105,7 @@
 					</div>
 				{/each}
 			</div>
-			{#if !singleKpi}
-				<p class="mt-1 text-right text-[9px] leading-tight text-muted-foreground">{format(totalEntries)} entrées parcourues au total</p>
-			{/if}
+			
 		{:else if chartData.length === 0}
 			<div class="flex min-h-40 items-center justify-center text-sm text-muted-foreground">Aucune donnée pour les périodes sélectionnées.</div>
 		{:else}
