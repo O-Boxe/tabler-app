@@ -68,7 +68,7 @@
   function addSearch() {
     searches = [...searches, {
       uuid: crypto.randomUUID(), widget_uuid: widget?.uuid ?? '', name: '', table_uuid: '',
-      filter: {}, date_field_uuid: '', position: searches.length
+      filter: {}, date_field_uuid: '', position: searches.length, hidden: false
     }];
   }
   function updateSearch(index: number, patch: Partial<DashboardSearch>) {
@@ -171,7 +171,7 @@
       },
       searches: searches.map((item, index) => ({
         uuid: item.uuid, name: item.name.trim(), table_uuid: item.table_uuid,
-        date_field_uuid: item.date_field_uuid, filter: item.filter ?? {}, position: index
+        date_field_uuid: item.date_field_uuid, filter: item.filter ?? {}, position: index, hidden: item.hidden ?? false
       })),
       calculations: calculationOrder.map((item) => ({
         uuid: item.uuid, name: item.name.trim(), operation: item.operation,
@@ -241,8 +241,20 @@
           {/if}
           {#each searches as search, index (search.uuid)}
             <div class="space-y-4 rounded-lg border p-4">
-              <div class="flex items-center justify-between">
-                <h4 class="text-sm font-medium">Recherche {index + 1}</h4>
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <h4 class="text-sm font-medium">Recherche {index + 1}</h4>
+                  <label class="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      class="size-4 accent-primary"
+                      checked={search.hidden}
+                      onchange={(event) => updateSearch(index, { hidden: event.currentTarget.checked })}
+                      disabled={busy}
+                    />
+                    Masquer dans l’affichage
+                  </label>
+                </div>
                 <Button type="button" size="icon" variant="ghost" aria-label="Supprimer la recherche" onclick={() => removeSearch(index)}><Trash2 class="size-4"/></Button>
               </div>
               <div class="grid gap-3 sm:grid-cols-2">
