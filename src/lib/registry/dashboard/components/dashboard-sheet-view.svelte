@@ -72,7 +72,7 @@
 		void load();
 	});
 	function editSheet() {
-		void goto(localizeHref(`/workspace/dashboards/${sheetId}`));
+		void goto(localizeHref(`/workspace/dashboards/${sheetId}/edit`));
 	}
 </script>
 
@@ -118,7 +118,7 @@
 				Cette feuille ne contient encore aucun widget.
 			</div>{/if}
 		<Button variant="ghost" onclick={editSheet}
-			><ArrowLeft class="mr-2 size-4" />Retour à l’édition</Button
+			><ArrowLeft class="mr-2 size-4" />Modifier la feuille</Button
 		>
 	{:else}
 		<div class="py-16 text-center text-sm text-muted-foreground">
