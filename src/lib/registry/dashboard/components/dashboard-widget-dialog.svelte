@@ -3,6 +3,7 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
   import * as Select from '#lib/components/ui/select/index.js';
+  import * as Checkbox from '#lib/components/ui/checkbox/index.js';
   import { dashboardApi } from '../dashboard-api';
   import type { DashboardCalculation, DashboardSearch, DashboardWidget, DashboardWidgetDetails, DashboardWidgetPayload } from '../dashboard-types';
   import { customTables } from '../../custom-tables/custom-tables-registry';
@@ -68,7 +69,7 @@
   function addSearch() {
     searches = [...searches, {
       uuid: crypto.randomUUID(), widget_uuid: widget?.uuid ?? '', name: '', table_uuid: '',
-      filter: {}, date_field_uuid: '', position: searches.length, hidden: false
+      filter: {}, date_field_uuid: '', position: searches.length
     }];
   }
   function updateSearch(index: number, patch: Partial<DashboardSearch>) {
@@ -87,7 +88,7 @@
   function addCalculation() {
     calculations = [...calculations, {
       uuid: crypto.randomUUID(), widget_uuid: widget?.uuid ?? '', name: '', operation: 'sum',
-      search_uuid: null, field_uuid: null, left_calculation_uuid: null, right_calculation_uuid: null
+      search_uuid: null, field_uuid: null, left_calculation_uuid: null, right_calculation_uuid: null, hidden: false
     }];
   }
   function updateCalculation(index: number, patch: Partial<DashboardCalculation>) {
@@ -171,13 +172,13 @@
       },
       searches: searches.map((item, index) => ({
         uuid: item.uuid, name: item.name.trim(), table_uuid: item.table_uuid,
-        date_field_uuid: item.date_field_uuid, filter: item.filter ?? {}, position: index, hidden: item.hidden ?? false
+        date_field_uuid: item.date_field_uuid, filter: item.filter ?? {}, position: index
       })),
       calculations: calculationOrder.map((item) => ({
         uuid: item.uuid, name: item.name.trim(), operation: item.operation,
         search_uuid: item.search_uuid, field_uuid: item.field_uuid,
         left_calculation_uuid: item.left_calculation_uuid,
-        right_calculation_uuid: item.right_calculation_uuid
+        right_calculation_uuid: item.right_calculation_uuid, hidden: item.hidden ?? false
       }))
     };
 
@@ -244,16 +245,7 @@
               <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                   <h4 class="text-sm font-medium">Recherche {index + 1}</h4>
-                  <label class="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                    <input
-                      type="checkbox"
-                      class="size-4 accent-primary"
-                      checked={search.hidden}
-                      onchange={(event) => updateSearch(index, { hidden: event.currentTarget.checked })}
-                      disabled={busy}
-                    />
-                    Masquer dans l’affichage
-                  </label>
+
                 </div>
                 <Button type="button" size="icon" variant="ghost" aria-label="Supprimer la recherche" onclick={() => removeSearch(index)}><Trash2 class="size-4"/></Button>
               </div>
@@ -309,7 +301,13 @@
           {#each calculations as calculation, index (calculation.uuid)}
             <div class="space-y-3 rounded-lg border p-4">
               <div class="flex items-center justify-between">
-                <h4 class="text-sm font-medium">Calcul {index + 1}</h4>
+                <div class="flex items-center gap-3">
+                  <h4 class="text-sm font-medium">Calcul {index + 1}</h4>
+                  <label class="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                    <Checkbox.Root checked={calculation.hidden ?? false} onCheckedChange={(checked) => updateCalculation(index, { hidden: checked === true })} disabled={busy}/>
+                    Masquer dans l’affichage
+                  </label>
+                </div>
                 <Button type="button" size="icon" variant="ghost" aria-label="Supprimer le calcul" onclick={() => removeCalculation(index)}><Trash2 class="size-4"/></Button>
               </div>
               <div class="grid gap-3 sm:grid-cols-2">
