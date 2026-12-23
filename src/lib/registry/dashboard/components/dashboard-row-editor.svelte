@@ -11,9 +11,10 @@
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	let {
 		row,
+		refreshVersion = 0,
 		onChanged = () => {},
 		onDeleted = () => {}
-	}: { row: DashboardRow; onChanged?: () => void; onDeleted?: () => void } = $props();
+	}: { row: DashboardRow; refreshVersion?: number; onChanged?: () => void; onDeleted?: () => void } = $props();
 	let widgets = $state<DashboardWidget[]>([]);
 	let columns = $state(String(row.columns_count));
 	let dialogOpen = $state(false);
@@ -33,6 +34,8 @@
 		}
 	}
 	$effect(() => {
+		row.uuid;
+		refreshVersion;
 		void refresh();
 	});
 	async function saveColumns() {
@@ -92,9 +95,12 @@
 		const target = widgets.find((w) => w.position === targetPosition);
 		draggingWidget = null;
 		dropTarget = null;
-		if (!source || source.position === targetPosition) return;
+		if (!sourceId || (source && source.position === targetPosition)) return;
 		try {
-			if (target) {
+			// Le widget peut venir d'une autre ligne : son UUID est transporté par le drag.
+			if (!source) {
+				await dashboardApi.moveWidget(sourceId, row.uuid, targetPosition, target?.uuid);
+			} else if (target) {
 				const details = await Promise.all([
 					dashboardApi.widget(source.uuid),
 					dashboardApi.widget(target.uuid)
@@ -103,13 +109,16 @@
 					savePosition(details[0], targetPosition),
 					savePosition(details[1], source.position)
 				]);
-			} else await savePosition(await dashboardApi.widget(source.uuid), targetPosition);
+			} else {
+				await savePosition(await dashboardApi.widget(source.uuid), targetPosition);
+			}
 			await refresh();
 			onChanged();
 		} catch {
-			error = 'Impossible de réorganiser les widgets.';
+			error = 'Impossible de déplacer le widget. Vérifiez que la ligne de destination dispose d’une place.';
 		}
 	}
+
 	async function savePosition(details: DashboardWidgetDetails, position: number) {
 		await dashboardApi.updateWidget(details.widget.uuid, {
 			widget: {
