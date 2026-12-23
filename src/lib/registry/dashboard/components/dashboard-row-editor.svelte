@@ -128,7 +128,7 @@
 				position
 			},
 			searches: details.searches.map(
-				({ uuid, name, table_uuid, filter, date_field_uuid, position }) => ({
+				({ uuid, name, table_uuid, filter, date_field_uuid, position, hidden }) => ({
 					uuid,
 					name,
 					table_uuid,
