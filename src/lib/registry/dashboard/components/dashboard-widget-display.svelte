@@ -92,7 +92,14 @@
 				{#each calculations as calculation, index (calculation.calculation_uuid)}
 					{@const current = latest(calculation.values)}
 					<div class="flex min-w-0 flex-col rounded-xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md">
-						{#if !singleKpi}
+						{#if singleKpi}
+							<div class="mb-1 flex min-w-0 items-center justify-between gap-3">
+								<p class="truncate text-sm font-semibold">{calculation.name}</p>
+								<span class="shrink-0 text-[10px] text-muted-foreground">
+									{widget.frequency === 'day' ? 'Par jour' : widget.frequency === 'month' ? 'Par mois' : 'Par année'}
+								</span>
+							</div>
+						{:else}
 							<p class="truncate text-[10px] font-medium text-muted-foreground">{calculation.name}</p>
 						{/if}
 						<p class={singleKpi ? 'text-3xl font-semibold tracking-tight tabular-nums' : 'mt-0.5 text-2xl font-semibold tracking-tight tabular-nums'}>
