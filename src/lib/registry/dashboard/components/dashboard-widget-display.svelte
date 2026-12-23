@@ -86,7 +86,7 @@
 		{#if !result}
 			<div class="flex min-h-32 flex-1 items-center justify-center text-sm text-muted-foreground">Aucun résultat disponible.</div>
 		{:else if calculations.length === 0}
-			<div class="flex min-h-32 flex-1 items-center justify-center text-sm text-muted-foreground">Aucun calcul configuré.</div>
+			<div class="flex min-h-32 flex-1 items-center justify-center text-sm text-muted-foreground">Aucun calcul à afficher.</div>
 		{:else if widget.widget_type === 'kpi'}
 			<div class={singleKpi ? 'flex flex-1 flex-col' : 'grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2'}>
 				{#each calculations as calculation, index (calculation.calculation_uuid)}
