@@ -134,7 +134,8 @@
 					table_uuid,
 					filter: filter ?? {},
 					date_field_uuid,
-					position
+					position,
+					hidden: hidden ?? false
 				})
 			),
 			calculations: details.calculations.map(
