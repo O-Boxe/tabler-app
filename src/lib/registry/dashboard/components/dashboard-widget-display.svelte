@@ -100,7 +100,7 @@
 					{#snippet tooltip()}<Chart.Tooltip />{/snippet}
 				</LineChart>
 			{:else if widget.widget_type === 'bar_chart'}
-				<BarChart data={chartData} x="period" axis="x" seriesLayout="group" {series} props={{ xAxis: { tickCount: 6 } }}>
+				<BarChart data={chartData} x="period" axis="x" seriesLayout="group" {series} props={{ bars: { radius: 0, stroke: "none", strokeWidth: 0 }, xAxis: { tickCount: 6 } }}>
 					{#snippet tooltip()}<Chart.Tooltip />{/snippet}
 				</BarChart>
 			{:else}
