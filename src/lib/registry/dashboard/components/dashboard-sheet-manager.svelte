@@ -45,7 +45,7 @@
   {:else if sheet}
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div><p class="text-sm text-muted-foreground">Tableau de bord</p><h1 class="text-2xl font-semibold tracking-tight">{sheet.name}</h1><p class="mt-1 text-sm text-muted-foreground">Organisez vos indicateurs en lignes et emplacements.</p></div>
-      <div class="flex gap-2"><Button variant="outline" onclick={()=>goto(localizeHref(`/workspace/dashboards/${sheetId}/view`))}><Eye class="mr-2 size-4"/>Consulter</Button><Button variant="outline" onclick={()=>editOpen=true}><Pencil class="mr-2 size-4"/>Renommer</Button><Button variant="destructive" onclick={removeSheet}><Trash2 class="mr-2 size-4"/>Supprimer</Button></div>
+      <div class="flex gap-2"><Button variant="outline" onclick={()=>goto(localizeHref(`/workspace/dashboards/${sheetId}`))}><Eye class="mr-2 size-4"/>Consulter</Button><Button variant="outline" onclick={()=>editOpen=true}><Pencil class="mr-2 size-4"/>Renommer</Button><Button variant="destructive" onclick={removeSheet}><Trash2 class="mr-2 size-4"/>Supprimer</Button></div>
     </header>
     {#if error}<p class="text-sm text-destructive" role="alert">{error}</p>{/if}
     <div class="space-y-4">
