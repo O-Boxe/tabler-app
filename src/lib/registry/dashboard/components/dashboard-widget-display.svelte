@@ -66,7 +66,7 @@
 	? 'flex h-full min-w-0 flex-col'
 	: 'group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md'}>
 	{#if !isKpi}
-		<header class="flex items-center justify-between gap-2 border-b px-3 py-2">
+		<header class="flex items-center justify-between gap-2 px-3 py-2">
 			<div class="flex min-w-0 items-center gap-2">
 				<h2 class="truncate text-xs font-semibold">{widget.name}</h2>
 				<span class="shrink-0 text-[10px] text-muted-foreground">
@@ -91,7 +91,7 @@
 			<div class={singleKpi ? 'flex flex-1 flex-col' : 'grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2'}>
 				{#each calculations as calculation, index (calculation.calculation_uuid)}
 					{@const current = latest(calculation.values)}
-					<div class="flex min-w-0 flex-col rounded-xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md">
+					<div class="flex min-w-0 min-h-full flex-col rounded-xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md">
 						{#if singleKpi}
 							<div class="mb-1 flex min-w-0 items-center justify-between gap-3">
 								<p class="truncate text-sm font-semibold">{calculation.name}</p>
@@ -116,7 +116,7 @@
 		{:else if chartData.length === 0}
 			<div class="flex min-h-40 items-center justify-center text-sm text-muted-foreground">Aucune donnée pour les périodes sélectionnées.</div>
 		{:else}
-			<Chart.Container {config} class="h-[180px] w-full">
+			<Chart.Container {config} class="h-[120px] w-full">
 				{#if widget.widget_type === 'chart'}
 					<LineChart data={chartData} x="period" axis="x" {series} props={{ xAxis: { tickSpacing: 80 } }}>
 						{#snippet tooltip()}<Chart.Tooltip />{/snippet}
