@@ -26,7 +26,7 @@ const totalEntries=$derived(result?.searches.reduce((sum,s)=>sum+s.processed_rec
 {@const current=latest(calculation.values)}
 <div class="relative min-w-0 overflow-hidden rounded-lg border bg-muted/20 p-3"><div class="absolute right-3 top-3 rounded-md bg-muted p-1.5"><TrendingUp class="size-4" style:color={colors[index%colors.length]}/></div><p class="max-w-[75%] truncate text-xs font-medium text-muted-foreground">{calculation.name}</p><p class="mt-3 text-3xl font-semibold tracking-tight tabular-nums">{format(current?.value)}</p><p class="mt-1 text-[11px] text-muted-foreground">{current?'Période : '+current.period:'Aucune valeur sur la période'}</p><div class="mt-3 flex items-center gap-1.5 border-t pt-2 text-xs text-muted-foreground"><Database class="size-3.5"/><span class="font-medium tabular-nums">{format(current?.count??0)}</span><span>entrée{(current?.count??0)>1?'s':''} analysée{(current?.count??0)>1?'s':''}</span></div></div>
 {/each}
-</div><p class="mt-3 text-right text-[11px] text-muted-foreground">{format(totalEntries)} entrées traitées dans les recherches</p>
+</div><p class="mt-3 text-right text-[11px] text-muted-foreground">{format(totalEntries)} entrées parcourues (cumul des recherches)</p>
 {:else if chartData.length===0}<div class="flex min-h-40 items-center justify-center text-sm text-muted-foreground">Aucune donnée pour les périodes sélectionnées.</div>
 {:else}
 <Chart.Container {config} class="h-[180px] w-full">
