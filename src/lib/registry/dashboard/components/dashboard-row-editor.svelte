@@ -145,7 +145,8 @@
 					name,
 					operation,
 					left_calculation_uuid,
-					right_calculation_uuid
+					right_calculation_uuid,
+					hidden
 				}) => ({
 					uuid,
 					search_uuid,
@@ -153,7 +154,8 @@
 					name,
 					operation,
 					left_calculation_uuid,
-					right_calculation_uuid
+					right_calculation_uuid,
+					hidden: hidden ?? false
 				})
 			)
 		});
