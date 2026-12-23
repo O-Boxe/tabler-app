@@ -118,15 +118,15 @@
 		{:else}
 			<Chart.Container {config} class="h-[180px] w-full">
 				{#if widget.widget_type === 'chart'}
-					<LineChart data={chartData} x="period" axis="x" {series} props={{ xAxis: { tickCount: 6 } }}>
+					<LineChart data={chartData} x="period" axis="x" {series} props={{ xAxis: { tickSpacing: 80 } }}>
 						{#snippet tooltip()}<Chart.Tooltip />{/snippet}
 					</LineChart>
 				{:else if widget.widget_type === 'bar_chart'}
-					<BarChart data={chartData} x="period" axis="x" seriesLayout="group" {series} props={{ bars: { radius: 0, stroke: 'none', strokeWidth: 0 }, xAxis: { tickCount: 6 } }}>
+					<BarChart data={chartData} x="period" axis="x" seriesLayout="group" {series} props={{ bars: { radius: 0, stroke: 'none', strokeWidth: 0 }, xAxis: { tickSpacing: 80 } }}>
 						{#snippet tooltip()}<Chart.Tooltip />{/snippet}
 					</BarChart>
 				{:else}
-					<AreaChart data={chartData} x="period" axis="x" {series} props={{ xAxis: { tickCount: 6 } }}>
+					<AreaChart data={chartData} x="period" axis="x" {series} props={{ xAxis: { tickSpacing: 80 } }}>
 						{#snippet tooltip()}<Chart.Tooltip />{/snippet}
 					</AreaChart>
 				{/if}
