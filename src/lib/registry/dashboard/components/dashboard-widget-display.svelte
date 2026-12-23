@@ -60,8 +60,8 @@
 	);
 </script>
 
-{@const isKpi = widget.widget_type === 'kpi'}
-{@const singleKpi = isKpi && calculations.length === 1}
+{const isKpi = widget.widget_type === 'kpi'}
+{const singleKpi = isKpi && calculations.length === 1}
 <article class={isKpi
 	? 'flex h-full min-w-0 flex-col'
 	: 'group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md'}>
