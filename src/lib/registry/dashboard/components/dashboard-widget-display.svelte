@@ -96,15 +96,15 @@
 	{:else}
 		<Chart.Container {config} class="h-[120px] w-full">
 			{#if widget.widget_type === 'chart'}
-				<LineChart data={chartData} x="period" axis="x" {series}>
+				<LineChart data={chartData} x="period" axis="x" {series} props={{ xAxis: { tickCount: 6 } }}>
 					{#snippet tooltip()}<Chart.Tooltip />{/snippet}
 				</LineChart>
 			{:else if widget.widget_type === 'bar_chart'}
-				<BarChart data={chartData} x="period" axis="x" seriesLayout="group" {series}>
+				<BarChart data={chartData} x="period" axis="x" seriesLayout="group" {series} props={{ xAxis: { tickCount: 6 } }}>
 					{#snippet tooltip()}<Chart.Tooltip />{/snippet}
 				</BarChart>
 			{:else}
-				<AreaChart data={chartData} x="period" axis="x" {series}>
+				<AreaChart data={chartData} x="period" axis="x" {series} props={{ xAxis: { tickCount: 6 } }}>
 					{#snippet tooltip()}<Chart.Tooltip />{/snippet}
 				</AreaChart>
 			{/if}
