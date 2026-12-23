@@ -30,7 +30,7 @@ const totalEntries=$derived(result?.searches.reduce((sum,s)=>sum+s.processed_rec
 {:else if chartData.length===0}<div class="flex min-h-40 items-center justify-center text-sm text-muted-foreground">Aucune donnée pour les périodes sélectionnées.</div>
 {:else}
 <Chart.Container {config} class="h-[180px] w-full">
-{#if widget.widget_type==='chart'}<LineChart data={chartData} x="period" axis="x" {series} props={{xAxis:{tickCount:6}}}><Chart.Tooltip /></LineChart>
-{:else if widget.widget_type==='bar_chart'}<BarChart data={chartData} x="period" axis="x" seriesLayout="group" {series} props={{bars:{radius:0,stroke:'none',strokeWidth:0},xAxis:{tickCount:6}}}><Chart.Tooltip /></BarChart>
-{:else}<AreaChart data={chartData} x="period" axis="x" {series} props={{xAxis:{tickCount:6}}}><Chart.Tooltip /></AreaChart>{/if}
+{#if widget.widget_type==='chart'}<LineChart data={chartData} x="period" axis="x" {series} props={{xAxis:{tickCount:6}}}>{#snippet tooltip()}<Chart.Tooltip />{/snippet}</LineChart>
+{:else if widget.widget_type==='bar_chart'}<BarChart data={chartData} x="period" axis="x" seriesLayout="group" {series} props={{bars:{radius:0,stroke:'none',strokeWidth:0},xAxis:{tickCount:6}}}>{#snippet tooltip()}<Chart.Tooltip />{/snippet}</BarChart>
+{:else}<AreaChart data={chartData} x="period" axis="x" {series} props={{xAxis:{tickCount:6}}}>{#snippet tooltip()}<Chart.Tooltip />{/snippet}</AreaChart>{/if}
 </Chart.Container>{/if}</div></article>
