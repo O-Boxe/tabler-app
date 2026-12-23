@@ -200,8 +200,9 @@
 				(item) => item.position === i
 			)}
 			<div
-				class="group/slot flex min-h-[104px] min-w-0 flex-col justify-between rounded-lg border p-2.5 transition-colors {dropTarget===i ? "bg-muted/30" : ""}"
+				class="group/slot flex min-h-[104px] min-w-0 flex-col justify-between rounded-lg border p-2.5 transition-all duration-150 {dropTarget===i ? "border-primary bg-primary/10 ring-2 ring-primary/30 shadow-sm" : "hover:border-muted-foreground/40"}"
 				class:border-dashed={!widget}
+				class:scale-[1.01]={dropTarget === i}
 				class:border-primary={dropTarget === i}
 				ondragover={(event) => dragOver(event, i)}
 				ondragleave={() => {
@@ -209,7 +210,7 @@
 				}}
 				ondrop={(event) => void dropWidget(event, i)}
 			>
-				{#if widget}<div class="flex min-w-0 items-start gap-2">
+				{#if widget}<div class="flex min-w-0 items-start gap-2 transition-opacity" class:opacity-35={draggingWidget === widget.uuid}>
 						<button
 							type="button"
 							draggable="true"
@@ -218,7 +219,7 @@
 								draggingWidget = null;
 								dropTarget = null;
 							}}
-							class="mt-0.5 cursor-grab text-muted-foreground hover:text-foreground"
+							class="mt-0.5 cursor-grab text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing"
 							aria-label="Déplacer le widget"><GripVertical class="size-4" /></button
 						>
 						<div class="min-w-0 flex-1">
