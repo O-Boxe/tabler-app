@@ -203,6 +203,7 @@
 				class="group/slot flex min-h-[104px] min-w-0 flex-col justify-between rounded-lg border p-2.5 transition-all duration-150 {dropTarget===i ? "border-primary bg-primary/10 ring-2 ring-primary/30 shadow-sm" : "hover:border-muted-foreground/40"}"
 				class:border-dashed={!widget}
 				class:scale-[1.01]={dropTarget === i}
+				class:opacity-45={!!widget && draggingWidget === widget.uuid}
 				class:border-primary={dropTarget === i}
 				ondragover={(event) => dragOver(event, i)}
 				ondragleave={() => {
