@@ -171,7 +171,7 @@
         <Button onclick={createGroup} disabled={!newGroupName.trim()}><Plus class="mr-2 size-4"/>Créer un groupe</Button>
       </div>
     {:else}
-      <div class="flex items-center justify-end gap-1 px-2 pt-2">
+      <div class="flex w-fit items-center gap-1 px-2 py-1">
         <Button size="icon" variant="ghost" onclick={() => { newGroupName = ''; createDialogOpen = true; }} aria-label="Créer un groupe" title="Créer un groupe"><Plus class="size-4"/></Button>
         <Button size="icon" variant="ghost" onclick={() => hiddenDialogOpen = true} aria-label="Tableaux masqués" title="Tableaux masqués">
           <EyeOff class="size-4"/>
@@ -253,13 +253,13 @@
           </div>
         </section>
       {:else}
-        <Collapsible.Root open={true}>
+        <Collapsible.Root defaultOpen={true}>
           <Sidebar.Group class="px-2 py-1" class:ring-2={dropTarget === group.uuid} class:ring-sidebar-ring={dropTarget === group.uuid}
             ondragover={e => dragOver(e, group.uuid)} ondragleave={() => { if (dropTarget === group.uuid) dropTarget = null; }}
             ondrop={e => dropInGroup(e, group.uuid, items.length)}>
             <Sidebar.GroupLabel class="h-8 px-2">
-              <Collapsible.Trigger class="flex w-full items-center gap-2 text-left">
-                <ChevronRight class="size-3.5 transition-transform data-[state=open]:rotate-90"/>
+              <Collapsible.Trigger class="group flex w-full items-center gap-2 text-left">
+                <ChevronRight class="size-3.5 transition-transform group-data-[state=open]:rotate-90"/>
                 <Folder class="size-4"/>
                 <span class="min-w-0 flex-1 truncate">{group.name}</span>
               </Collapsible.Trigger>
