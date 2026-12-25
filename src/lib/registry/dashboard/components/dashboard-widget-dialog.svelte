@@ -10,6 +10,7 @@
   import AdvancedFilter from '../../custom-tables/components/advanced-filter.svelte';
   import Plus from '@lucide/svelte/icons/plus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
+  import { dashboardWidgetRegistry, dashboardWidgetTypes, getDashboardWidgetType, type DashboardWidgetType } from '../widget-type-registry';
 
   let { open = $bindable(false), rowId, widget = null, position = 0, onSaved = () => {} }: {
     open?: boolean; rowId: string; widget?: DashboardWidget|null; position?: number; onSaved?: (widget: DashboardWidget) => void;
@@ -17,7 +18,9 @@
 
   const tables = customTables.selectAll();
   let name = $state('');
-  let type = $state('kpi');
+  let type = $state<DashboardWidgetType>('kpi');
+  const selectedWidgetType = $derived(dashboardWidgetRegistry[type]);
+  const ConfigurationComponent = $derived(selectedWidgetType.component_configuration);
   let frequency = $state('month');
   let searches = $state<DashboardSearch[]>([]);
   let calculations = $state<DashboardCalculation[]>([]);
@@ -46,7 +49,7 @@
     initialized = true;
     error = '';
     name = widget?.name ?? '';
-    type = widget?.widget_type ?? 'kpi';
+    type = (widget?.widget_type ?? 'kpi') as DashboardWidgetType;
     frequency = widget?.frequency ?? 'month';
     searches = [];
     calculations = [];
@@ -168,7 +171,7 @@
     
         const payload: DashboardWidgetPayload = {
       widget: {
-        name: name.trim(), widget_type: type as 'kpi'|'chart'|'bar_chart'|'area_chart',
+        name: name.trim(), widget_type: type,
         frequency: frequency as 'day'|'month'|'year',
         position: widget?.position ?? position
       },
@@ -218,17 +221,18 @@
           <div class="grid gap-3 sm:grid-cols-2">
             <div class="space-y-2">
               <label class="text-sm font-medium">Type</label>
-              <Select.Root type="single" bind:value={type} disabled={busy}>
+              <Select.Root type="single" value={type} onValueChange={(value) => { if (getDashboardWidgetType(value)) type = value as DashboardWidgetType; }} disabled={busy}>
                 <Select.Trigger class="w-full"><Select.Value placeholder="Type"/></Select.Trigger>
-                <Select.Content><Select.Item value="kpi">Indicateur (KPI)</Select.Item><Select.Item value="chart">Graphique (ligne)</Select.Item><Select.Item value="bar_chart">Graphique en barres</Select.Item><Select.Item value="area_chart">Graphique en aire</Select.Item></Select.Content>
+                <Select.Content>
+                  {#each dashboardWidgetTypes as definition (definition.type)}
+                    <Select.Item value={definition.type}>{definition.name}</Select.Item>
+                  {/each}
+                </Select.Content>
               </Select.Root>
+              <p class="text-xs text-muted-foreground">{selectedWidgetType.description}</p>
             </div>
             <div class="space-y-2">
-              <label class="text-sm font-medium">Fréquence</label>
-              <Select.Root type="single" bind:value={frequency} disabled={busy}>
-                <Select.Trigger class="w-full"><Select.Value placeholder="Fréquence"/></Select.Trigger>
-                <Select.Content><Select.Item value="day">Jour</Select.Item><Select.Item value="month">Mois</Select.Item><Select.Item value="year">Année</Select.Item></Select.Content>
-              </Select.Root>
+              <ConfigurationComponent frequency={frequency} onFrequencyChange={(value) => frequency = value} disabled={busy}/>
             </div>
 
           </div>
