@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { AlertCircle, ArrowLeft, ArrowRight, Check, CircleCheck, CircleX, FileJson, FlaskConical, LoaderCircle, Upload } from '@lucide/svelte';
+	import { AlertCircle, ArrowLeft, ArrowRight, Check, CircleCheck, CircleX, FileJson, FlaskConical, LoaderCircle } from '@lucide/svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { post } from '#lib/api.js';
+	import ModuleImportTableCard from './module-import-table-card.svelte';
 
 	type PreviewAction = 'create' | 'update' | 'unchanged' | 'ignored';
 	type FieldPreview = { original_field_uuid: string; target_field_uuid: string | null; name: string; action: PreviewAction };
@@ -23,6 +24,8 @@
 		error: string | null;
 	};
 	type TestResult = { preview: ModulePreview; success: boolean; operations: TestOperation[] };
+	type DefinitionOperation = { op?: string; data?: { uuid?: string; table_uuid?: string } };
+	type TableOperation = TestOperation & { label: string; kind: 'table' | 'field' | 'record' };
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
@@ -39,12 +42,6 @@
 		{ id: 'preview', label: 'Prévisualisation' },
 		{ id: 'test', label: 'Test' }
 	];
-	const actionLabel: Record<PreviewAction, string> = {
-		create: 'Création',
-		update: 'Mise à jour',
-		unchanged: 'Identique',
-		ignored: 'Ignoré'
-	};
 
 	function errorMessage(value: unknown, fallback: string) {
 		if (value instanceof Error && value.message) return value.message;
@@ -111,6 +108,34 @@
 		}
 	}
 
+	function getTableOperations(tableUuid: string): TableOperation[] {
+		if (!definition || !testResult) return [];
+		const sourceOperations = definition.operations as DefinitionOperation[];
+		const recordIndexes = new Map<string, number>();
+
+		return testResult.operations.filter((result) => {
+			const source = sourceOperations[result.operation_index - 1];
+			const data = source?.data;
+			const sourceTableUuid = source?.op === 'create_custom_table' ? data?.uuid : data?.table_uuid;
+			return sourceTableUuid === tableUuid;
+		}).map((result) => {
+			const source = sourceOperations[result.operation_index - 1];
+			const data = source?.data;
+			if (source?.op === 'create_custom_table') {
+				return { ...result, label: 'Table', kind: 'table' };
+			}
+			if (source?.op === 'create_custom_table_field') {
+				const field = testResult.preview.tables
+					.find((table) => table.original_table_uuid === tableUuid)
+					?.fields.find((item) => item.original_field_uuid === data?.uuid);
+				return { ...result, label: field?.name ?? 'Champ', kind: 'field' };
+			}
+			const nextIndex = (recordIndexes.get(tableUuid) ?? 0) + 1;
+			recordIndexes.set(tableUuid, nextIndex);
+			return { ...result, label: `Enregistrement ${nextIndex}`, kind: 'record' };
+		});
+	}
+
 	function reset() {
 		step = 'file';
 		selectedFile = null;
@@ -139,7 +164,7 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="flex max-h-[90vh] w-full flex-col overflow-hidden sm:max-w-3xl">
+	<Dialog.Content class="flex max-h-[90vh] w-full flex-col overflow-hidden sm:max-w-4xl">
 		<Dialog.Header>
 			<Dialog.Title>Importer un module</Dialog.Title>
 			<Dialog.Description>
@@ -147,7 +172,7 @@
 			</Dialog.Description>
 		</Dialog.Header>
 
-		<div class="grid grid-cols-3 gap-2 border-b border-border pb-4">
+		<div class="grid grid-cols-3 gap-2 border-b border-border pb-3">
 			{#each steps as item, index}
 				<div class="flex items-center gap-2">
 					<div class="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium {steps.findIndex((entry) => entry.id === step) > index ? 'bg-primary text-primary-foreground' : item.id === step ? 'border-2 border-primary text-primary' : 'bg-muted text-muted-foreground'}">
@@ -158,7 +183,7 @@
 			{/each}
 		</div>
 
-		<div class="min-h-0 flex-1 space-y-4 overflow-y-auto py-4">
+		<div class="min-h-0 flex-1 space-y-3 overflow-y-auto py-3">
 			{#if error}
 				<div class="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
 					<AlertCircle class="mt-0.5 size-4 shrink-0" /><span>{error}</span>
@@ -176,63 +201,48 @@
 					<span class="rounded-md border border-border bg-background px-2 py-1 text-[11px] text-muted-foreground">.json</span>
 				</label>
 				{#if selectedFile}
-					<div class="rounded-lg border border-border p-3 text-sm">
+					<div class="mx-auto max-w-xl rounded-lg border border-border px-3 py-2.5 text-sm">
 						<p class="font-medium">{selectedFile.name}</p>
-						<p class="mt-1 text-xs text-muted-foreground">{(definition?.operations as unknown[] | undefined)?.length ?? 0} opérations détectées · Toutes les tables du module</p>
+						<p class="mt-1 text-xs text-muted-foreground">{(definition?.operations as unknown[] | undefined)?.length ?? 0} opérations détectées</p>
 					</div>
 				{/if}
 			{:else if step === 'preview' && preview}
-				<div class="space-y-3">
+				<div class="flex flex-wrap items-end justify-between gap-2">
 					<div>
-						<h3 class="font-medium">Changements prévus</h3>
-						<p class="text-sm text-muted-foreground">Cette étape est une analyse uniquement : aucune donnée n’est modifiée.</p>
+						<h3 class="text-sm font-semibold">Prévisualisation du module</h3>
+						<p class="text-xs text-muted-foreground">Aucune donnée n’est modifiée à cette étape.</p>
 					</div>
+					<p class="text-xs text-muted-foreground">{preview.tables.length} table{preview.tables.length > 1 ? 's' : ''}</p>
+				</div>
+				<div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
 					{#each preview.tables as table (table.original_table_uuid)}
-						<div class="space-y-3 rounded-lg border border-border p-3 ">
-							<div class="flex flex-wrap items-center gap-2">
-								<p class="font-medium">{table.plural_name}</p>
-								<span class="rounded-full bg-muted px-2 py-0.5 text-xs">{actionLabel[table.action]}</span>
-								
-							</div>
-							<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-								<div class="rounded-md bg-muted/60 p-2"><p class="text-xs text-muted-foreground">Champs créés</p><p class="text-lg font-semibold">{table.fields.filter((field) => field.action === 'create').length}</p></div>
-								<div class="rounded-md bg-muted/60 p-2"><p class="text-xs text-muted-foreground">Champs modifiés</p><p class="text-lg font-semibold">{table.fields.filter((field) => field.action === 'update').length}</p></div>
-								<div class="rounded-md bg-muted/60 p-2"><p class="text-xs text-muted-foreground">Enregistrements créés</p><p class="text-lg font-semibold">{table.records.create}</p></div>
-								<div class="rounded-md bg-muted/60 p-2"><p class="text-xs text-muted-foreground">Enregistrements modifiés</p><p class="text-lg font-semibold">{table.records.update}</p></div>
-							</div>
-							{#if table.fields.length}
-								<div class="space-y-1 border-t border-border pt-2">
-									{#each table.fields as field (field.original_field_uuid)}
-										<div class="flex items-center justify-between gap-2 text-xs"><span class="truncate">{field.name}</span><span class="shrink-0 text-muted-foreground">{actionLabel[field.action]}</span></div>
-									{/each}
-								</div>
-							{/if}
-						</div>
+						<ModuleImportTableCard {table} />
 					{/each}
 				</div>
+				{#if preview.tables.length === 0}
+					<p class="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aucune table à importer.</p>
+				{/if}
 			{:else if step === 'test' && testResult}
-				<div class="space-y-4">
-					<div class="flex items-start gap-3 rounded-lg border p-3 {testResult.success ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-destructive/30 bg-destructive/5'}">
-						{#if testResult.success}<CircleCheck class="mt-0.5 size-5 shrink-0 text-emerald-600" />{:else}<CircleX class="mt-0.5 size-5 shrink-0 text-destructive" />{/if}
-						<div><p class="font-medium">{testResult.success ? 'Test réussi' : 'Le test a rencontré des erreurs'}</p><p class="text-sm text-muted-foreground">Toutes les opérations ont été tentées dans une transaction ensuite annulée. Aucune modification n’a été conservée.</p></div>
+				<div class="flex items-start gap-2 rounded-xl border p-3 {testResult.success ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-destructive/30 bg-destructive/5'}">
+					{#if testResult.success}<CircleCheck class="mt-0.5 size-4 shrink-0 text-emerald-600" />{:else}<CircleX class="mt-0.5 size-4 shrink-0 text-destructive" />{/if}
+					<div class="min-w-0">
+						<p class="text-sm font-semibold">{testResult.success ? 'Test réussi' : 'Le test a rencontré des erreurs'}</p>
+						<p class="text-xs text-muted-foreground">Les opérations ont été exécutées dans une transaction ensuite annulée. Aucune modification n’a été conservée.</p>
 					</div>
-					<div class="space-y-2">
-						{#each testResult.operations as operation (operation.operation_index)}
-							<div class="rounded-lg border border-border p-3">
-								<div class="flex items-center gap-2">
-									{#if operation.success}<CircleCheck class="size-4 shrink-0 text-emerald-600" />{:else}<CircleX class="size-4 shrink-0 text-destructive" />{/if}
-									<span class="min-w-0 flex-1 truncate text-sm font-medium">#{operation.operation_index} · {operation.operation}</span>
-									<span class="text-xs text-muted-foreground">{actionLabel[operation.action]}</span>
-								</div>
-								{#if operation.error}<p class="mt-2 text-xs text-destructive">{operation.error}</p>{/if}
-							</div>
-						{/each}
-					</div>
+					<span class="ml-auto shrink-0 text-xs font-medium tabular-nums">{testResult.operations.filter((operation) => operation.success).length}/{testResult.operations.length} OK</span>
 				</div>
+				<div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+					{#each testResult.preview.tables as table (table.original_table_uuid)}
+						<ModuleImportTableCard {table} mode="test" operations={getTableOperations(table.original_table_uuid)} />
+					{/each}
+				</div>
+				{#if testResult.preview.tables.length === 0}
+					<p class="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aucune table dans ce test.</p>
+				{/if}
 			{/if}
 		</div>
 
-		<Dialog.Footer class="flex-row items-center justify-between border-t border-border pt-4">
+		<Dialog.Footer class="flex-row items-center justify-between border-t border-border pt-3">
 			<div>{#if step !== 'file'}<Button variant="outline" disabled={loading} onclick={goBack}><ArrowLeft class="mr-2 size-4" />Retour</Button>{/if}</div>
 			<div class="flex items-center gap-2">
 				{#if step !== 'test'}<Button variant="outline" disabled={loading} onclick={close}>Annuler</Button>{/if}
