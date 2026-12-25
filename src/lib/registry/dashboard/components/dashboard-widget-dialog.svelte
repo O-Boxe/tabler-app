@@ -221,7 +221,7 @@
           <div class="grid gap-3 sm:grid-cols-2">
             <div class="space-y-2">
               <label class="text-sm font-medium">Type</label>
-              <Select.Root type="single" value={type} onValueChange={(value) => { if (getDashboardWidgetType(value)) type = value as DashboardWidgetType; }} disabled={busy}>
+              <Select.Root type="single" items={dashboardWidgetTypes.map((item) => ({ value: item.type, label: item.name }))} value={type} onValueChange={(value) => { if (getDashboardWidgetType(value)) type = value as DashboardWidgetType; }} disabled={busy}>
                 <Select.Trigger class="w-full"><Select.Value placeholder="Type"/></Select.Trigger>
                 <Select.Content>
                   {#each dashboardWidgetTypes as definition (definition.type)}
@@ -262,7 +262,7 @@
                 </div>
                 <div class="space-y-2">
                   <label class="text-sm font-medium">Table</label>
-                  <Select.Root type="single" value={search.table_uuid} onValueChange={(value) => updateSearch(index, { table_uuid: value, date_field_uuid: '', filter: {} })} disabled={busy}>
+                  <Select.Root type="single" items={selectedTables.map((table) => ({ value: table.uuid, label: table.plural_name }))} value={search.table_uuid} onValueChange={(value) => updateSearch(index, { table_uuid: value, date_field_uuid: '', filter: {} })} disabled={busy}>
                     <Select.Trigger class="w-full"><Select.Value placeholder="Sélectionner une table"/></Select.Trigger>
                     <Select.Content>
                       {#each selectedTables as table (table.uuid)}
@@ -274,7 +274,7 @@
               </div>
               <div class="space-y-2">
                 <label class="text-sm font-medium">Champ de date</label>
-                <Select.Root type="single" value={search.date_field_uuid} onValueChange={(value) => updateSearch(index, { date_field_uuid: value })} disabled={busy || !search.table_uuid}>
+                <Select.Root type="single" items={dateFieldsFor(search.table_uuid).map((field) => ({ value: field.uuid, label: `${field.name} · ${field.field_type}` }))} value={search.date_field_uuid} onValueChange={(value) => updateSearch(index, { date_field_uuid: value })} disabled={busy || !search.table_uuid}>
                   <Select.Trigger class="w-full"><Select.Value placeholder="Sélectionner un champ temporel"/></Select.Trigger>
                   <Select.Content>
                     {#each dateFieldsFor(search.table_uuid) as field (field.uuid)}
@@ -323,7 +323,7 @@
                 </div>
                 <div class="space-y-2">
                   <label class="text-sm font-medium">Opération</label>
-                  <Select.Root type="single" value={calculation.operation} onValueChange={(value) => updateCalculation(index, {
+                  <Select.Root type="single" items={[{ value: "sum", label: "Somme" }, { value: "average", label: "Moyenne" }, { value: "count", label: "Compter les entrées" }, { value: "add", label: "Addition" }, { value: "subtract", label: "Soustraction" }, { value: "multiply", label: "Multiplication" }, { value: "divide", label: "Division" }]} value={calculation.operation} onValueChange={(value) => updateCalculation(index, {
                     operation: value, search_uuid: null, field_uuid: null, left_calculation_uuid: null, right_calculation_uuid: null
                   })} disabled={busy}>
                     <Select.Trigger class="w-full"><Select.Value placeholder="Opération"/></Select.Trigger>
@@ -339,7 +339,7 @@
                 <div class="grid gap-3 sm:grid-cols-2">
                   <div class="space-y-2">
                     <label class="text-sm font-medium">Recherche source</label>
-                    <Select.Root type="single" value={calculation.search_uuid ?? ''} onValueChange={(value) => updateCalculation(index, { search_uuid: value, field_uuid: null })} disabled={busy}>
+                    <Select.Root type="single" items={searches.map((search) => ({ value: search.uuid, label: search.name || "Recherche sans nom" }))} value={calculation.search_uuid ?? ''} onValueChange={(value) => updateCalculation(index, { search_uuid: value, field_uuid: null })} disabled={busy}>
                       <Select.Trigger class="w-full"><Select.Value placeholder="Sélectionner une recherche"/></Select.Trigger>
                       <Select.Content>
                         {#each searches as search (search.uuid)}<Select.Item value={search.uuid} label={search.name || 'Recherche sans nom'}>{search.name || 'Recherche sans nom'}</Select.Item>{/each}
@@ -349,7 +349,7 @@
                   {#if calculation.operation === 'sum' || calculation.operation === 'average'}
                   <div class="space-y-2">
                     <label class="text-sm font-medium">Champ numérique</label>
-                    <Select.Root type="single" value={calculation.field_uuid ?? ''} onValueChange={(value) => updateCalculation(index, { field_uuid: value })} disabled={busy || !calculation.search_uuid}>
+                    <Select.Root type="single" items={numericFieldsFor(searches.find((item) => item.uuid === calculation.search_uuid)?.table_uuid ?? "").map((field) => ({ value: field.uuid, label: field.name }))} value={calculation.field_uuid ?? ''} onValueChange={(value) => updateCalculation(index, { field_uuid: value })} disabled={busy || !calculation.search_uuid}>
                       <Select.Trigger class="w-full"><Select.Value placeholder="Sélectionner un champ"/></Select.Trigger>
                       <Select.Content>
                         {#each numericFieldsFor(searches.find((item) => item.uuid === calculation.search_uuid)?.table_uuid ?? '') as field (field.uuid)}
@@ -365,7 +365,7 @@
                   {#each [0, 1] as side}
                     <div class="space-y-2">
                       <label class="text-sm font-medium">{side === 0 ? 'Premier calcul' : 'Second calcul'}</label>
-                      <Select.Root type="single" value={(side === 0 ? calculation.left_calculation_uuid : calculation.right_calculation_uuid) ?? ''} onValueChange={(value) => updateCalculation(index, side === 0 ? { left_calculation_uuid: value } : { right_calculation_uuid: value })} disabled={busy}>
+                      <Select.Root type="single" items={calculations.slice(0, index).map((previous) => ({ value: previous.uuid, label: previous.name || `Calcul ${calculations.indexOf(previous) + 1}` }))} value={(side === 0 ? calculation.left_calculation_uuid : calculation.right_calculation_uuid) ?? ''} onValueChange={(value) => updateCalculation(index, side === 0 ? { left_calculation_uuid: value } : { right_calculation_uuid: value })} disabled={busy}>
                         <Select.Trigger class="w-full"><Select.Value placeholder="Choisir un calcul précédent"/></Select.Trigger>
                         <Select.Content>
                           {#each calculations.slice(0, index) as previous (previous.uuid)}
