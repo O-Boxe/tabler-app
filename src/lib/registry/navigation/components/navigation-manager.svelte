@@ -52,6 +52,8 @@
 	let editingGroup = $state<string | null>(null);
 	let editingName = $state('');
 	let dragging = $state<{ kind: 'table' | 'sheet'; uuid: string; fromGroup?: string } | null>(null);
+	let draggingGroup = $state<string | null>(null);
+	let groupDropIndicator = $state<{ uuid: string; side: 'before' | 'after' } | null>(null);
 	let dropTarget = $state<string | null>(null);
 	let dropIndicator = $state<{
 		groupUuid: string;
@@ -105,6 +107,45 @@
 	}
 	function contentFor(groupUuid: string) {
 		return $contents.find((c) => c.group_uuid === groupUuid);
+	}
+	function startGroupDrag(event: DragEvent, groupUuid: string) {
+		if (!editMode) {
+			event.preventDefault();
+			return;
+		}
+		draggingGroup = groupUuid;
+		event.dataTransfer?.setData('text/plain', JSON.stringify({ kind: 'group', uuid: groupUuid }));
+		if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+	}
+	async function dropGroupOnGroup(event: DragEvent, targetUuid: string, targetIndex: number) {
+		if (!editMode || !draggingGroup) return;
+		event.preventDefault();
+		event.stopPropagation();
+		const sourceUuid = draggingGroup;
+		draggingGroup = null;
+		groupDropIndicator = null;
+		if (sourceUuid === targetUuid) return;
+		const ordered = [...$groups].sort((a, b) => a.position - b.position);
+		const originalOrder = ordered.map((group) => group.uuid);
+		const sourceIndex = ordered.findIndex((group) => group.uuid === sourceUuid);
+		if (sourceIndex < 0) return;
+		const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
+		const insertAfter = event.clientY >= bounds.top + bounds.height / 2;
+		let insertAt = targetIndex + (insertAfter ? 1 : 0);
+		const [moved] = ordered.splice(sourceIndex, 1);
+		if (sourceIndex < insertAt) insertAt -= 1;
+		ordered.splice(Math.max(0, Math.min(insertAt, ordered.length)), 0, moved);
+		if (ordered.every((group, index) => group.uuid === originalOrder[index])) return;
+		try {
+			for (let index = 0; index < ordered.length; index++) {
+				if (ordered[index].position !== index) {
+					await navigationApi.updateGroup(ordered[index].uuid, { position: index });
+				}
+			}
+			await registerNavigation();
+		} catch {
+			error = 'Impossible de réorganiser les groupes.';
+		}
 	}
 	function startDrag(event: DragEvent, kind: 'table' | 'sheet', uuid: string, fromGroup?: string) {
 		if (!isSettings && !editMode) {
@@ -506,8 +547,20 @@
 				</section>
 			{:else}
 				<Sidebar.Group
-					class="px-2 py-0.5"
-					ondragover={(e) => dragOver(e, group.uuid)}
+					class={`px-2 py-0.5 ${groupDropIndicator?.uuid === group.uuid ? (groupDropIndicator.side === 'before' ? 'border-t-2 border-primary' : 'border-b-2 border-primary') : ''} ${draggingGroup === group.uuid ? 'opacity-40' : ''}`}
+					ondragover={(e) => {
+						if (editMode && draggingGroup) {
+							e.preventDefault();
+							const bounds = (e.currentTarget as HTMLElement).getBoundingClientRect();
+							groupDropIndicator = { uuid: group.uuid, side: e.clientY >= bounds.top + bounds.height / 2 ? 'after' : 'before' };
+						} else dragOver(e, group.uuid);
+					}}
+					ondragleave={() => {
+						if (dropTarget === group.uuid) dropTarget = null;
+						if (groupDropIndicator?.uuid === group.uuid) groupDropIndicator = null;
+					}}
+					ondrop={(e) => draggingGroup ? dropGroupOnGroup(e, group.uuid, $groups.findIndex((g) => g.uuid === group.uuid)) : dropInGroup(e, group.uuid, items.length)}
+				> dragOver(e, group.uuid)}
 					ondragleave={() => {
 						if (dropTarget === group.uuid) dropTarget = null;
 					}}
@@ -519,8 +572,19 @@
 								<Sidebar.MenuItem {...props}>
 									<Sidebar.MenuButton tooltipContent={group.name}>
 										{#snippet child({ props })}
-											<button type="button" class="flex w-full items-center gap-2" {...props}>
-												<Folder class="size-4 shrink-0" />
+											<button
+								type="button"
+								class="flex w-full items-center gap-2"
+								draggable={editMode}
+								ondragstart={(e) => startGroupDrag(e, group.uuid)}
+								ondragend={() => {
+									draggingGroup = null;
+									groupDropIndicator = null;
+								}}
+								{...props}
+							>
+												{#if editMode}<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground" />{/if}
+								<Folder class="size-4 shrink-0" />
 												<span class="min-w-0 flex-1 truncate text-left">{group.name}</span>
 											</button>
 										{/snippet}
@@ -603,6 +667,26 @@
 				</Sidebar.Group>
 			{/if}
 
+			{#if isSettings && $hidden.length > 0}
+				<section class="space-y-2">
+					<h3 class="text-sm font-semibold">Tableaux masqués</h3>
+					<div class="divide-y rounded-lg border">
+						{#each $hidden as item (item.uuid)}
+							{@const table = $tables.find((t) => t.uuid === item.uuid)}
+							{#if table}
+								<div class="flex items-center gap-2 px-3 py-2 text-sm">
+									<Database class="size-4 text-muted-foreground" /><span class="flex-1"
+										>{table.plural_name}</span
+									><Button size="sm" variant="outline" onclick={() => showTable(table.uuid)}
+										><Eye class="mr-2 size-4" />Afficher</Button
+									>
+								</div>
+							{/if}
+						{/each}
+					</div>
+				</section>
+			{/if}
+		{/each}
 			{#if isSettings}
 				<section
 					class="rounded-lg border border-dashed p-3"
@@ -660,7 +744,7 @@
 							</p>{/if}
 					</div>
 				</section>
-			{:else if ungroupedTables.length > 0 || ungroupedSheets.length > 0}
+			{:else}
 				<Sidebar.Group
 					class="px-2 py-1"
 					ondragover={(e) => dragOver(e, 'ungrouped')}
@@ -717,25 +801,5 @@
 				</Sidebar.Group>
 			{/if}
 
-			{#if isSettings && $hidden.length > 0}
-				<section class="space-y-2">
-					<h3 class="text-sm font-semibold">Tableaux masqués</h3>
-					<div class="divide-y rounded-lg border">
-						{#each $hidden as item (item.uuid)}
-							{@const table = $tables.find((t) => t.uuid === item.uuid)}
-							{#if table}
-								<div class="flex items-center gap-2 px-3 py-2 text-sm">
-									<Database class="size-4 text-muted-foreground" /><span class="flex-1"
-										>{table.plural_name}</span
-									><Button size="sm" variant="outline" onclick={() => showTable(table.uuid)}
-										><Eye class="mr-2 size-4" />Afficher</Button
-									>
-								</div>
-							{/if}
-						{/each}
-					</div>
-				</section>
-			{/if}
-		{/each}
 	</div>
 {/if}
