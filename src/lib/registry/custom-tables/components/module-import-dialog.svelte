@@ -31,11 +31,12 @@
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
-	let step = $state<'file' | 'configure' | 'preview' | 'test'>('file');
+	let step = $state<'file' | 'configure' | 'preview' | 'test' | 'done'>('file');
 	let selectedFile = $state<File | null>(null);
 	let definition = $state<Record<string, unknown> | null>(null);
 	let preview = $state<ModulePreview | null>(null);
 	let testResult = $state<TestResult | null>(null);
+	let importResult = $state<TestResult | null>(null);
 	let loading = $state(false);
 	let error = $state('');
 
@@ -43,7 +44,8 @@
 		{ id: 'file', label: 'Fichier' },
 		{ id: 'configure', label: 'Configuration' },
 		{ id: 'preview', label: 'Prévisualisation' },
-		{ id: 'test', label: 'Test' }
+		{ id: 'test', label: 'Test' },
+		{ id: 'done', label: 'Importé' }
 	];
 
 	function errorMessage(value: unknown, fallback: string) {
@@ -68,6 +70,7 @@
 			definition = data;
 			preview = null;
 			testResult = null;
+			importResult = null;
 			error = '';
 		} catch (fileError) {
 			error = errorMessage(fileError, 'Impossible de lire ce fichier JSON.');
@@ -89,6 +92,23 @@
 			step = 'preview';
 		} catch (requestError) {
 			error = errorMessage(requestError, 'Impossible de prévisualiser ce module.');
+		} finally {
+			loading = false;
+		}
+	}
+
+	async function runImport() {
+		if (!definition || !testResult?.success || loading) return;
+		loading = true;
+		error = '';
+		try {
+			const result = await post('/modules/imports/execute', definition) as TestResult;
+			if (!result || !result.success || !Array.isArray(result.operations))
+				throw new Error('L’import définitif a échoué.');
+			importResult = result;
+			step = 'done';
+		} catch (requestError) {
+			error = errorMessage(requestError, 'Impossible d’importer définitivement ce module.');
 		} finally {
 			loading = false;
 		}
@@ -145,6 +165,7 @@
 		definition = null;
 		preview = null;
 		testResult = null;
+		importResult = null;
 		error = '';
 		loading = false;
 	}
@@ -176,7 +197,7 @@
 			</Dialog.Description>
 		</Dialog.Header>
 
-		<div class="grid grid-cols-4 gap-2 border-b border-border pb-3">
+		<div class="grid grid-cols-5 gap-2 border-b border-border pb-3">
 			{#each steps as item, index}
 				<div class="flex items-center gap-2">
 					<div class="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium {steps.findIndex((entry) => entry.id === step) > index ? 'bg-primary text-primary-foreground' : item.id === step ? 'border-2 border-primary text-primary' : 'bg-muted text-muted-foreground'}">
@@ -248,19 +269,35 @@
 				{#if testResult.preview.tables.length === 0}
 					<p class="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aucune table dans ce test.</p>
 				{/if}
+			{:else if step === 'done' && importResult}
+				<div class="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
+					<CircleCheck class="mt-0.5 size-5 shrink-0 text-emerald-600" />
+					<div class="min-w-0">
+						<p class="text-sm font-semibold">Module importé avec succès</p>
+						<p class="text-xs text-muted-foreground">Les tables, champs et enregistrements ont été enregistrés définitivement.</p>
+						<p class="mt-2 text-xs tabular-nums text-muted-foreground">{importResult.operations.length} opérations traitées.</p>
+					</div>
+				</div>
+				<div class="flex w-full flex-col gap-3">
+					{#each importResult.preview.tables as table (table.original_table_uuid)}
+						<ModuleImportTablePreviewCard {table} />
+					{/each}
+				</div>
 			{/if}
 		</div>
 
 		<Dialog.Footer class="flex-row items-center justify-between border-t border-border pt-3">
 			<div>{#if step !== 'file'}<Button variant="outline" disabled={loading} onclick={goBack}><ArrowLeft class="mr-2 size-4" />Retour</Button>{/if}</div>
 			<div class="flex items-center gap-2">
-				{#if step !== 'test'}<Button variant="outline" disabled={loading} onclick={close}>Annuler</Button>{/if}
+				{#if step !== 'test' && step !== 'done'}<Button variant="outline" disabled={loading} onclick={close}>Annuler</Button>{/if}
 				{#if step === 'file'}
 					<Button disabled={!definition || loading} onclick={() => (step = 'configure')}><ArrowRight class="mr-2 size-4" />Configurer l’import</Button>
 				{:else if step === 'configure'}
 					<Button disabled={!definition || loading} onclick={runPreview}>{#if loading}<LoaderCircle class="mr-2 size-4 animate-spin" />{:else}<ArrowRight class="mr-2 size-4" />{/if}Prévisualiser</Button>
 				{:else if step === 'preview'}
 					<Button disabled={!preview || loading} onclick={runTest}>{#if loading}<LoaderCircle class="mr-2 size-4 animate-spin" />{:else}<FlaskConical class="mr-2 size-4" />{/if}Tester l’import</Button>
+				{:else if step === 'test'}
+					<Button disabled={!testResult?.success || loading} onclick={runImport}>{#if loading}<LoaderCircle class="mr-2 size-4 animate-spin" />{:else}<Check class="mr-2 size-4" />{/if}Importer définitivement</Button>
 				{:else}
 					<Button onclick={close}>Terminer</Button>
 				{/if}
