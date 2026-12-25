@@ -17,5 +17,5 @@
       <Select.Item value="year" label="Année">Année</Select.Item>
     </Select.Content>
   </Select.Root>
-  <p class="text-xs text-muted-foreground">Le KPI reste global ; cette période sert à déterminer la valeur de référence affichée.</p>
+  <p class="text-xs text-muted-foreground">Les calculs restent globaux ; cette période sert à déterminer la valeur de référence affichée.</p>
 </section>
