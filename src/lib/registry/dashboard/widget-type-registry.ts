@@ -2,11 +2,12 @@ import type { Component } from 'svelte';
 import KpiWidgetConfiguration from './components/configuration/kpi-widget-configuration.svelte';
 import ChartWidgetConfiguration from './components/configuration/chart-widget-configuration.svelte';
 import KpiWidgetView from './components/views/kpi-widget-view.svelte';
+import PieChartWidgetView from './components/views/pie-chart-widget-view.svelte';
 import LineChartWidgetView from './components/views/line-chart-widget-view.svelte';
 import BarChartWidgetView from './components/views/bar-chart-widget-view.svelte';
 import AreaChartWidgetView from './components/views/area-chart-widget-view.svelte';
 
-export type DashboardWidgetType = 'kpi' | 'chart' | 'bar_chart' | 'area_chart';
+export type DashboardWidgetType = 'kpi' | 'pie_chart' | 'chart' | 'bar_chart' | 'area_chart';
 
 export interface WidgetConfigurationProps {
   frequency: 'day' | 'month' | 'year';
@@ -35,6 +36,14 @@ export const dashboardWidgetRegistry: Record<DashboardWidgetType, DashboardWidge
     description: 'Affiche des indicateurs calculés sur l’ensemble des données.',
     component_configuration: KpiWidgetConfiguration,
     component_view: KpiWidgetView,
+    calculation_scope: 'global'
+  },
+  pie_chart: {
+    type: 'pie_chart',
+    name: 'Graphique circulaire',
+    description: 'Répartit les valeurs globales des calculs en parts d’un total.',
+    component_configuration: KpiWidgetConfiguration,
+    component_view: PieChartWidgetView,
     calculation_scope: 'global'
   },
   chart: {
