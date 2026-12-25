@@ -261,7 +261,7 @@
 {#if loading}
 	<p class="p-4 text-sm text-muted-foreground">Chargement de la navigation…</p>
 {:else}
-	<div class={isSettings ? 'w-full space-y-5' : 'space-y-3'}>
+	<div class={isSettings ? 'w-full space-y-5' : 'space-y-1'}>
 		{#if error}<p class="text-sm text-destructive" role="alert">{error}</p>{/if}
 		{#if isSettings}
 			<div class="flex flex-wrap items-center gap-2">
@@ -276,10 +276,11 @@
 				>
 			</div>
 		{:else}
-			<div class="flex items-center justify-end gap-1 px-2 pt-2">
+			<div class="flex h-8 items-center gap-1 px-2">
 				<Button
 					size="icon"
 					variant="ghost"
+					class="size-7"
 					onclick={() => {
 						newGroupName = '';
 						createDialogOpen = true;
@@ -447,20 +448,18 @@
 					</div>
 				</section>
 			{:else}
-				<Collapsible.Root open={true}>
-					<Sidebar.Group
-						class="px-2 py-1 {dropTarget === group.uuid ? 'ring-2' : ''} {dropTarget === group.uuid
-							? ''
-							: 'dropTarget === group.uuid'}"
-						ondragover={(e) => dragOver(e, group.uuid)}
-						ondragleave={() => {
-							if (dropTarget === group.uuid) dropTarget = null;
-						}}
-						ondrop={(e) => dropInGroup(e, group.uuid, items.length)}
-					>
-						<Sidebar.GroupLabel class="h-8 px-2">
-							<Collapsible.Trigger class="flex w-full items-center gap-2 text-left">
-								<ChevronRight class="size-3.5 transition-transform data-[state=open]:rotate-90" />
+				<Sidebar.Group
+					class="px-2 py-1 {dropTarget === group.uuid ? 'ring-2 ring-primary' : ''}"
+					ondragover={(e) => dragOver(e, group.uuid)}
+					ondragleave={() => {
+						if (dropTarget === group.uuid) dropTarget = null;
+					}}
+					ondrop={(e) => dropInGroup(e, group.uuid, items.length)}
+				>
+					<Collapsible.Root open={true}>
+						<Sidebar.GroupLabel class="h-7 px-2">
+							<Collapsible.Trigger class="group flex w-full items-center gap-2 text-left">
+								<ChevronRight class="size-3.5 transition-transform group-data-[state=open]:rotate-90" />
 								<Folder class="size-4" />
 								<span class="min-w-0 flex-1 truncate">{group.name}</span>
 							</Collapsible.Trigger>
@@ -513,8 +512,8 @@
 								</Sidebar.Menu>
 							</Sidebar.GroupContent>
 						</Collapsible.Content>
-					</Sidebar.Group>
-				</Collapsible.Root>
+					</Collapsible.Root>
+				</Sidebar.Group>
 			{/if}
 
 			{#if isSettings}
