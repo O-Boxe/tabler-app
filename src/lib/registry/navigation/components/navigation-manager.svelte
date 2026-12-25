@@ -113,6 +113,10 @@
 			event.preventDefault();
 			return;
 		}
+		dragging = null;
+		dropTarget = null;
+		dropIndicator = null;
+		groupDropIndicator = null;
 		draggingGroup = groupUuid;
 		event.dataTransfer?.setData('text/plain', JSON.stringify({ kind: 'group', uuid: groupUuid }));
 		if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
@@ -207,8 +211,10 @@
 		kind: 'table' | 'sheet',
 		uuid: string
 	) {
-		if (!isSettings && !editMode) return;
-		if (!isSettings && !editMode) return;
+		if ((!isSettings && !editMode) || draggingGroup) {
+			dropIndicator = null;
+			return;
+		}
 		event.preventDefault();
 		event.stopPropagation();
 		const element = event.currentTarget as HTMLElement;
