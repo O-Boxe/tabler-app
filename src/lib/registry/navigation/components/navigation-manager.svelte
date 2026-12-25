@@ -276,7 +276,7 @@
 				>
 			</div>
 		{:else}
-			<div class="flex h-8 items-center gap-1 px-2">
+			<div class="flex h-7 items-center gap-1 px-2 py-0">
 				<Button
 					size="icon"
 					variant="ghost"
@@ -449,70 +449,94 @@
 				</section>
 			{:else}
 				<Sidebar.Group
-					class="px-2 py-1 {dropTarget === group.uuid ? 'ring-2 ring-primary' : ''}"
+					class="px-2 py-0.5"
 					ondragover={(e) => dragOver(e, group.uuid)}
 					ondragleave={() => {
 						if (dropTarget === group.uuid) dropTarget = null;
 					}}
 					ondrop={(e) => dropInGroup(e, group.uuid, items.length)}
 				>
-					<Collapsible.Root open={true}>
-						<Sidebar.GroupLabel class="h-7 px-2">
-							<Collapsible.Trigger class="group flex w-full items-center gap-2 text-left">
-								<ChevronRight class="size-3.5 transition-transform group-data-[state=open]:rotate-90" />
-								<Folder class="size-4" />
-								<span class="min-w-0 flex-1 truncate">{group.name}</span>
-							</Collapsible.Trigger>
-						</Sidebar.GroupLabel>
-						<Collapsible.Content>
-							<Sidebar.GroupContent>
-								<Sidebar.Menu class="ml-1 border-l pl-2">
-									{#each items as entry, index (`${entry.kind}-${entry.uuid}`)}
-										{@const table =
-											entry.kind === 'table'
-												? $tables.find((t) => t.uuid === entry.uuid)
-												: undefined}
-										{@const sheet =
-											entry.kind === 'sheet'
-												? sheets.find((s) => s.uuid === entry.uuid)
-												: undefined}
-										<Sidebar.MenuItem>
-											<div
-												draggable="true"
-												ondragstart={(e) => startDrag(e, entry.kind, entry.uuid, group.uuid)}
-												ondragend={() => {
-													dragging = null;
-													dropTarget = null;
-													dropIndicator = null;
-												}}
-												ondragover={(e) =>
-													showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
-												ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
-												class={`relative flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}
-											>
-												<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground" />
+					<Sidebar.Menu>
+						<Collapsible.Root open={true}>
+							{#snippet child({ props })}
+								<Sidebar.MenuItem {...props}>
+									<Sidebar.MenuButton tooltipContent={group.name}>
+										{#snippet child({ props })}
+											<button type="button" class="flex w-full items-center gap-2" {...props}>
+												<Folder class="size-4 shrink-0" />
+												<span class="min-w-0 flex-1 truncate text-left">{group.name}</span>
+											</button>
+										{/snippet}
+									</Sidebar.MenuButton>
+									<Collapsible.Trigger>
+										{#snippet child({ props })}
+											<Sidebar.MenuAction {...props} class="data-[state=open]:rotate-90">
+											<ChevronRight />
+											<span class="sr-only">Afficher ou masquer le groupe</span>
+										</Sidebar.MenuAction>
+										{/snippet}
+									</Collapsible.Trigger>
+									<Collapsible.Content>
+										<Sidebar.MenuSub>
+											{#each items as entry, index (`${entry.kind}-${entry.uuid}`)}
+												{@const table =
+													entry.kind === 'table' ? $tables.find((t) => t.uuid === entry.uuid) : undefined}
+												{@const sheet =
+													entry.kind === 'sheet' ? sheets.find((s) => s.uuid === entry.uuid) : undefined}
 												{#if table && !$hidden.some((h) => h.uuid === table.uuid)}
-													<Database class="size-4 shrink-0" />
-													<a
-														class="min-w-0 flex-1 truncate"
-														href={localizeHref(`${path.home}/tables/${table.uuid}`)}
-														>{table.plural_name}</a
-													>
+													<Sidebar.MenuSubItem>
+														<Sidebar.MenuSubButton>
+															{#snippet child({ props })}
+																<a
+																	draggable="true"
+																	ondragstart={(e) => startDrag(e, entry.kind, entry.uuid, group.uuid)}
+																	ondragend={() => {
+																		dragging = null;
+																		dropTarget = null;
+																		dropIndicator = null;
+																	}}
+																	ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
+																	ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
+																	class={`relative ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}
+																	{...props}
+																>
+																	<Database class="size-4 shrink-0" />
+																	<span>{table.plural_name}</span>
+																</a>
+															{/snippet}
+													</Sidebar.MenuSubButton>
+													</Sidebar.MenuSubItem>
 												{:else if sheet}
-													<LayoutDashboard class="size-4 shrink-0" />
-													<a
-														class="min-w-0 flex-1 truncate"
-														href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}
-														>{sheet.name}</a
-													>
+													<Sidebar.MenuSubItem>
+														<Sidebar.MenuSubButton>
+															{#snippet child({ props })}
+																<a
+																	draggable="true"
+																	ondragstart={(e) => startDrag(e, entry.kind, entry.uuid, group.uuid)}
+																	ondragend={() => {
+																		dragging = null;
+																		dropTarget = null;
+																		dropIndicator = null;
+																	}}
+																	ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
+																	ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
+																	class={`relative ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}
+																	{...props}
+															>
+																	<LayoutDashboard class="size-4 shrink-0" />
+																	<span>{sheet.name}</span>
+																</a>
+															{/snippet}
+													</Sidebar.MenuSubButton>
+													</Sidebar.MenuSubItem>
 												{/if}
-											</div>
-										</Sidebar.MenuItem>
-									{/each}
-								</Sidebar.Menu>
-							</Sidebar.GroupContent>
-						</Collapsible.Content>
-					</Collapsible.Root>
+											{/each}
+										</Sidebar.MenuSub>
+									</Collapsible.Content>
+								</Sidebar.MenuItem>
+							{/snippet}
+						</Collapsible.Root>
+					</Sidebar.Menu>
 				</Sidebar.Group>
 			{/if}
 
