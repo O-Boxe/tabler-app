@@ -875,9 +875,8 @@
 										}}
 										class="flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent"
 									>
-										<GripVertical
-											class="size-3.5 cursor-grab text-muted-foreground"
-										/><LayoutDashboard class="size-4" />
+										{#if editMode}<GripVertical class="size-3.5 cursor-grab text-muted-foreground" />{/if}
+										<LayoutDashboard class="size-4" />
 										<a
 											class="min-w-0 flex-1 truncate"
 											href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a
