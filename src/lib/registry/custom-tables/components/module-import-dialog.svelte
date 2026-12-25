@@ -24,10 +24,7 @@
 	};
 	type TestResult = { preview: ModulePreview; success: boolean; operations: TestOperation[] };
 
-	let {
-		open = $bindable(false),
-		table_uuid
-	}: { open?: boolean; table_uuid: string } = $props();
+	let { open = $bindable(false) }: { open?: boolean } = $props();
 
 	let step = $state<'file' | 'preview' | 'test'>('file');
 	let selectedFile = $state<File | null>(null);
@@ -42,7 +39,6 @@
 		{ id: 'preview', label: 'Prévisualisation' },
 		{ id: 'test', label: 'Test' }
 	];
-	const currentTable = $derived(preview?.tables.find((table) => table.original_table_uuid === table_uuid));
 	const actionLabel: Record<PreviewAction, string> = {
 		create: 'Création',
 		update: 'Mise à jour',
@@ -68,13 +64,6 @@
 			const data = parsed as Record<string, unknown>;
 			if (typeof data.module_uuid !== 'string' || !Array.isArray(data.operations))
 				throw new Error('Le fichier doit contenir « module_uuid » et « operations ».');
-			const containsTable = data.operations.some((operation) => {
-				if (!operation || typeof operation !== 'object') return false;
-				const item = operation as { op?: unknown; data?: { uuid?: unknown } };
-				return item.op === 'create_custom_table' && item.data?.uuid === table_uuid;
-			});
-			if (!containsTable)
-				throw new Error('Ce module ne contient pas la définition de la table actuellement ouverte.');
 			selectedFile = file;
 			definition = data;
 			preview = null;
@@ -95,8 +84,6 @@
 			const result = await post('/modules/imports/preview', definition) as ModulePreview;
 			if (!result || !Array.isArray(result.tables))
 				throw new Error('La réponse de prévisualisation est invalide.');
-			if (!result.tables.some((table) => table.original_table_uuid === table_uuid))
-				throw new Error('La table sélectionnée est absente de la prévisualisation.');
 			preview = result;
 			testResult = null;
 			step = 'preview';
@@ -191,7 +178,7 @@
 				{#if selectedFile}
 					<div class="rounded-lg border border-border p-3 text-sm">
 						<p class="font-medium">{selectedFile.name}</p>
-						<p class="mt-1 text-xs text-muted-foreground">{(definition?.operations as unknown[] | undefined)?.length ?? 0} opérations détectées · Table cible : {table_uuid}</p>
+						<p class="mt-1 text-xs text-muted-foreground">{(definition?.operations as unknown[] | undefined)?.length ?? 0} opérations détectées · Toutes les tables du module</p>
 					</div>
 				{/if}
 			{:else if step === 'preview' && preview}
@@ -201,11 +188,11 @@
 						<p class="text-sm text-muted-foreground">Cette étape est une analyse uniquement : aucune donnée n’est modifiée.</p>
 					</div>
 					{#each preview.tables as table (table.original_table_uuid)}
-						<div class="space-y-3 rounded-lg border border-border p-3 {table.original_table_uuid === table_uuid ? 'border-primary/50 bg-primary/[0.03]' : ''}">
+						<div class="space-y-3 rounded-lg border border-border p-3 ">
 							<div class="flex flex-wrap items-center gap-2">
 								<p class="font-medium">{table.plural_name}</p>
 								<span class="rounded-full bg-muted px-2 py-0.5 text-xs">{actionLabel[table.action]}</span>
-								{#if table.original_table_uuid === table_uuid}<span class="text-xs text-primary">Table ouverte</span>{/if}
+								
 							</div>
 							<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
 								<div class="rounded-md bg-muted/60 p-2"><p class="text-xs text-muted-foreground">Champs créés</p><p class="text-lg font-semibold">{table.fields.filter((field) => field.action === 'create').length}</p></div>
