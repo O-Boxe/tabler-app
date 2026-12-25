@@ -47,6 +47,8 @@
 	let error = $state('');
 	let newGroupName = $state('');
 	let createDialogOpen = $state(false);
+	let createSheetDialogOpen = $state(false);
+	let newSheetName = $state('');
 	let hiddenDialogOpen = $state(false);
 	let editMode = $state(false);
 	let editingGroup = $state<string | null>(null);
@@ -104,6 +106,19 @@
 	}
 	async function loadSheets() {
 		sheets = await dashboardApi.sheets();
+	}
+	async function createSheet(): Promise<boolean> {
+		const name = newSheetName.trim();
+		if (!name) return false;
+		try {
+			await dashboardApi.createSheet(name);
+			newSheetName = '';
+			await loadSheets();
+			return true;
+		} catch {
+			error = 'Impossible de créer la feuille de calcul.';
+			return false;
+		}
 	}
 	function contentFor(groupUuid: string) {
 		return $contents.find((c) => c.group_uuid === groupUuid);
@@ -404,6 +419,15 @@
 								<FolderPlusCorner class="mr-2 size-4" />
 								Créer un groupe
 							</DropdownMenu.Item>
+							<DropdownMenu.Item
+								onSelect={() => {
+									newSheetName = '';
+									createSheetDialogOpen = true;
+								}}
+							>
+								<LayoutDashboard class="mr-2 size-4" />
+								Ajouter une feuille de calcul
+							</DropdownMenu.Item>
 							<DropdownMenu.Item onSelect={() => (hiddenDialogOpen = true)}>
 								<EyeOff class="mr-2 size-4" />
 								Tableaux masqués
@@ -446,6 +470,30 @@
 							disabled={!newGroupName.trim()}
 							onclick={async () => {
 								if (await createGroup()) createDialogOpen = false;
+							}}>Créer</Button
+						>
+					</Dialog.Footer>
+				</Dialog.Content>
+			</Dialog.Root>
+			<Dialog.Root bind:open={createSheetDialogOpen}>
+				<Dialog.Content class="sm:max-w-sm">
+					<Dialog.Header>
+						<Dialog.Title>Ajouter une feuille de calcul</Dialog.Title>
+						<Dialog.Description>Donnez un nom à votre nouvelle feuille de calcul.</Dialog.Description>
+					</Dialog.Header>
+					<Input
+						placeholder="Nom de la feuille"
+						bind:value={newSheetName}
+						onkeydown={async (e) => {
+							if (e.key === 'Enter' && (await createSheet())) createSheetDialogOpen = false;
+						}}
+					/>
+					<Dialog.Footer>
+						<Button variant="outline" onclick={() => (createSheetDialogOpen = false)}>Annuler</Button>
+						<Button
+							disabled={!newSheetName.trim()}
+							onclick={async () => {
+								if (await createSheet()) createSheetDialogOpen = false;
 							}}>Créer</Button
 						>
 					</Dialog.Footer>
