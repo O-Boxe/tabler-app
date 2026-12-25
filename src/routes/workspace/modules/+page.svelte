@@ -9,7 +9,7 @@
 	type ImportSummary = { uuid: string; module_uuid: string; created_at: string };
 
 	let importOpen = $state(false);
-	let historyOpen = $state(false);
+	let resultOpen = $state(false);
 	let selectedImportUuid = $state('');
 	let imports = $state<ImportSummary[]>([]);
 	let loading = $state(false);
@@ -35,10 +35,15 @@
 		if (wasImportOpen && !importOpen) void loadImports();
 		wasImportOpen = importOpen;
 	});
+
+	function showImportResult(uuid: string) {
+		selectedImportUuid = uuid;
+		resultOpen = true;
+	}
 </script>
 
 <ModuleImportDialog bind:open={importOpen} />
-<ModuleImportHistoryDialog bind:open={historyOpen} initialImportUuid={selectedImportUuid} />
+<ModuleImportHistoryDialog bind:open={resultOpen} initialImportUuid={selectedImportUuid} />
 
 <div class="flex w-full items-center justify-center p-3 pt-30">
 	<div class="flex w-full max-w-4xl flex-col gap-6">
@@ -47,16 +52,10 @@
 				<Package class="size-5" />
 				<h1 class="text-xl font-semibold">Modules</h1>
 			</div>
-			<div class="flex items-center gap-2">
-				<Button variant="outline" onclick={() => (historyOpen = true)}>
-					<History class="mr-2 size-4" />
-					Historique des imports
-				</Button>
-				<Button onclick={() => (importOpen = true)}>
-					<Upload class="mr-2 size-4" />
-					Importer un module
-				</Button>
-			</div>
+			<Button onclick={() => (importOpen = true)}>
+				<Upload class="mr-2 size-4" />
+				Importer un module
+			</Button>
 		</div>
 
 		<section class="space-y-3">
@@ -93,7 +92,7 @@
 								<p class="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</p>
 								<p class="mt-1 truncate font-mono text-[10px] text-muted-foreground">{item.uuid}</p>
 							</div>
-							<Button size="sm" variant="outline" onclick={() => { selectedImportUuid = item.uuid; historyOpen = true; }}>
+							<Button size="sm" variant="outline" onclick={() => showImportResult(item.uuid)}>
 								<Eye class="mr-2 size-3.5" />Voir les résultats
 							</Button>
 						</div>
