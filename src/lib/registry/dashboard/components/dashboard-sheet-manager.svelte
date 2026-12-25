@@ -6,6 +6,7 @@
 	import { dashboardApi, notifyDashboardSheetsChanged } from '../dashboard-api';
 	import type { DashboardRow, DashboardSheet } from '../dashboard-types';
 	import DashboardRowEditor from './dashboard-row-editor.svelte';
+	import DashboardDeleteConfirmDialog from './dashboard-delete-confirm-dialog.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Pencil from '@lucide/svelte/icons/pencil';
@@ -21,6 +22,7 @@
 	let editOpen = $state(false);
 	let draggingRow = $state<string | null>(null);
 	let dropRow = $state<string | null>(null);
+	let deleteDialogOpen = $state(false);
 	async function load() {
 		loading = true;
 		error = '';
@@ -50,8 +52,10 @@
 			error = 'Impossible d’ajouter une ligne.';
 		}
 	}
+	function requestRemoveSheet() {
+		deleteDialogOpen = true;
+	}
 	async function removeSheet() {
-		if (!confirm('Supprimer cette feuille ainsi que toutes ses lignes et widgets ?')) return;
 		try {
 			await dashboardApi.deleteSheet(sheetId);
 			notifyDashboardSheetsChanged();
@@ -108,7 +112,7 @@
 					><Eye class="mr-2 size-4" />Consulter</Button
 				><Button variant="outline" onclick={() => (editOpen = true)}
 					><Pencil class="mr-2 size-4" />Renommer</Button
-				><Button variant="destructive" onclick={removeSheet}
+				><Button variant="destructive" onclick={requestRemoveSheet}
 					><Trash2 class="mr-2 size-4" />Supprimer</Button
 				>
 			</div>
@@ -156,3 +160,11 @@
 			{error || 'Feuille introuvable.'}
 		</div>{/if}
 </div>
+
+<DashboardDeleteConfirmDialog
+	bind:open={deleteDialogOpen}
+	title="Supprimer cette feuille ?"
+	description="Cette action supprimera définitivement la feuille ainsi que toutes ses lignes et tous ses widgets."
+	confirmLabel="Supprimer la feuille"
+	onConfirm={removeSheet}
+/>
