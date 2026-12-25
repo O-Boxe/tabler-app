@@ -92,7 +92,7 @@
 
 	{#if mode === 'preview'}
 		<div class="mt-3 space-y-2 border-t border-border/70 pt-3">
-			<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+			<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 				<span class="w-24 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Champs</span>
 				<div class="flex flex-wrap gap-1.5 text-[11px]">
 					<span class="rounded-md bg-emerald-500/10 px-2 py-1 text-emerald-700 dark:text-emerald-400">{countAction(table.fields, 'create')} créés</span>
@@ -101,7 +101,7 @@
 					<span class="rounded-md bg-muted px-2 py-1 text-muted-foreground">{countAction(table.fields, 'ignored')} ignorés</span>
 				</div>
 			</div>
-			<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+			<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 				<span class="w-24 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Enregistrements</span>
 				<div class="flex flex-wrap gap-1.5 text-[11px]">
 					<span class="rounded-md bg-emerald-500/10 px-2 py-1 text-emerald-700 dark:text-emerald-400">{table.records.create} créés</span>

@@ -31,7 +31,7 @@
 
 		FileDown,
 		Download,
-		StickyNote
+		CopyPlus
 
 	} from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
@@ -372,7 +372,7 @@
 					</DropdownMenu.Sub>
                     <DropdownMenu.Separator></DropdownMenu.Separator>
 					<DropdownMenu.Item onclick={() => (duplicateTableDialogOpen = true)}>
-						<StickyNote />
+						<CopyPlus />
 						Dupliquer la table
 					</DropdownMenu.Item>
 					<DropdownMenu.Item

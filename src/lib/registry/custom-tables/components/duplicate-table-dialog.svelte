@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { Copy, LoaderCircle, StickyNote } from '@lucide/svelte';
+	import { Copy, LoaderCircle, CopyPlus } from '@lucide/svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { post } from '#lib/api.js';
 	import { registerCustomTables } from '../custom-tables-registry';
 	import { toast } from 'svelte-sonner';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
 
 	let {
 		open = $bindable(false),
@@ -90,11 +91,12 @@
 	<Dialog.Content class="sm:max-w-lg">
 		<Dialog.Header>
 			<Dialog.Title class="flex items-center gap-2">
-				<StickyNote class="size-4" />
+				<CopyPlus class="size-4" />
 				Dupliquer la table
 			</Dialog.Title>
 			<Dialog.Description>
-				Créez une nouvelle table à partir de la structure de la table actuelle. Vous pourrez choisir de copier également ses enregistrements.
+				Créez une nouvelle table à partir de la structure de la table actuelle. Vous pourrez choisir
+				de copier également ses enregistrements.
 			</Dialog.Description>
 		</Dialog.Header>
 
@@ -134,13 +136,12 @@
 				for="duplicate-table-include-records"
 				class="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3"
 			>
-				<input
+				<Checkbox
 					id="duplicate-table-include-records"
-					type="checkbox"
 					class="mt-0.5 size-4 accent-primary"
 					bind:checked={includeRecords}
 					disabled={loading}
-				/>
+				></Checkbox>
 				<span class="space-y-0.5">
 					<span class="block text-sm font-medium">Copier les enregistrements</span>
 					<span class="block text-xs text-muted-foreground">
