@@ -3,7 +3,7 @@
 	import { get } from '#lib/api.js';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
-	import { Tabs } from 'bits-ui';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import ModuleImportTablePreviewCard from './module-import-table-preview-card.svelte';
 
 	type ImportSummary = { uuid: string; module_uuid: string; created_at: string };
@@ -98,7 +98,7 @@
 					</div>
 				</div>
 
-				<Tabs.Root value="content">
+				<Tabs.Root value="content" class="w-full">
 					<Tabs.List class="grid w-full grid-cols-2">
 						<Tabs.Trigger value="content">Contenu créé</Tabs.Trigger>
 						<Tabs.Trigger value="operations">Opérations</Tabs.Trigger>
