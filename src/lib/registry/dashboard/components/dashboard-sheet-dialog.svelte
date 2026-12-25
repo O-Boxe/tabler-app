@@ -2,7 +2,7 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { dashboardApi } from '../dashboard-api';
+	import { dashboardApi, notifyDashboardSheetsChanged } from '../dashboard-api';
 	import type { DashboardSheet } from '../dashboard-types';
 
 	let {
@@ -35,6 +35,7 @@
 				? await dashboardApi.updateSheet(sheet.uuid, name.trim())
 				: await dashboardApi.createSheet(name.trim());
 			open = false;
+			notifyDashboardSheetsChanged();
 			onSaved(saved);
 		} catch (e) {
 			error = 'Impossible d’enregistrer la feuille.';
