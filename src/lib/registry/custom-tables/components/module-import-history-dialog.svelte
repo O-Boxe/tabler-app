@@ -3,7 +3,7 @@
 	import { get } from '#lib/api.js';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
-	import * as Tabs from '#lib/components/ui/tabs';
+	import { Tabs } from 'bits-ui';
 	import ModuleImportTablePreviewCard from './module-import-table-preview-card.svelte';
 
 	type ImportSummary = { uuid: string; module_uuid: string; created_at: string };
