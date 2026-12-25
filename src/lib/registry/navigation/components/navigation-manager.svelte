@@ -2,6 +2,9 @@
   import { onMount } from 'svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
+  import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+  import * as Collapsible from '#lib/components/ui/collapsible/index.js';
+  import * as Dialog from '#lib/components/ui/dialog/index.js';
   import { customTables } from '#lib/registry/custom-tables/custom-tables-registry';
   import { dashboardApi } from '#lib/registry/dashboard/dashboard-api';
   import type { DashboardSheet } from '#lib/registry/dashboard/dashboard-types';
@@ -9,7 +12,7 @@
   import { hiddenCustomTables, navigationGroupContents, navigationGroups, registerNavigation } from '../navigation-registry';
   import { navigationApi } from '../navigation-api';
   import type { NavigationGroup, NavigationGroupContent } from '../navigation-types';
-  import { Database, GripVertical, LayoutDashboard, Folder, Plus, Pencil, Trash2, Eye, EyeOff, X, Check } from '@lucide/svelte';
+  import { Database, GripVertical, LayoutDashboard, Folder, Plus, Pencil, Trash2, Eye, EyeOff, X, Check, ChevronRight } from '@lucide/svelte';
 
   let { mode = 'settings' }: { mode?: 'settings' | 'sidebar' } = $props();
   const groups = navigationGroups.selectAll();
@@ -20,6 +23,8 @@
   let loading = $state(true);
   let error = $state('');
   let newGroupName = $state('');
+  let createDialogOpen = $state(false);
+  let hiddenDialogOpen = $state(false);
   let editingGroup = $state<string | null>(null);
   let editingName = $state('');
   let dragging = $state<{ kind: 'table' | 'sheet'; uuid: string; fromGroup?: string } | null>(null);
@@ -158,55 +163,127 @@
         <Input class="max-w-sm" placeholder="Nom du nouveau groupe" bind:value={newGroupName} onkeydown={e => e.key === 'Enter' && createGroup()} />
         <Button onclick={createGroup} disabled={!newGroupName.trim()}><Plus class="mr-2 size-4"/>Créer un groupe</Button>
       </div>
+    {:else}
+      <div class="flex items-center justify-end gap-1 px-2 pt-2">
+        <Button size="icon" variant="ghost" onclick={() => { newGroupName = ''; createDialogOpen = true; }} aria-label="Créer un groupe" title="Créer un groupe"><Plus class="size-4"/></Button>
+        <Button size="icon" variant="ghost" onclick={() => hiddenDialogOpen = true} aria-label="Tableaux masqués" title="Tableaux masqués">
+          <EyeOff class="size-4"/>
+          {#if $hidden.length > 0}<span class="sr-only">{$hidden.length} tableaux masqués</span>{/if}
+        </Button>
+      </div>
+      <Dialog.Root bind:open={createDialogOpen}>
+        <Dialog.Content class="sm:max-w-sm">
+          <Dialog.Header>
+            <Dialog.Title>Créer un groupe</Dialog.Title>
+            <Dialog.Description>Ajoutez un groupe à votre barre de navigation.</Dialog.Description>
+          </Dialog.Header>
+          <Input placeholder="Nom du groupe" bind:value={newGroupName} onkeydown={e => e.key === 'Enter' && createGroup().then(() => createDialogOpen = false)}/>
+          <Dialog.Footer>
+            <Button variant="outline" onclick={() => createDialogOpen = false}>Annuler</Button>
+            <Button disabled={!newGroupName.trim()} onclick={async () => { await createGroup(); if (!error) createDialogOpen = false; }}>Créer</Button>
+          </Dialog.Footer>
+        </Dialog.Content>
+      </Dialog.Root>
+      <Dialog.Root bind:open={hiddenDialogOpen}>
+        <Dialog.Content class="sm:max-w-md">
+          <Dialog.Header>
+            <Dialog.Title>Tableaux masqués</Dialog.Title>
+            <Dialog.Description>Réaffichez les tableaux que vous avez retirés de la navigation.</Dialog.Description>
+          </Dialog.Header>
+          <div class="max-h-80 space-y-1 overflow-y-auto">
+            {#each $hidden as item (item.uuid)}
+              {@const table = $tables.find(t => t.uuid === item.uuid)}
+              {#if table}
+                <div class="flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted">
+                  <Database class="size-4 text-muted-foreground"/>
+                  <span class="min-w-0 flex-1 truncate">{table.plural_name}</span>
+                  <Button size="sm" variant="outline" onclick={() => showTable(table.uuid)}><Eye class="mr-2 size-4"/>Afficher</Button>
+                </div>
+              {/if}
+            {/each}
+            {#if $hidden.length === 0}<p class="py-6 text-center text-sm text-muted-foreground">Aucun tableau masqué.</p>{/if}
+          </div>
+        </Dialog.Content>
+      </Dialog.Root>
     {/if}
 
     {#each $groups as group (group.uuid)}
       {@const content = contentFor(group.uuid)}
       {@const items = groupItems(content)}
-      <section class="rounded-lg border bg-card" class:ring-2={dropTarget === group.uuid} class:ring-primary={dropTarget === group.uuid}
-        ondragover={e => dragOver(e, group.uuid)} ondragleave={() => { if (dropTarget === group.uuid) dropTarget = null; }}
-        ondrop={e => dropInGroup(e, group.uuid, items.length)}>
-        <header class="flex items-center gap-2 border-b px-3 py-2">
-          <Folder class="size-4 text-muted-foreground"/>
-          {#if editingGroup === group.uuid}
-            <Input class="h-8 max-w-xs" bind:value={editingName} onkeydown={e => e.key === 'Enter' && saveRename(group.uuid)}/>
-            <Button size="icon" variant="ghost" onclick={() => saveRename(group.uuid)} aria-label="Enregistrer"><Check class="size-4"/></Button>
-            <Button size="icon" variant="ghost" onclick={() => editingGroup = null} aria-label="Annuler"><X class="size-4"/></Button>
-          {:else}
-            <strong class="min-w-0 flex-1 truncate text-sm">{group.name}</strong>
-            {#if isSettings}
+      {#if isSettings}
+        <section class="rounded-lg border bg-card" class:ring-2={dropTarget === group.uuid} class:ring-primary={dropTarget === group.uuid}
+          ondragover={e => dragOver(e, group.uuid)} ondragleave={() => { if (dropTarget === group.uuid) dropTarget = null; }}
+          ondrop={e => dropInGroup(e, group.uuid, items.length)}>
+          <header class="flex items-center gap-2 border-b px-3 py-2">
+            <Folder class="size-4 text-muted-foreground"/>
+            {#if editingGroup === group.uuid}
+              <Input class="h-8 max-w-xs" bind:value={editingName} onkeydown={e => e.key === 'Enter' && saveRename(group.uuid)}/>
+              <Button size="icon" variant="ghost" onclick={() => saveRename(group.uuid)} aria-label="Enregistrer"><Check class="size-4"/></Button>
+              <Button size="icon" variant="ghost" onclick={() => editingGroup = null} aria-label="Annuler"><X class="size-4"/></Button>
+            {:else}
+              <strong class="min-w-0 flex-1 truncate text-sm">{group.name}</strong>
               <Button size="icon" variant="ghost" onclick={() => beginRename(group)} aria-label="Renommer le groupe"><Pencil class="size-4"/></Button>
               <Button size="icon" variant="ghost" class="text-destructive" onclick={() => deleteGroup(group)} aria-label="Supprimer le groupe"><Trash2 class="size-4"/></Button>
             {/if}
-          {/if}
-        </header>
-        <div class="min-h-12 space-y-1 p-2">
-          {#each items as entry, index (`${entry.kind}-${entry.uuid}`)}
-            {@const table = entry.kind === 'table' ? $tables.find(t => t.uuid === entry.uuid) : undefined}
-            {@const sheet = entry.kind === 'sheet' ? sheets.find(s => s.uuid === entry.uuid) : undefined}
-            <div draggable="true"
-              ondragstart={e => startDrag(e,entry.kind,entry.uuid,group.uuid)}
-              ondragend={() => {dragging=null;dropTarget=null;dropIndicator=null;}}
-              ondragover={e => showEntryDropIndicator(e,group.uuid,entry.kind,entry.uuid)}
-              ondrop={e => dropOnEntry(e,group.uuid,entry.kind,entry.uuid,index)}
-              class={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}>
-              <GripVertical class="size-4 shrink-0 cursor-grab text-muted-foreground"/>
-              {#if table && !$hidden.some(h => h.uuid === table.uuid)}
-                <Database class="size-4 shrink-0"/>
-                <a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a>
-                {#if isSettings}<Button size="icon" variant="ghost" onclick={() => hideTable(table.uuid)} aria-label="Masquer"><EyeOff class="size-4"/></Button>{/if}
-              {:else if sheet}
-                <LayoutDashboard class="size-4 shrink-0"/>
-                <a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a>
-              {/if}
-            </div>
-          {/each}
-          {#if !content?.tables.length && !content?.sheets.length}
-            <p class="px-2 py-2 text-xs text-muted-foreground">Déposez ici des tableaux ou des feuilles de dashboard.</p>
-          {/if}
-        </div>
-      </section>
-    {/each}
+          </header>
+          <div class="min-h-12 space-y-1 p-2">
+            {#each items as entry, index (`${entry.kind}-${entry.uuid}`)}
+              {@const table = entry.kind === 'table' ? $tables.find(t => t.uuid === entry.uuid) : undefined}
+              {@const sheet = entry.kind === 'sheet' ? sheets.find(s => s.uuid === entry.uuid) : undefined}
+              <div draggable="true" ondragstart={e => startDrag(e,entry.kind,entry.uuid,group.uuid)} ondragend={() => {dragging=null;dropTarget=null;dropIndicator=null;}}
+                ondragover={e => showEntryDropIndicator(e,group.uuid,entry.kind,entry.uuid)} ondrop={e => dropOnEntry(e,group.uuid,entry.kind,entry.uuid,index)}
+                class={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}>
+                <GripVertical class="size-4 shrink-0 cursor-grab text-muted-foreground"/>
+                {#if table && !$hidden.some(h => h.uuid === table.uuid)}
+                  <Database class="size-4 shrink-0"/><a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a>
+                  <Button size="icon" variant="ghost" onclick={() => hideTable(table.uuid)} aria-label="Masquer"><EyeOff class="size-4"/></Button>
+                {:else if sheet}
+                  <LayoutDashboard class="size-4 shrink-0"/><a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a>
+                {/if}
+              </div>
+            {/each}
+            {#if items.length === 0}<p class="px-2 py-2 text-xs text-muted-foreground">Déposez ici des tableaux ou des feuilles de dashboard.</p>{/if}
+          </div>
+        </section>
+      {:else}
+        <Collapsible.Root open={true}>
+          <Sidebar.Group class="px-2 py-1" class:ring-2={dropTarget === group.uuid} class:ring-sidebar-ring={dropTarget === group.uuid}
+            ondragover={e => dragOver(e, group.uuid)} ondragleave={() => { if (dropTarget === group.uuid) dropTarget = null; }}
+            ondrop={e => dropInGroup(e, group.uuid, items.length)}>
+            <Sidebar.GroupLabel class="h-8 px-2">
+              <Collapsible.Trigger class="flex w-full items-center gap-2 text-left">
+                <ChevronRight class="size-3.5 transition-transform data-[state=open]:rotate-90"/>
+                <Folder class="size-4"/>
+                <span class="min-w-0 flex-1 truncate">{group.name}</span>
+              </Collapsible.Trigger>
+            </Sidebar.GroupLabel>
+            <Collapsible.Content>
+              <Sidebar.GroupContent>
+                <Sidebar.Menu class="ml-1 border-l pl-2">
+                  {#each items as entry, index (`${entry.kind}-${entry.uuid}`)}
+                    {@const table = entry.kind === 'table' ? $tables.find(t => t.uuid === entry.uuid) : undefined}
+                    {@const sheet = entry.kind === 'sheet' ? sheets.find(s => s.uuid === entry.uuid) : undefined}
+                    <Sidebar.MenuItem>
+                      <div draggable="true" ondragstart={e => startDrag(e,entry.kind,entry.uuid,group.uuid)} ondragend={() => {dragging=null;dropTarget=null;dropIndicator=null;}}
+                        ondragover={e => showEntryDropIndicator(e,group.uuid,entry.kind,entry.uuid)} ondrop={e => dropOnEntry(e,group.uuid,entry.kind,entry.uuid,index)}
+                        class={`relative flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}>
+                        <GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground"/>
+                        {#if table && !$hidden.some(h => h.uuid === table.uuid)}
+                          <Database class="size-4 shrink-0"/>
+                          <a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a>
+                        {:else if sheet}
+                          <LayoutDashboard class="size-4 shrink-0"/>
+                          <a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a>
+                        {/if}
+                      </div>
+                    </Sidebar.MenuItem>
+                  {/each}
+                </Sidebar.Menu>
+              </Sidebar.GroupContent>
+            </Collapsible.Content>
+          </Sidebar.Group>
+        </Collapsible.Root>
+      {/if}
 
     <section class="rounded-lg border border-dashed p-3" ondragover={e => dragOver(e,'ungrouped')} ondrop={dropOutside}>
       <p class="mb-2 text-xs font-medium text-muted-foreground">Éléments sans groupe</p>
