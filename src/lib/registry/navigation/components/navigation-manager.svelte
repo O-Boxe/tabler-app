@@ -99,7 +99,7 @@
     const insertAfter = event.clientY >= bounds.top + bounds.height / 2;
     const item = dragging;
     let position = targetIndex + (insertAfter ? 1 : 0);
-    if (item?.kind === kind && item.fromGroup === groupUuid) {
+    if (item?.fromGroup === groupUuid) {
       const content = contentFor(groupUuid);
       const sourceIndex = groupItems(content).findIndex(entry => entry.kind === kind && entry.uuid === item.uuid);
       if (sourceIndex >= 0 && sourceIndex < position) position -= 1;
