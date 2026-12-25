@@ -613,31 +613,29 @@
 								<Sidebar.MenuItem {...props}>
 									<Sidebar.MenuButton tooltipContent={group.name}>
 										{#snippet child({ props })}
+											<Collapsible.Trigger>
+										{#snippet child({ props: triggerProps })}
 											<button
-								type="button"
-								class="flex w-full items-center gap-2"
-								draggable={editMode}
-								ondragstart={(e) => startGroupDrag(e, group.uuid)}
-								ondragend={() => {
-									draggingGroup = null;
-									groupDropIndicator = null;
-								}}
-								{...props}
-							>
+												type="button"
+												class="flex w-full items-center gap-2"
+												draggable={editMode}
+												ondragstart={(e) => startGroupDrag(e, group.uuid)}
+												ondragend={() => {
+													draggingGroup = null;
+													groupDropIndicator = null;
+												}}
+												{...props}
+												{...triggerProps}
+											>
 												{#if editMode}<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground" />{/if}
-								<Folder class="size-4 shrink-0" />
+												<Folder class="size-4 shrink-0" />
 												<span class="min-w-0 flex-1 truncate text-left">{group.name}</span>
 											</button>
 										{/snippet}
-									</Sidebar.MenuButton>
-									<Collapsible.Trigger>
-										{#snippet child({ props })}
-											<Sidebar.MenuAction {...props} class="data-[state=open]:rotate-90">
-											<ChevronRight />
-											<span class="sr-only">Afficher ou masquer le groupe</span>
-										</Sidebar.MenuAction>
-										{/snippet}
 									</Collapsible.Trigger>
+										{/snippet}
+									</Sidebar.MenuButton>
+									
 									<Collapsible.Content>
 										<Sidebar.MenuSub>
 											{#each items as entry, index (`${entry.kind}-${entry.uuid}`)}
