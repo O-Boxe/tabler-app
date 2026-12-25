@@ -98,7 +98,7 @@
 					</div>
 				</div>
 
-				<Tabs.Root value="content" class="w-full">
+				<Tabs.Root value="content">
 					<Tabs.List class="grid w-full grid-cols-2">
 						<Tabs.Trigger value="content">Contenu créé</Tabs.Trigger>
 						<Tabs.Trigger value="operations">Opérations</Tabs.Trigger>
