@@ -225,7 +225,7 @@
                 <Select.Trigger class="w-full"><Select.Value placeholder="Type"/></Select.Trigger>
                 <Select.Content>
                   {#each dashboardWidgetTypes as definition (definition.type)}
-                    <Select.Item value={definition.type}>{definition.name}</Select.Item>
+                    <Select.Item value={definition.type} label={definition.name}>{definition.name}</Select.Item>
                   {/each}
                 </Select.Content>
               </Select.Root>
@@ -266,7 +266,7 @@
                     <Select.Trigger class="w-full"><Select.Value placeholder="Sélectionner une table"/></Select.Trigger>
                     <Select.Content>
                       {#each selectedTables as table (table.uuid)}
-                        <Select.Item value={table.uuid}>{table.plural_name}</Select.Item>
+                        <Select.Item value={table.uuid} label={table.plural_name}>{table.plural_name}</Select.Item>
                       {/each}
                     </Select.Content>
                   </Select.Root>
@@ -278,7 +278,7 @@
                   <Select.Trigger class="w-full"><Select.Value placeholder="Sélectionner un champ temporel"/></Select.Trigger>
                   <Select.Content>
                     {#each dateFieldsFor(search.table_uuid) as field (field.uuid)}
-                      <Select.Item value={field.uuid}>{field.name} · {field.field_type}</Select.Item>
+                      <Select.Item value={field.uuid} label={`${field.name} · ${field.field_type}`}>{field.name} · {field.field_type}</Select.Item>
                     {/each}
                   </Select.Content>
                 </Select.Root>
@@ -328,9 +328,9 @@
                   })} disabled={busy}>
                     <Select.Trigger class="w-full"><Select.Value placeholder="Opération"/></Select.Trigger>
                     <Select.Content>
-                      <Select.Item value="sum">Somme</Select.Item><Select.Item value="average">Moyenne</Select.Item><Select.Item value="count">Compter les entrées</Select.Item>
-                      <Select.Item value="add">Addition</Select.Item><Select.Item value="subtract">Soustraction</Select.Item>
-                      <Select.Item value="multiply">Multiplication</Select.Item><Select.Item value="divide">Division</Select.Item>
+                      <Select.Item value="sum" label="Somme">Somme</Select.Item><Select.Item value="average" label="Moyenne">Moyenne</Select.Item><Select.Item value="count" label="Compter les entrées">Compter les entrées</Select.Item>
+                      <Select.Item value="add" label="Addition">Addition</Select.Item><Select.Item value="subtract" label="Soustraction">Soustraction</Select.Item>
+                      <Select.Item value="multiply" label="Multiplication">Multiplication</Select.Item><Select.Item value="divide" label="Division">Division</Select.Item>
                     </Select.Content>
                   </Select.Root>
                 </div>
@@ -342,7 +342,7 @@
                     <Select.Root type="single" value={calculation.search_uuid ?? ''} onValueChange={(value) => updateCalculation(index, { search_uuid: value, field_uuid: null })} disabled={busy}>
                       <Select.Trigger class="w-full"><Select.Value placeholder="Sélectionner une recherche"/></Select.Trigger>
                       <Select.Content>
-                        {#each searches as search (search.uuid)}<Select.Item value={search.uuid}>{search.name || 'Recherche sans nom'}</Select.Item>{/each}
+                        {#each searches as search (search.uuid)}<Select.Item value={search.uuid} label={search.name || 'Recherche sans nom'}>{search.name || 'Recherche sans nom'}</Select.Item>{/each}
                       </Select.Content>
                     </Select.Root>
                   </div>
@@ -353,7 +353,7 @@
                       <Select.Trigger class="w-full"><Select.Value placeholder="Sélectionner un champ"/></Select.Trigger>
                       <Select.Content>
                         {#each numericFieldsFor(searches.find((item) => item.uuid === calculation.search_uuid)?.table_uuid ?? '') as field (field.uuid)}
-                          <Select.Item value={field.uuid}>{field.name}</Select.Item>
+                          <Select.Item value={field.uuid} label={field.name}>{field.name}</Select.Item>
                         {/each}
                       </Select.Content>
                     </Select.Root>
@@ -369,7 +369,7 @@
                         <Select.Trigger class="w-full"><Select.Value placeholder="Choisir un calcul précédent"/></Select.Trigger>
                         <Select.Content>
                           {#each calculations.slice(0, index) as previous (previous.uuid)}
-                            <Select.Item value={previous.uuid}>{previous.name || `Calcul ${calculations.indexOf(previous) + 1}`}</Select.Item>
+                            <Select.Item value={previous.uuid} label={previous.name || `Calcul ${calculations.indexOf(previous) + 1}`}>{previous.name || `Calcul ${calculations.indexOf(previous) + 1}`}</Select.Item>
                           {/each}
                         </Select.Content>
                       </Select.Root>
