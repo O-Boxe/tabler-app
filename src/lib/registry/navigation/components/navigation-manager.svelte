@@ -125,11 +125,18 @@
       await registerNavigation();
     } catch { error = 'Impossible de retirer cet élément du groupe.'; }
   }
-  async function createGroup() {
+  async function createGroup(): Promise<boolean> {
     const name = newGroupName.trim();
-    if (!name) return;
-    try { await navigationApi.createGroup(name, $groups.length); newGroupName = ''; await registerNavigation(); }
-    catch { error = 'Impossible de créer le groupe.'; }
+    if (!name) return false;
+    try {
+      await navigationApi.createGroup(name, $groups.length);
+      newGroupName = '';
+      await registerNavigation();
+      return true;
+    } catch {
+      error = 'Impossible de créer le groupe.';
+      return false;
+    }
   }
   function beginRename(group: NavigationGroup) { editingGroup = group.uuid; editingName = group.name; }
   async function saveRename(uuid: string) {
@@ -177,10 +184,10 @@
             <Dialog.Title>Créer un groupe</Dialog.Title>
             <Dialog.Description>Ajoutez un groupe à votre barre de navigation.</Dialog.Description>
           </Dialog.Header>
-          <Input placeholder="Nom du groupe" bind:value={newGroupName} onkeydown={e => e.key === 'Enter' && createGroup().then(() => createDialogOpen = false)}/>
+          <Input placeholder="Nom du groupe" bind:value={newGroupName} onkeydown={async e => { if (e.key === 'Enter' && await createGroup()) createDialogOpen = false; }}/>
           <Dialog.Footer>
             <Button variant="outline" onclick={() => createDialogOpen = false}>Annuler</Button>
-            <Button disabled={!newGroupName.trim()} onclick={async () => { await createGroup(); if (!error) createDialogOpen = false; }}>Créer</Button>
+            <Button disabled={!newGroupName.trim()} onclick={async () => { if (await createGroup()) createDialogOpen = false; }}>Créer</Button>
           </Dialog.Footer>
         </Dialog.Content>
       </Dialog.Root>
