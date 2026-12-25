@@ -205,6 +205,23 @@
 			error = 'Impossible de déplacer cet élément.';
 		}
 	}
+	function clearEntryDropIndicator(
+		event: DragEvent,
+		groupUuid: string,
+		kind: 'table' | 'sheet',
+		uuid: string
+	) {
+		const element = event.currentTarget as HTMLElement;
+		const relatedTarget = event.relatedTarget as Node | null;
+		if (relatedTarget && element.contains(relatedTarget)) return;
+		if (
+			dropIndicator?.groupUuid === groupUuid &&
+			dropIndicator.kind === kind &&
+			dropIndicator.uuid === uuid
+		) {
+			dropIndicator = null;
+		}
+	}
 	function showEntryDropIndicator(
 		event: DragEvent,
 		groupUuid: string,
@@ -538,6 +555,7 @@
 									dropIndicator = null;
 								}}
 								ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
+								ondragleave={(e) => clearEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
 								ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
 								class={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/10' : 'border-b-2 border-b-primary bg-primary/10') : 'border-y-2 border-transparent'}`}
 							>
@@ -641,6 +659,7 @@
 																		dropIndicator = null;
 																	}}
 																	ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
+																	ondragleave={(e) => clearEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
 																	ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
 																	{...props}
 
@@ -667,6 +686,7 @@
 																		dropIndicator = null;
 																	}}
 																	ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
+																	ondragleave={(e) => clearEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
 																	ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
 																	{...props}
 
