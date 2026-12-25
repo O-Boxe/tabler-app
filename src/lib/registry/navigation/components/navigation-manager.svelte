@@ -498,9 +498,10 @@
 																	}}
 																	ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
 																	ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
-																	class={`relative ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}
+																	class={`relative block w-full ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}
 																	{...props}
 																>
+																	<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground" />
 																	<Database class="size-4 shrink-0" />
 																	<span>{table.plural_name}</span>
 																</a>
@@ -525,6 +526,7 @@
 																	class={`relative ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}
 																	{...props}
 															>
+																	<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground" />
 																	<LayoutDashboard class="size-4 shrink-0" />
 																	<span>{sheet.name}</span>
 																</a>
