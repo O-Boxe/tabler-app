@@ -4,6 +4,7 @@
 	import { dashboardApi } from '../dashboard-api';
 	import type { DashboardRow, DashboardWidget, DashboardWidgetDetails } from '../dashboard-types';
 	import DashboardWidgetDialog from './dashboard-widget-dialog.svelte';
+	import { getDashboardWidgetType } from '../widget-type-registry';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -76,7 +77,7 @@
 		onChanged();
 	}
 	function typeLabel(type: DashboardWidget['widget_type']) {
-		return { kpi: 'KPI', chart: 'Courbe', bar_chart: 'Barres', area_chart: 'Aire' }[type];
+		return getDashboardWidgetType(type)?.name ?? type;
 	}
 	function dragStart(event: DragEvent, widget: DashboardWidget) {
 		draggingWidget = widget.uuid;
