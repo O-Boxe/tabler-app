@@ -90,6 +90,13 @@
 		{/if}
 	</header>
 
+	{#if mode === 'test' && tableOperation?.error}
+		<div class="mt-3 flex items-start gap-2 rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2.5">
+			<CircleX class="mt-0.5 size-3.5 shrink-0 text-destructive" />
+			<p class="min-w-0 text-xs text-destructive">{tableOperation.error}</p>
+		</div>
+	{/if}
+
 	{#if mode === 'preview'}
 		<div class="mt-3 space-y-2 border-t border-border/70 pt-3">
 			<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
