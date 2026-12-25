@@ -27,6 +27,7 @@
 	let editingFieldType = $state<CustomFieldType<any, any> | null>(null);
 	let editingField = $state<CustomTableField | null>(null);
 	let editingOperationIndex = $state<number | null>(null);
+	let editingTableUuid = $state<string | null>(null);
 
 	const groups = $derived.by(() => {
 		const grouped = new Map<string, GroupedOperation[]>();
@@ -93,6 +94,7 @@
 		};
 
 		editingOperationIndex = index;
+		editingTableUuid = String(operation.data.table_uuid ?? '');
 		editingFieldType = fieldType;
 		editingField = field;
 		fieldDialogOpen = true;
@@ -174,7 +176,7 @@
 		fieldType={editingFieldType}
 		field={editingField}
 		fields={definition.operations
-			.filter((operation) => operation.op === 'create_custom_table_field' && operation.data.table_uuid === editingField?.uuid)
+			.filter((operation) => operation.op === 'create_custom_table_field' && operation.data.table_uuid === editingTableUuid)
 			.map((operation) => ({
 				uuid: String(operation.data.uuid ?? ''),
 				name: String(operation.data.name ?? ''),
