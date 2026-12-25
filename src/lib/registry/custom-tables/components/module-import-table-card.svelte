@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CircleCheck, CircleX, Database, Table2, TextCursorInput } from '@lucide/svelte';
+	import { CircleCheck, CircleX, Database, Sheet, TextCursorInput } from '@lucide/svelte';
 
 	type PreviewAction = 'create' | 'update' | 'unchanged' | 'ignored';
 	type FieldPreview = {
@@ -66,7 +66,7 @@
 	<header class="flex min-w-0 items-center justify-between gap-3">
 		<div class="flex min-w-0 items-center gap-2.5">
 			<div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-				<Table2 class="size-4" />
+				<Sheet class="size-4" />
 			</div>
 			<div class="min-w-0">
 				<h3 class="truncate text-sm font-semibold">{table.plural_name}</h3>
