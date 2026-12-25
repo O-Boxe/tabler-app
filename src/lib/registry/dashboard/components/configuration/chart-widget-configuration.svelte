@@ -14,7 +14,7 @@
 
 <section class="space-y-2">
   <label class="text-sm font-medium">Fréquence du graphique</label>
-  <Select.Root type="single" value={frequency} onValueChange={(value) => onFrequencyChange(value as typeof frequency)} {disabled}>
+  <Select.Root type="single" items={frequencies.map((item) => ({ value: item.value, label: item.label }))} value={frequency} onValueChange={(value) => onFrequencyChange(value as typeof frequency)} {disabled}>
     <Select.Trigger class="w-full"><Select.Value placeholder="Fréquence" /></Select.Trigger>
     <Select.Content>
       {#each frequencies as item (item.value)}
