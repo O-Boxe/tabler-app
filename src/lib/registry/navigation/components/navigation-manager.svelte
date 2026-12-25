@@ -31,10 +31,8 @@
 		X,
 		Check,
 		ChevronRight,
-
 		FolderPlusCorner,
 		MoreHorizontal
-
 	} from '@lucide/svelte';
 
 	let { mode = 'settings' }: { mode?: 'settings' | 'sidebar' } = $props();
@@ -206,15 +204,25 @@
 
 		// Normalize the insertion index after removing the item from its current position.
 		if (sourceIndex >= 0 && sourceIndex < targetPosition) targetPosition -= 1;
-		targetPosition = Math.max(0, Math.min(targetPosition, targetItems.length - (sourceIndex >= 0 ? 1 : 0)));
+		targetPosition = Math.max(
+			0,
+			Math.min(targetPosition, targetItems.length - (sourceIndex >= 0 ? 1 : 0))
+		);
 
 		// The item is already in this group at the requested position: do not call the API.
 		if (sourceIndex === targetPosition) return;
 
 		try {
 			if (item.kind === 'table')
-				await navigationApi.moveTable(item.uuid, { group_uuid: groupUuid, position: targetPosition });
-			else await navigationApi.moveSheet(item.uuid, { group_uuid: groupUuid, position: targetPosition });
+				await navigationApi.moveTable(item.uuid, {
+					group_uuid: groupUuid,
+					position: targetPosition
+				});
+			else
+				await navigationApi.moveSheet(item.uuid, {
+					group_uuid: groupUuid,
+					position: targetPosition
+				});
 			await registerNavigation();
 		} catch {
 			error = 'Impossible de déplacer cet élément.';
@@ -404,7 +412,13 @@
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger>
 							{#snippet child({ props })}
-								<Button {...props} size="icon" variant="ghost" class="size-7" aria-label="Options de navigation">
+								<Button
+									{...props}
+									size="icon"
+									variant="ghost"
+									class="size-7"
+									aria-label="Options de navigation"
+								>
 									<MoreHorizontal class="size-4" />
 								</Button>
 							{/snippet}
@@ -479,7 +493,9 @@
 				<Dialog.Content class="sm:max-w-sm">
 					<Dialog.Header>
 						<Dialog.Title>Ajouter une feuille de calcul</Dialog.Title>
-						<Dialog.Description>Donnez un nom à votre nouvelle feuille de calcul.</Dialog.Description>
+						<Dialog.Description
+							>Donnez un nom à votre nouvelle feuille de calcul.</Dialog.Description
+						>
 					</Dialog.Header>
 					<Input
 						placeholder="Nom de la feuille"
@@ -489,7 +505,9 @@
 						}}
 					/>
 					<Dialog.Footer>
-						<Button variant="outline" onclick={() => (createSheetDialogOpen = false)}>Annuler</Button>
+						<Button variant="outline" onclick={() => (createSheetDialogOpen = false)}
+							>Annuler</Button
+						>
 						<Button
 							disabled={!newSheetName.trim()}
 							onclick={async () => {
@@ -540,7 +558,10 @@
 						if (editMode && draggingGroup) {
 							e.preventDefault();
 							const bounds = (e.currentTarget as HTMLElement).getBoundingClientRect();
-							groupDropIndicator = { uuid: group.uuid, side: e.clientY >= bounds.top + bounds.height / 2 ? 'after' : 'before' };
+							groupDropIndicator = {
+								uuid: group.uuid,
+								side: e.clientY >= bounds.top + bounds.height / 2 ? 'after' : 'before'
+							};
 						} else if (dragging) {
 							e.preventDefault();
 							dropTarget = group.uuid;
@@ -634,12 +655,15 @@
 				</section>
 			{:else}
 				<Sidebar.Group
-					class={`px-2 py-0.5 transition-colors ${dragging && dropTarget === group.uuid ? 'rounded-md bg-primary/15 ring-1 ring-inset ring-primary' : ''} ${groupDropIndicator?.uuid === group.uuid ? (groupDropIndicator.side === 'before' ? 'border-t-2 border-primary' : 'border-b-2 border-primary') : ''} ${draggingGroup === group.uuid ? 'opacity-40' : ''}`}
+					class={`px-2 py-0.5 transition-colors ${dragging && dropTarget === group.uuid ? 'rounded-md bg-primary/15 ring-1 ring-primary ring-inset' : ''} ${groupDropIndicator?.uuid === group.uuid ? (groupDropIndicator.side === 'before' ? 'border-t-2 border-primary' : 'border-b-2 border-primary') : ''} ${draggingGroup === group.uuid ? 'opacity-40' : ''}`}
 					ondragover={(e) => {
 						if (editMode && draggingGroup) {
 							e.preventDefault();
 							const bounds = (e.currentTarget as HTMLElement).getBoundingClientRect();
-							groupDropIndicator = { uuid: group.uuid, side: e.clientY >= bounds.top + bounds.height / 2 ? 'after' : 'before' };
+							groupDropIndicator = {
+								uuid: group.uuid,
+								side: e.clientY >= bounds.top + bounds.height / 2 ? 'after' : 'before'
+							};
 						} else if (dragging && items.length === 0) {
 							e.preventDefault();
 							dropTarget = group.uuid;
@@ -653,7 +677,14 @@
 						if (dropTarget === group.uuid) dropTarget = null;
 						if (groupDropIndicator?.uuid === group.uuid) groupDropIndicator = null;
 					}}
-					ondrop={(e) => draggingGroup ? dropGroupOnGroup(e, group.uuid, $groups.findIndex((g) => g.uuid === group.uuid)) : dropInGroup(e, group.uuid, items.length)}
+					ondrop={(e) =>
+						draggingGroup
+							? dropGroupOnGroup(
+									e,
+									group.uuid,
+									$groups.findIndex((g) => g.uuid === group.uuid)
+								)
+							: dropInGroup(e, group.uuid, items.length)}
 				>
 					<Sidebar.Menu>
 						<Collapsible.Root open={true}>
@@ -662,35 +693,41 @@
 									<Sidebar.MenuButton tooltipContent={group.name}>
 										{#snippet child({ props })}
 											<Collapsible.Trigger>
-										{#snippet child({ props: triggerProps })}
-											<button
-												type="button"
-												class="flex w-full items-center gap-2"
-												draggable={editMode}
-												ondragstart={(e) => startGroupDrag(e, group.uuid)}
-												ondragend={() => {
-													draggingGroup = null;
-													groupDropIndicator = null;
-												}}
-												{...props}
-												{...triggerProps}
-											>
-												{#if editMode}<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground" />{/if}
-												<Folder class="size-4 shrink-0" />
-												<span class="min-w-0 flex-1 truncate text-left">{group.name}</span>
-											</button>
-										{/snippet}
-									</Collapsible.Trigger>
+												{#snippet child({ props: triggerProps })}
+													<button
+														type="button"
+														class="flex w-full items-center gap-2"
+														draggable={editMode}
+														ondragstart={(e) => startGroupDrag(e, group.uuid)}
+														ondragend={() => {
+															draggingGroup = null;
+															groupDropIndicator = null;
+														}}
+														{...props}
+														{...triggerProps}
+													>
+														{#if editMode}<GripVertical
+																class="size-3.5 shrink-0 cursor-grab text-muted-foreground"
+															/>{/if}
+														<Folder class="size-4 shrink-0" />
+														<span class="min-w-0 flex-1 truncate text-left">{group.name}</span>
+													</button>
+												{/snippet}
+											</Collapsible.Trigger>
 										{/snippet}
 									</Sidebar.MenuButton>
-									
+
 									<Collapsible.Content>
 										<Sidebar.MenuSub>
 											{#each items as entry, index (`${entry.kind}-${entry.uuid}`)}
 												{@const table =
-													entry.kind === 'table' ? $tables.find((t) => t.uuid === entry.uuid) : undefined}
+													entry.kind === 'table'
+														? $tables.find((t) => t.uuid === entry.uuid)
+														: undefined}
 												{@const sheet =
-													entry.kind === 'sheet' ? sheets.find((s) => s.uuid === entry.uuid) : undefined}
+													entry.kind === 'sheet'
+														? sheets.find((s) => s.uuid === entry.uuid)
+														: undefined}
 												{#if table && !$hidden.some((h) => h.uuid === table.uuid)}
 													<Sidebar.MenuSubItem>
 														<Sidebar.MenuSubButton>
@@ -698,25 +735,30 @@
 																<a
 																	href={localizeHref(`${path.home}/tables/${table.uuid}`)}
 																	draggable={isSettings || editMode}
-																	ondragstart={(e) => startDrag(e, entry.kind, entry.uuid, group.uuid)}
+																	ondragstart={(e) =>
+																		startDrag(e, entry.kind, entry.uuid, group.uuid)}
 																	ondragend={() => {
 																		dragging = null;
 																		dropTarget = null;
 																		dropIndicator = null;
 																	}}
-																	ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
-																	ondragleave={(e) => clearEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
-																	ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
+																	ondragover={(e) =>
+																		showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
+																	ondragleave={(e) =>
+																		clearEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
+																	ondrop={(e) =>
+																		dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
 																	{...props}
-
-																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-inset ring-primary' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-inset ring-primary') : 'border-y-2 border-transparent'}`}
+																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-primary ring-inset' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-primary ring-inset') : 'border-y-2 border-transparent'}`}
 																>
-																	{#if editMode}<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground" />{/if}
+																	{#if editMode}<GripVertical
+																			class="size-3.5 shrink-0 cursor-grab text-muted-foreground"
+																		/>{/if}
 																	<Database class="size-4 shrink-0" />
 																	<span>{table.plural_name}</span>
 																</a>
 															{/snippet}
-													</Sidebar.MenuSubButton>
+														</Sidebar.MenuSubButton>
 													</Sidebar.MenuSubItem>
 												{:else if sheet}
 													<Sidebar.MenuSubItem>
@@ -725,25 +767,30 @@
 																<a
 																	href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}
 																	draggable="true"
-																	ondragstart={(e) => startDrag(e, entry.kind, entry.uuid, group.uuid)}
+																	ondragstart={(e) =>
+																		startDrag(e, entry.kind, entry.uuid, group.uuid)}
 																	ondragend={() => {
 																		dragging = null;
 																		dropTarget = null;
 																		dropIndicator = null;
 																	}}
-																	ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
-																	ondragleave={(e) => clearEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
-																	ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
+																	ondragover={(e) =>
+																		showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
+																	ondragleave={(e) =>
+																		clearEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
+																	ondrop={(e) =>
+																		dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
 																	{...props}
-
-																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-inset ring-primary' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-inset ring-primary') : 'border-y-2 border-transparent'}`}
-															>
-																	{#if editMode}<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground" />{/if}
+																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-primary ring-inset' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-primary ring-inset') : 'border-y-2 border-transparent'}`}
+																>
+																	{#if editMode}<GripVertical
+																			class="size-3.5 shrink-0 cursor-grab text-muted-foreground"
+																		/>{/if}
 																	<LayoutDashboard class="size-4 shrink-0" />
 																	<span>{sheet.name}</span>
 																</a>
 															{/snippet}
-													</Sidebar.MenuSubButton>
+														</Sidebar.MenuSubButton>
 													</Sidebar.MenuSubItem>
 												{/if}
 											{/each}
@@ -776,118 +823,118 @@
 				</section>
 			{/if}
 		{/each}
-			{#if isSettings}
-				<section
-					class="rounded-lg border border-dashed p-3"
-					ondragover={(e) => dragOver(e, 'ungrouped')}
-					ondrop={dropOutside}
-				>
-					<p class="mb-2 text-xs font-medium text-muted-foreground">Éléments sans groupe</p>
-					<div class="space-y-1">
-						{#each ungroupedTables as table (table.uuid)}
-							<div
-								draggable="true"
-								ondragstart={(e) => startDrag(e, 'table', table.uuid)}
-								ondragend={() => {
-									dragging = null;
-									dropTarget = null;
-								}}
-								class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+		{#if isSettings}
+			<section
+				class="rounded-lg border border-dashed p-3"
+				ondragover={(e) => dragOver(e, 'ungrouped')}
+				ondrop={dropOutside}
+			>
+				<p class="mb-2 text-xs font-medium text-muted-foreground">Éléments sans groupe</p>
+				<div class="space-y-1">
+					{#each ungroupedTables as table (table.uuid)}
+						<div
+							draggable="true"
+							ondragstart={(e) => startDrag(e, 'table', table.uuid)}
+							ondragend={() => {
+								dragging = null;
+								dropTarget = null;
+							}}
+							class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+						>
+							{#if isSettings || editMode}<GripVertical
+									class="size-4 cursor-grab text-muted-foreground"
+								/>{/if}<Database class="size-4" /><a
+								class="min-w-0 flex-1 truncate"
+								href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a
 							>
-								{#if isSettings || editMode}<GripVertical class="size-4 cursor-grab text-muted-foreground" />{/if}<Database
-									class="size-4"
-								/><a
-									class="min-w-0 flex-1 truncate"
-									href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a
+							<Button
+								size="icon"
+								variant="ghost"
+								onclick={() => hideTable(table.uuid)}
+								aria-label="Masquer"><EyeOff class="size-4" /></Button
+							>
+						</div>
+					{/each}
+					{#each ungroupedSheets as sheet (sheet.uuid)}
+						<div
+							draggable="true"
+							ondragstart={(e) => startDrag(e, 'sheet', sheet.uuid)}
+							ondragend={() => {
+								dragging = null;
+								dropTarget = null;
+							}}
+							class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+						>
+							<GripVertical class="size-4 cursor-grab text-muted-foreground" /><LayoutDashboard
+								class="size-4"
+							/><a
+								class="min-w-0 flex-1 truncate"
+								href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a
+							>
+						</div>
+					{/each}
+					{#if ungroupedTables.length === 0 && ungroupedSheets.length === 0}<p
+							class="px-2 py-2 text-xs text-muted-foreground"
+						>
+							Aucun élément sans groupe.
+						</p>{/if}
+				</div>
+			</section>
+		{:else}
+			<Sidebar.Group
+				class="px-2 py-1"
+				ondragover={(e) => dragOver(e, 'ungrouped')}
+				ondrop={dropOutside}
+			>
+				<Sidebar.GroupLabel>Sans groupe</Sidebar.GroupLabel>
+				<Sidebar.GroupContent>
+					<Sidebar.Menu>
+						{#each ungroupedTables as table (table.uuid)}
+							<Sidebar.MenuItem>
+								<div
+									draggable={editMode}
+									ondragstart={(e) => startDrag(e, 'table', table.uuid)}
+									ondragend={() => {
+										dragging = null;
+										dropTarget = null;
+									}}
+									class="flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent"
 								>
-								<Button
-									size="icon"
-									variant="ghost"
-									onclick={() => hideTable(table.uuid)}
-									aria-label="Masquer"><EyeOff class="size-4" /></Button
-								>
-							</div>
+									{#if editMode}<GripVertical
+											class="size-3.5 cursor-grab text-muted-foreground"
+										/>{/if}<Database class="size-4" />
+									<a
+										class="min-w-0 flex-1 truncate"
+										href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a
+									>
+								</div>
+							</Sidebar.MenuItem>
 						{/each}
 						{#each ungroupedSheets as sheet (sheet.uuid)}
-							<div
-								draggable="true"
-								ondragstart={(e) => startDrag(e, 'sheet', sheet.uuid)}
-								ondragend={() => {
-									dragging = null;
-									dropTarget = null;
-								}}
-								class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
-							>
-								<GripVertical class="size-4 cursor-grab text-muted-foreground" /><LayoutDashboard
-									class="size-4"
-								/><a
-									class="min-w-0 flex-1 truncate"
-									href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a
+							<Sidebar.MenuItem>
+								<div
+									draggable={editMode}
+									ondragstart={(e) => startDrag(e, 'sheet', sheet.uuid)}
+									ondragend={() => {
+										dragging = null;
+										dropTarget = null;
+									}}
+									class="flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent"
 								>
-							</div>
+									{#if editMode}<GripVertical
+											class="size-3.5 cursor-grab text-muted-foreground"
+										/>{/if}
+									<LayoutDashboard class="size-4" />
+									<a
+										class="min-w-0 flex-1 truncate"
+										href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a
+									>
+								</div>
+							</Sidebar.MenuItem>
 						{/each}
-						{#if ungroupedTables.length === 0 && ungroupedSheets.length === 0}<p
-								class="px-2 py-2 text-xs text-muted-foreground"
-							>
-								Aucun élément sans groupe.
-							</p>{/if}
-					</div>
-				</section>
-			{:else}
-				<Sidebar.Group
-					class="px-2 py-1"
-					ondragover={(e) => dragOver(e, 'ungrouped')}
-					ondrop={dropOutside}
-				>
-					<Sidebar.GroupLabel>Sans groupe</Sidebar.GroupLabel>
-					<Sidebar.GroupContent>
-						<Sidebar.Menu>
-							{#each ungroupedTables as table (table.uuid)}
-								<Sidebar.MenuItem>
-									<div
-										draggable={editMode}
-										ondragstart={(e) => startDrag(e, 'table', table.uuid)}
-										ondragend={() => {
-											dragging = null;
-											dropTarget = null;
-										}}
-										class="flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent"
-									>
-										{#if editMode}<GripVertical class="size-3.5 cursor-grab text-muted-foreground" />{/if}<Database
-											class="size-4"
-										/>
-										<a
-											class="min-w-0 flex-1 truncate"
-											href={localizeHref(`${path.home}/tables/${table.uuid}`)}
-											>{table.plural_name}</a
-										>
-									</div>
-								</Sidebar.MenuItem>
-							{/each}
-							{#each ungroupedSheets as sheet (sheet.uuid)}
-								<Sidebar.MenuItem>
-									<div
-										draggable={editMode}
-										ondragstart={(e) => startDrag(e, 'sheet', sheet.uuid)}
-										ondragend={() => {
-											dragging = null;
-											dropTarget = null;
-										}}
-										class="flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent"
-									>
-										{#if editMode}<GripVertical class="size-3.5 cursor-grab text-muted-foreground" />{/if}
-										<LayoutDashboard class="size-4" />
-										<a
-											class="min-w-0 flex-1 truncate"
-											href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a
-										>
-									</div>
-								</Sidebar.MenuItem>
-							{/each}
-						</Sidebar.Menu>
-					</Sidebar.GroupContent>
-				</Sidebar.Group>
-			{/if}
-
+					</Sidebar.Menu>
+				</Sidebar.GroupContent>
+			</Sidebar.Group>
+		{/if}
 	</div>
 {/if}
