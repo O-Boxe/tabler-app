@@ -524,7 +524,7 @@
 															{#snippet child({ props })}
 																<a
 																	href={localizeHref(`${path.home}/tables/${table.uuid}`)}
-																	draggable="true"
+																	draggable={isSettings || editMode}
 																	ondragstart={(e) => startDrag(e, entry.kind, entry.uuid, group.uuid)}
 																	ondragend={() => {
 																		dragging = null;
@@ -563,7 +563,7 @@
 
 																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-inset ring-primary' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-inset ring-primary') : 'border-y-2 border-transparent'}`}
 															>
-																	<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+																	{#if editMode}<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground" />{/if}
 																	<LayoutDashboard class="size-4 shrink-0" />
 																	<span>{sheet.name}</span>
 																</a>
@@ -599,7 +599,7 @@
 								}}
 								class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
 							>
-								<GripVertical class="size-4 cursor-grab text-muted-foreground" /><Database
+								{#if isSettings || editMode}<GripVertical class="size-4 cursor-grab text-muted-foreground" />{/if}<Database
 									class="size-4"
 								/><a
 									class="min-w-0 flex-1 truncate"
