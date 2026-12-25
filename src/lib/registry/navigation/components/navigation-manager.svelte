@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { page } from '$app/state';
   import { Button } from '#lib/components/ui/button/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
   import { customTables } from '#lib/registry/custom-tables/custom-tables-registry';
@@ -33,7 +32,8 @@
   const ungroupedTables = $derived(visibleTables.filter(t => !$groupedTables.has(t.uuid)));
   const ungroupedSheets = $derived(sheets.filter(s => !$groupedSheets.has(s.uuid)));
 
-  onMount(async () => {
+  onMount(() => { void initialize(); });
+  async function initialize() {
     try {
       await Promise.all([registerNavigation(), loadSheets()]);
     } catch {
@@ -41,7 +41,7 @@
     } finally {
       loading = false;
     }
-  });
+  }
   async function loadSheets() { sheets = await dashboardApi.sheets(); }
   function contentFor(groupUuid: string) { return $contents.find(c => c.group_uuid === groupUuid); }
   function startDrag(event: DragEvent, kind: 'table' | 'sheet', uuid: string, fromGroup?: string) {
@@ -142,7 +142,7 @@
         <div class="min-h-12 space-y-1 p-2">
           {#each (content?.tables ?? []).slice().sort((a,b)=>a.position-b.position) as entry (entry.uuid)}
             {@const table = $tables.find(t => t.uuid === entry.table_uuid)}
-            {#if table}
+            {#if table && !$hidden.some(h => h.uuid === table.uuid)}
               <div draggable="true" ondragstart={e => startDrag(e,'table',table.uuid,group.uuid)} ondragend={() => {dragging=null;dropTarget=null;}}
                 ondragover={e => dragOver(e,group.uuid)} ondrop={e => {e.stopPropagation();dropInGroup(e,group.uuid,entry.position);}}
                 class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
