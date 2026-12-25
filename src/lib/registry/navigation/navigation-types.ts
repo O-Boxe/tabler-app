@@ -21,6 +21,7 @@ export interface NavigationGroupDashboardSheet {
 }
 
 export interface NavigationGroupContent {
+  uuid: string;
   group_uuid: string;
   tables: NavigationGroupCustomTable[];
   sheets: NavigationGroupDashboardSheet[];
