@@ -459,12 +459,7 @@
 					class="rounded-lg border bg-card {dropTarget === group.uuid
 						? 'ring-2'
 						: ''} {dropTarget === group.uuid ? 'ring-primary' : ''}"
-					ondragover={(e) => dragOver(e, group.uuid)}
-					ondragleave={() => {
-						if (dropTarget === group.uuid) dropTarget = null;
-					}}
-					ondrop={(e) => dropInGroup(e, group.uuid, items.length)}
-				>
+					ondragover={(e) =>
 					<header class="flex items-center gap-2 border-b px-3 py-2">
 						<Folder class="size-4 text-muted-foreground" />
 						{#if editingGroup === group.uuid}
