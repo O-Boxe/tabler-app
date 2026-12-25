@@ -128,10 +128,24 @@
 		dropTarget = null;
 		dropIndicator = null;
 		if (!item) return;
+
+		const targetItems = groupItems(contentFor(groupUuid));
+		const sourceIndex = targetItems.findIndex(
+			(entry) => entry.kind === item.kind && entry.uuid === item.uuid
+		);
+		let targetPosition = position;
+
+		// Normalize the insertion index after removing the item from its current position.
+		if (sourceIndex >= 0 && sourceIndex < targetPosition) targetPosition -= 1;
+		targetPosition = Math.max(0, Math.min(targetPosition, targetItems.length - (sourceIndex >= 0 ? 1 : 0)));
+
+		// The item is already in this group at the requested position: do not call the API.
+		if (sourceIndex === targetPosition) return;
+
 		try {
 			if (item.kind === 'table')
-				await navigationApi.moveTable(item.uuid, { group_uuid: groupUuid, position });
-			else await navigationApi.moveSheet(item.uuid, { group_uuid: groupUuid, position });
+				await navigationApi.moveTable(item.uuid, { group_uuid: groupUuid, position: targetPosition });
+			else await navigationApi.moveSheet(item.uuid, { group_uuid: groupUuid, position: targetPosition });
 			await registerNavigation();
 		} catch {
 			error = 'Impossible de déplacer cet élément.';
@@ -169,13 +183,6 @@
 		const insertAfter = event.clientY >= bounds.top + bounds.height / 2;
 		const item = dragging;
 		let position = targetIndex + (insertAfter ? 1 : 0);
-		if (item?.fromGroup === groupUuid) {
-			const content = contentFor(groupUuid);
-			const sourceIndex = groupItems(content).findIndex(
-				(entry) => entry.kind === kind && entry.uuid === item.uuid
-			);
-			if (sourceIndex >= 0 && sourceIndex < position) position -= 1;
-		}
 		dropIndicator = null;
 		await dropInGroup(event, groupUuid, position);
 	}
@@ -423,7 +430,7 @@
 								}}
 								ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
 								ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
-								class={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}
+								class={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/10' : 'border-b-2 border-b-primary bg-primary/10') : 'border-y-2 border-transparent'}`}
 							>
 								<GripVertical class="size-4 shrink-0 cursor-grab text-muted-foreground" />
 								{#if table && !$hidden.some((h) => h.uuid === table.uuid)}
@@ -501,7 +508,7 @@
 																	}}
 																	ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
 																	ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
-																	class={`group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}
+																	class={`group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/10' : 'border-b-2 border-b-primary bg-primary/10') : 'border-y-2 border-transparent'}`}
 																	{...props}
 																>
 																	<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
@@ -526,7 +533,7 @@
 																	}}
 																	ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
 																	ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
-																	class={`group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}
+																	class={`group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/10' : 'border-b-2 border-b-primary bg-primary/10') : 'border-y-2 border-transparent'}`}
 																	{...props}
 															>
 																	<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
