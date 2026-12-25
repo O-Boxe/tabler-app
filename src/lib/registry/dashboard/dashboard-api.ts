@@ -19,3 +19,17 @@ export const dashboardApi = {
   testWidget: (id: string) => post(`/dashboard/widgets/${id}/test`, {}) as Promise<DashboardWidgetTestResult>,
   deleteWidget: (id: string) => del(`/dashboard/widgets/${id}`)
 };
+
+
+// Notifie les composants de navigation montés lorsqu'une feuille change.
+type DashboardSheetsListener = () => void;
+const dashboardSheetsListeners = new Set<DashboardSheetsListener>();
+
+export function subscribeDashboardSheets(listener: DashboardSheetsListener) {
+  dashboardSheetsListeners.add(listener);
+  return () => dashboardSheetsListeners.delete(listener);
+}
+
+export function notifyDashboardSheetsChanged() {
+  for (const listener of dashboardSheetsListeners) listener();
+}
