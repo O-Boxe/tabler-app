@@ -4,6 +4,7 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { post } from '#lib/api.js';
 	import ModuleImportTablePreviewCard from './module-import-table-preview-card.svelte';
+	import ModuleImportConfigurationStep from './module-import-configuration-step.svelte';
 	import ModuleImportTableTestCard from './module-import-table-test-card.svelte';
 
 	type PreviewAction = 'create' | 'update' | 'unchanged' | 'ignored';
@@ -25,12 +26,12 @@
 		error: string | null;
 	};
 	type TestResult = { preview: ModulePreview; success: boolean; operations: TestOperation[] };
-	type DefinitionOperation = { op?: string; data?: { uuid?: string; table_uuid?: string } };
+	type DefinitionOperation = { op?: string; data?: Record<string, unknown> };
 	type TableOperation = TestOperation & { label: string; kind: 'table' | 'field' | 'record' };
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
-	let step = $state<'file' | 'preview' | 'test'>('file');
+	let step = $state<'file' | 'configure' | 'preview' | 'test'>('file');
 	let selectedFile = $state<File | null>(null);
 	let definition = $state<Record<string, unknown> | null>(null);
 	let preview = $state<ModulePreview | null>(null);
@@ -40,6 +41,7 @@
 
 	const steps = [
 		{ id: 'file', label: 'Fichier' },
+		{ id: 'configure', label: 'Configuration' },
 		{ id: 'preview', label: 'Prévisualisation' },
 		{ id: 'test', label: 'Test' }
 	];
@@ -156,7 +158,8 @@
 	function goBack() {
 		if (loading) return;
 		if (step === 'test') step = 'preview';
-		else if (step === 'preview') step = 'file';
+		else if (step === 'preview') step = 'configure';
+		else if (step === 'configure') step = 'file';
 	}
 
 	$effect(() => {
@@ -173,7 +176,7 @@
 			</Dialog.Description>
 		</Dialog.Header>
 
-		<div class="grid grid-cols-3 gap-2 border-b border-border pb-3">
+		<div class="grid grid-cols-4 gap-2 border-b border-border pb-3">
 			{#each steps as item, index}
 				<div class="flex items-center gap-2">
 					<div class="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium {steps.findIndex((entry) => entry.id === step) > index ? 'bg-primary text-primary-foreground' : item.id === step ? 'border-2 border-primary text-primary' : 'bg-muted text-muted-foreground'}">
@@ -207,6 +210,11 @@
 						<p class="mt-1 text-xs text-muted-foreground">{(definition?.operations as unknown[] | undefined)?.length ?? 0} opérations détectées</p>
 					</div>
 				{/if}
+			{:else if step === 'configure' && definition}
+				<ModuleImportConfigurationStep
+					definition={definition as { module_uuid: string; operations: { op: string; data: Record<string, unknown> }[] }}
+					onChange={(nextDefinition) => { definition = nextDefinition; preview = null; testResult = null; }}
+				/>
 			{:else if step === 'preview' && preview}
 				<div class="flex flex-wrap items-end justify-between gap-2">
 					<div>
@@ -248,6 +256,8 @@
 			<div class="flex items-center gap-2">
 				{#if step !== 'test'}<Button variant="outline" disabled={loading} onclick={close}>Annuler</Button>{/if}
 				{#if step === 'file'}
+					<Button disabled={!definition || loading} onclick={() => (step = 'configure')}><ArrowRight class="mr-2 size-4" />Configurer l’import</Button>
+				{:else if step === 'configure'}
 					<Button disabled={!definition || loading} onclick={runPreview}>{#if loading}<LoaderCircle class="mr-2 size-4 animate-spin" />{:else}<ArrowRight class="mr-2 size-4" />{/if}Prévisualiser</Button>
 				{:else if step === 'preview'}
 					<Button disabled={!preview || loading} onclick={runTest}>{#if loading}<LoaderCircle class="mr-2 size-4 animate-spin" />{:else}<FlaskConical class="mr-2 size-4" />{/if}Tester l’import</Button>
