@@ -18,7 +18,7 @@
     <Select.Trigger class="w-full"><Select.Value placeholder="Fréquence" /></Select.Trigger>
     <Select.Content>
       {#each frequencies as item (item.value)}
-        <Select.Item value={item.value}>{item.label}</Select.Item>
+        <Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
       {/each}
     </Select.Content>
   </Select.Root>
