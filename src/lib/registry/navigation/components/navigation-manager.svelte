@@ -8,7 +8,7 @@
   import { localizeHref, path } from '#lib/path.js';
   import { hiddenCustomTables, navigationGroupContents, navigationGroups, registerNavigation } from '../navigation-registry';
   import { navigationApi } from '../navigation-api';
-  import type { NavigationGroup } from '../navigation-types';
+  import type { NavigationGroup, NavigationGroupContent } from '../navigation-types';
   import { Database, GripVertical, LayoutDashboard, Folder, Plus, Pencil, Trash2, Eye, EyeOff, X, Check } from '@lucide/svelte';
 
   let { mode = 'settings' }: { mode?: 'settings' | 'sidebar' } = $props();
@@ -32,6 +32,16 @@
   const visibleTables = $derived($tables.filter(t => !$hidden.some(h => h.uuid === t.uuid)));
   const ungroupedTables = $derived(visibleTables.filter(t => !groupedTables.has(t.uuid)));
   const ungroupedSheets = $derived(sheets.filter(s => !groupedSheets.has(s.uuid)));
+
+
+  type NavigationDisplayItem = { kind: 'table' | 'sheet'; uuid: string; position: number };
+  function groupItems(content: NavigationGroupContent | undefined): NavigationDisplayItem[] {
+    if (!content) return [];
+    return [
+      ...content.tables.map(item => ({ kind: 'table' as const, uuid: item.table_uuid, position: item.position })),
+      ...content.sheets.map(item => ({ kind: 'sheet' as const, uuid: item.dashboard_sheet_uuid, position: item.position }))
+    ].sort((a, b) => a.position - b.position);
+  }
 
   onMount(() => { void initialize(); });
   async function initialize() {
@@ -91,9 +101,7 @@
     let position = targetIndex + (insertAfter ? 1 : 0);
     if (item?.kind === kind && item.fromGroup === groupUuid) {
       const content = contentFor(groupUuid);
-      const sourceIndex = kind === 'table'
-        ? (content?.tables ?? []).slice().sort((a, b) => a.position - b.position).findIndex(entry => entry.table_uuid === item.uuid)
-        : (content?.sheets ?? []).slice().sort((a, b) => a.position - b.position).findIndex(entry => entry.dashboard_sheet_uuid === item.uuid);
+      const sourceIndex = groupItems(content).findIndex(entry => entry.kind === kind && entry.uuid === item.uuid);
       if (sourceIndex >= 0 && sourceIndex < position) position -= 1;
     }
     dropIndicator = null;
@@ -154,11 +162,10 @@
 
     {#each $groups as group (group.uuid)}
       {@const content = contentFor(group.uuid)}
-      {@const tableEntries = (content?.tables ?? []).slice().sort((a, b) => a.position - b.position)}
-      {@const sheetEntries = (content?.sheets ?? []).slice().sort((a, b) => a.position - b.position)}
+      {@const items = groupItems(content)}
       <section class="rounded-lg border bg-card" class:ring-2={dropTarget === group.uuid} class:ring-primary={dropTarget === group.uuid}
         ondragover={e => dragOver(e, group.uuid)} ondragleave={() => { if (dropTarget === group.uuid) dropTarget = null; }}
-        ondrop={e => dropInGroup(e, group.uuid, (content?.tables.length ?? 0) + (content?.sheets.length ?? 0))}>
+        ondrop={e => dropInGroup(e, group.uuid, items.length)}>
         <header class="flex items-center gap-2 border-b px-3 py-2">
           <Folder class="size-4 text-muted-foreground"/>
           {#if editingGroup === group.uuid}
@@ -174,28 +181,25 @@
           {/if}
         </header>
         <div class="min-h-12 space-y-1 p-2">
-          {#each tableEntries as entry, index (entry.uuid)}
-            {@const table = $tables.find(t => t.uuid === entry.table_uuid)}
-            {#if table && !$hidden.some(h => h.uuid === table.uuid)}
-              <div draggable="true" ondragstart={e => startDrag(e,'table',table.uuid,group.uuid)} ondragend={() => {dragging=null;dropTarget=null;dropIndicator=null;}}
-                ondragover={e => showEntryDropIndicator(e,group.uuid,'table',table.uuid)} ondrop={e => dropOnEntry(e,group.uuid,'table',table.uuid,index)}
-                class={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === 'table' && dropIndicator.uuid === table.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}>
-                <GripVertical class="size-4 shrink-0 cursor-grab text-muted-foreground"/>
-                <Database class="size-4 shrink-0"/><a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a>
+          {#each items as entry, index (`${entry.kind}-${entry.uuid}`)}
+            {@const table = entry.kind === 'table' ? $tables.find(t => t.uuid === entry.uuid) : undefined}
+            {@const sheet = entry.kind === 'sheet' ? sheets.find(s => s.uuid === entry.uuid) : undefined}
+            <div draggable="true"
+              ondragstart={e => startDrag(e,entry.kind,entry.uuid,group.uuid)}
+              ondragend={() => {dragging=null;dropTarget=null;dropIndicator=null;}}
+              ondragover={e => showEntryDropIndicator(e,group.uuid,entry.kind,entry.uuid)}
+              ondrop={e => dropOnEntry(e,group.uuid,entry.kind,entry.uuid,index)}
+              class={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}>
+              <GripVertical class="size-4 shrink-0 cursor-grab text-muted-foreground"/>
+              {#if table && !$hidden.some(h => h.uuid === table.uuid)}
+                <Database class="size-4 shrink-0"/>
+                <a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a>
                 {#if isSettings}<Button size="icon" variant="ghost" onclick={() => hideTable(table.uuid)} aria-label="Masquer"><EyeOff class="size-4"/></Button>{/if}
-              </div>
-            {/if}
-          {/each}
-          {#each sheetEntries as entry, index (entry.uuid)}
-            {@const sheet = sheets.find(s => s.uuid === entry.dashboard_sheet_uuid)}
-            {#if sheet}
-              <div draggable="true" ondragstart={e => startDrag(e,'sheet',sheet.uuid,group.uuid)} ondragend={() => {dragging=null;dropTarget=null;dropIndicator=null;}}
-                ondragover={e => showEntryDropIndicator(e,group.uuid,'sheet',sheet.uuid)} ondrop={e => dropOnEntry(e,group.uuid,'sheet',sheet.uuid,index)}
-                class={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === 'sheet' && dropIndicator.uuid === sheet.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}>
-                <GripVertical class="size-4 shrink-0 cursor-grab text-muted-foreground"/>
-                <LayoutDashboard class="size-4 shrink-0"/><a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a>
-              </div>
-            {/if}
+              {:else if sheet}
+                <LayoutDashboard class="size-4 shrink-0"/>
+                <a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a>
+              {/if}
+            </div>
           {/each}
           {#if !content?.tables.length && !content?.sheets.length}
             <p class="px-2 py-2 text-xs text-muted-foreground">Déposez ici des tableaux ou des feuilles de dashboard.</p>
