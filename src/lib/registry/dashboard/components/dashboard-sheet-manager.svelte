@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { localizeHref } from '#lib/path.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { dashboardApi } from '../dashboard-api';
+	import { dashboardApi, notifyDashboardSheetsChanged } from '../dashboard-api';
 	import type { DashboardRow, DashboardSheet } from '../dashboard-types';
 	import DashboardRowEditor from './dashboard-row-editor.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -54,6 +54,7 @@
 		if (!confirm('Supprimer cette feuille ainsi que toutes ses lignes et widgets ?')) return;
 		try {
 			await dashboardApi.deleteSheet(sheetId);
+			notifyDashboardSheetsChanged();
 			await goto(localizeHref('/workspace'));
 		} catch {
 			error = 'Suppression de la feuille impossible.';
