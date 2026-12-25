@@ -12,9 +12,9 @@
   <Select.Root type="single" value={frequency} onValueChange={(value) => onFrequencyChange(value as typeof frequency)} {disabled}>
     <Select.Trigger class="w-full"><Select.Value placeholder="Période" /></Select.Trigger>
     <Select.Content>
-      <Select.Item value="day">Jour</Select.Item>
-      <Select.Item value="month">Mois</Select.Item>
-      <Select.Item value="year">Année</Select.Item>
+      <Select.Item value="day" label="Jour">Jour</Select.Item>
+      <Select.Item value="month" label="Mois">Mois</Select.Item>
+      <Select.Item value="year" label="Année">Année</Select.Item>
     </Select.Content>
   </Select.Root>
   <p class="text-xs text-muted-foreground">Le KPI reste global ; cette période sert à déterminer la valeur de référence affichée.</p>
