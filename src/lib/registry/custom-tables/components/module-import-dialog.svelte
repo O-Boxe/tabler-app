@@ -231,7 +231,7 @@
 					</div>
 					<span class="ml-auto shrink-0 text-xs font-medium tabular-nums">{testResult.operations.filter((operation) => operation.success).length}/{testResult.operations.length} OK</span>
 				</div>
-				<div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+				<div class="flex w-full flex-col gap-3">
 					{#each testResult.preview.tables as table (table.original_table_uuid)}
 						<ModuleImportTableCard {table} mode="test" operations={getTableOperations(table.original_table_uuid)} />
 					{/each}
