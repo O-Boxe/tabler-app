@@ -122,17 +122,17 @@
 			const source = sourceOperations[result.operation_index - 1];
 			const data = source?.data;
 			if (source?.op === 'create_custom_table') {
-				return { ...result, label: 'Table', kind: 'table' };
+				return { ...result, label: 'Table', kind: 'table' as const };
 			}
 			if (source?.op === 'create_custom_table_field') {
 				const field = testResult.preview.tables
 					.find((table) => table.original_table_uuid === tableUuid)
 					?.fields.find((item) => item.original_field_uuid === data?.uuid);
-				return { ...result, label: field?.name ?? 'Champ', kind: 'field' };
+				return { ...result, label: field?.name ?? 'Champ', kind: 'field' as const };
 			}
 			const nextIndex = (recordIndexes.get(tableUuid) ?? 0) + 1;
 			recordIndexes.set(tableUuid, nextIndex);
-			return { ...result, label: `Enregistrement ${nextIndex}`, kind: 'record' };
+			return { ...result, label: `Enregistrement ${nextIndex}`, kind: 'record' as const };
 		});
 	}
 
