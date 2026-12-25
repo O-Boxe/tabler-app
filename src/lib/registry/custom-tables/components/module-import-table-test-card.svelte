@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CircleCheck, CircleX, Database, Sheet, TextCursorInput } from '@lucide/svelte';
+	import { CircleCheck, CircleX, Database, RedoDot, Sheet, TextCursorInput } from '@lucide/svelte';
 
 	type PreviewAction = 'create' | 'update' | 'unchanged' | 'ignored';
 	type TablePreview = {
@@ -7,7 +7,12 @@
 		target_table_uuid: string | null;
 		plural_name: string;
 		action: PreviewAction;
-		fields: { original_field_uuid: string; target_field_uuid: string | null; name: string; action: PreviewAction }[];
+		fields: {
+			original_field_uuid: string;
+			target_field_uuid: string | null;
+			name: string;
+			action: PreviewAction;
+		}[];
 		records: { create: number; update: number; unchanged: number; ignored: number };
 	};
 	type TableOperation = {
@@ -47,31 +52,59 @@
 <section class="w-full min-w-0 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
 	<header class="flex min-w-0 items-center justify-between gap-3">
 		<div class="flex min-w-0 items-center gap-2.5">
-			<div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+			<div
+				class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+			>
 				<Sheet class="size-4" />
 			</div>
 			<div class="min-w-0">
 				<h3 class="truncate text-sm font-semibold">{table.plural_name}</h3>
 				<p class="text-[11px] text-muted-foreground">
 					{#if tableOperation}
-						{#if tableOperation.success}Table traitée avec succès{:else}Échec de l’opération sur la table{/if}
+						{#if tableOperation.success}Table traitée avec succès{:else}Échec de l’opération sur la
+							table{/if}
 					{:else}
-						{table.fields.length} champ{table.fields.length > 1 ? 's' : ''} · {table.records.create + table.records.update + table.records.unchanged + table.records.ignored} enregistrement{table.records.create + table.records.update + table.records.unchanged + table.records.ignored > 1 ? 's' : ''}
+						{table.fields.length} champ{table.fields.length > 1 ? 's' : ''} · {table.records
+							.create +
+							table.records.update +
+							table.records.unchanged +
+							table.records.ignored} enregistrement{table.records.create +
+							table.records.update +
+							table.records.unchanged +
+							table.records.ignored >
+						1
+							? 's'
+							: ''}
 					{/if}
 				</p>
 			</div>
 		</div>
 		{#if tableOperation}
 			{#if tableOperation.success}
-				<span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"><CircleCheck class="size-3.5" /> Réussi</span>
+				{#if tableOperation.action !== 'ignored'}
+					<span
+						class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
+						><CircleCheck class="size-3.5" /> Réussi</span
+					>
+				{:else}
+					<span
+						class="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
+						><RedoDot class="size-3.5" /> Ingoré</span
+					>
+				{/if}
 			{:else}
-				<span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-destructive/10 px-2.5 py-1 text-[11px] font-medium text-destructive"><CircleX class="size-3.5" /> Erreur</span>
+				<span
+					class="inline-flex shrink-0 items-center gap-1 rounded-full bg-destructive/10 px-2.5 py-1 text-[11px] font-medium text-destructive"
+					><CircleX class="size-3.5" /> Erreur</span
+				>
 			{/if}
 		{/if}
 	</header>
 
 	{#if tableOperation?.error}
-		<div class="mt-3 flex items-start gap-2 rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2.5">
+		<div
+			class="mt-3 flex items-start gap-2 rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2.5"
+		>
 			<CircleX class="mt-0.5 size-3.5 shrink-0 text-destructive" />
 			<p class="min-w-0 text-xs text-destructive">{tableOperation.error}</p>
 		</div>
@@ -81,18 +114,37 @@
 		{#if fieldOperations.length > 0}
 			<div class="space-y-1.5">
 				<div class="flex flex-wrap items-center justify-between gap-2">
-					<p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"><TextCursorInput class="size-3.5" /> Opérations sur les champs</p>
-					<p class="text-[10px] text-muted-foreground">{fieldOperations.length - countErrors(fieldOperations)}/{fieldOperations.length} réussies · {countErrors(fieldOperations)} erreurs</p>
+					<p
+						class="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
+					>
+						<TextCursorInput class="size-3.5" /> Opérations sur les champs
+					</p>
+					<p class="text-[10px] text-muted-foreground">
+						{fieldOperations.length - countErrors(fieldOperations)}/{fieldOperations.length} réussies
+						· {countErrors(fieldOperations)} erreurs
+					</p>
 				</div>
 				{#each fieldOperations as operation (operation.operation_index)}
-					<div class="flex w-full min-w-0 items-center gap-2 rounded-md border border-border/60 px-2.5 py-2">
-						{#if operation.success}<CircleCheck class="size-3.5 shrink-0 text-emerald-600" />{:else}<CircleX class="size-3.5 shrink-0 text-destructive" />{/if}
+					<div
+						class="flex w-full min-w-0 items-center gap-2 rounded-md border border-border/60 px-2.5 py-2"
+					>
+						{#if operation.success}<CircleCheck
+								class="size-3.5 shrink-0 text-emerald-600"
+							/>{:else}<CircleX class="size-3.5 shrink-0 text-destructive" />{/if}
 						<span class="min-w-0 flex-1 truncate text-xs font-medium">{operation.label}</span>
-						<span class="shrink-0 text-[10px] text-muted-foreground">#{operation.operation_index}</span>
-						<span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium {actionClass[operation.action]}">{actionLabel[operation.action]}</span>
+						<span class="shrink-0 text-[10px] text-muted-foreground"
+							>#{operation.operation_index}</span
+						>
+						<span
+							class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium {actionClass[
+								operation.action
+							]}">{actionLabel[operation.action]}</span
+						>
 					</div>
 					{#if operation.error}
-						<p class="rounded-md bg-destructive/5 px-2.5 py-2 text-[11px] text-destructive">{operation.error}</p>
+						<p class="rounded-md bg-destructive/5 px-2.5 py-2 text-[11px] text-destructive">
+							{operation.error}
+						</p>
 					{/if}
 				{/each}
 			</div>
@@ -101,18 +153,37 @@
 		{#if recordOperations.length > 0}
 			<div class="space-y-1.5">
 				<div class="flex flex-wrap items-center justify-between gap-2">
-					<p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"><Database class="size-3.5" /> Opérations sur les enregistrements</p>
-					<p class="text-[10px] text-muted-foreground">{recordOperations.length - countErrors(recordOperations)}/{recordOperations.length} réussies · {countErrors(recordOperations)} erreurs</p>
+					<p
+						class="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
+					>
+						<Database class="size-3.5" /> Opérations sur les enregistrements
+					</p>
+					<p class="text-[10px] text-muted-foreground">
+						{recordOperations.length - countErrors(recordOperations)}/{recordOperations.length} réussies
+						· {countErrors(recordOperations)} erreurs
+					</p>
 				</div>
 				{#each recordOperations as operation (operation.operation_index)}
-					<div class="flex w-full min-w-0 items-center gap-2 rounded-md border border-dashed border-border px-2.5 py-2">
-						{#if operation.success}<CircleCheck class="size-3.5 shrink-0 text-emerald-600" />{:else}<CircleX class="size-3.5 shrink-0 text-destructive" />{/if}
+					<div
+						class="flex w-full min-w-0 items-center gap-2 rounded-md border border-dashed border-border px-2.5 py-2"
+					>
+						{#if operation.success}<CircleCheck
+								class="size-3.5 shrink-0 text-emerald-600"
+							/>{:else}<CircleX class="size-3.5 shrink-0 text-destructive" />{/if}
 						<span class="min-w-0 flex-1 truncate text-xs font-medium">{operation.label}</span>
-						<span class="shrink-0 text-[10px] text-muted-foreground">#{operation.operation_index}</span>
-						<span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium {actionClass[operation.action]}">{actionLabel[operation.action]}</span>
+						<span class="shrink-0 text-[10px] text-muted-foreground"
+							>#{operation.operation_index}</span
+						>
+						<span
+							class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium {actionClass[
+								operation.action
+							]}">{actionLabel[operation.action]}</span
+						>
 					</div>
 					{#if operation.error}
-						<p class="rounded-md bg-destructive/5 px-2.5 py-2 text-[11px] text-destructive">{operation.error}</p>
+						<p class="rounded-md bg-destructive/5 px-2.5 py-2 text-[11px] text-destructive">
+							{operation.error}
+						</p>
 					{/if}
 				{/each}
 			</div>
