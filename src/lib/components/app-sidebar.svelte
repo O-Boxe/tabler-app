@@ -88,7 +88,7 @@
 	import NavUser from './nav-user.svelte';
 	import type { ComponentProps } from 'svelte';
 	import LogoWithText from './logo-with-text.svelte';
-	import { DoorOpen, GraphHub, IdCardLanyard, PanelLeft, Sheet } from '@lucide/svelte';
+	import { DoorOpen, GraphHub, IdCardLanyard, PanelLeft, Sheet, Package } from '@lucide/svelte';
 
 	let { ref = $bindable(null), ...restProps }: ComponentProps<typeof Sidebar.Root> = $props();
 </script>
@@ -121,6 +121,21 @@
 	</Sidebar.Header>
 	<Sidebar.Content>
 		<NavCustomTables />
+		<Sidebar.Group>
+			<Sidebar.GroupLabel>Modules</Sidebar.GroupLabel>
+			<Sidebar.Menu>
+				<Sidebar.MenuItem>
+					<Sidebar.MenuButton tooltipContent="Modules">
+						{#snippet child({ props })}
+							<a href={localizeHref(`${path.home}/modules`)} {...props}>
+								<Package />
+								<span>Modules</span>
+							</a>
+						{/snippet}
+					</Sidebar.MenuButton>
+				</Sidebar.MenuItem>
+			</Sidebar.Menu>
+		</Sidebar.Group>
 		<NavDashboardSheets />
 		<NavMain items={data.navMain} />
 		<!-- <NavProjects projects={data.projects} /> -->
