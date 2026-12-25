@@ -42,6 +42,11 @@
 						icon: DoorOpen,
 						title: 'Accès au portail',
 						url: localizeHref(`${path.home}/portal-access`)
+					},
+					{
+						icon: Package,
+						title: 'Modules',
+						url: localizeHref(`${path.home}/modules`)
 					}
 				]
 			}
@@ -121,21 +126,6 @@
 	</Sidebar.Header>
 	<Sidebar.Content>
 		<NavCustomTables />
-		<Sidebar.Group>
-			<Sidebar.GroupLabel>Modules</Sidebar.GroupLabel>
-			<Sidebar.Menu>
-				<Sidebar.MenuItem>
-					<Sidebar.MenuButton tooltipContent="Modules">
-						{#snippet child({ props })}
-							<a href={localizeHref(`${path.home}/modules`)} {...props}>
-								<Package />
-								<span>Modules</span>
-							</a>
-						{/snippet}
-					</Sidebar.MenuButton>
-				</Sidebar.MenuItem>
-			</Sidebar.Menu>
-		</Sidebar.Group>
 		<NavDashboardSheets />
 		<NavMain items={data.navMain} />
 		<!-- <NavProjects projects={data.projects} /> -->

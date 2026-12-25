@@ -33,9 +33,7 @@
   }
   function dateFieldsFor(tableUuid: string) {
     return fieldsFor(tableUuid).filter((field) =>
-      frequency === 'day'
-        ? field.field_type === 'date_time'
-        : ['date', 'date_time', 'created_at', 'updated_at'].includes(field.field_type)
+      ['date', 'date_time', 'created_at', 'updated_at'].includes(field.field_type)
     );
   }
   function numericFieldsFor(tableUuid: string) {
