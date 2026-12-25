@@ -24,6 +24,7 @@
   let editingName = $state('');
   let dragging = $state<{ kind: 'table' | 'sheet'; uuid: string; fromGroup?: string } | null>(null);
   let dropTarget = $state<string | null>(null);
+  let dropIndicator = $state<{ groupUuid: string; kind: 'table' | 'sheet'; uuid: string; side: 'before' | 'after' } | null>(null);
 
   const isSettings = $derived(mode === 'settings');
   const groupedTables = $derived(new Set($contents.flatMap(c => c.tables.map(t => t.table_uuid))));
@@ -59,7 +60,7 @@
     const raw = event.dataTransfer?.getData('text/plain');
     let item = dragging;
     if (raw) { try { item = JSON.parse(raw); } catch { /* ignore invalid drag payload */ } }
-    dragging = null; dropTarget = null;
+    dragging = null; dropTarget = null; dropIndicator = null;
     if (!item) return;
     try {
       if (item.kind === 'table') await navigationApi.moveTable(item.uuid, { group_uuid: groupUuid, position });
@@ -67,13 +68,36 @@
       await registerNavigation();
     } catch { error = 'Impossible de déplacer cet élément.'; }
   }
-  async function dropOnEntry(event: DragEvent, groupUuid: string, position: number) {
+  function showEntryDropIndicator(event: DragEvent, groupUuid: string, kind: 'table' | 'sheet', uuid: string) {
+    event.preventDefault();
+    event.stopPropagation();
+    const element = event.currentTarget as HTMLElement;
+    const bounds = element.getBoundingClientRect();
+    dropIndicator = {
+      groupUuid,
+      kind,
+      uuid,
+      side: event.clientY >= bounds.top + bounds.height / 2 ? 'after' : 'before'
+    };
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  }
+  async function dropOnEntry(event: DragEvent, groupUuid: string, kind: 'table' | 'sheet', uuid: string, targetIndex: number) {
     event.preventDefault();
     event.stopPropagation();
     const element = event.currentTarget as HTMLElement;
     const bounds = element.getBoundingClientRect();
     const insertAfter = event.clientY >= bounds.top + bounds.height / 2;
-    await dropInGroup(event, groupUuid, position + (insertAfter ? 1 : 0));
+    const item = dragging;
+    let position = targetIndex + (insertAfter ? 1 : 0);
+    if (item?.kind === kind && item.fromGroup === groupUuid) {
+      const content = contentFor(groupUuid);
+      const sourceIndex = kind === 'table'
+        ? (content?.tables ?? []).slice().sort((a, b) => a.position - b.position).findIndex(entry => entry.table_uuid === item.uuid)
+        : (content?.sheets ?? []).slice().sort((a, b) => a.position - b.position).findIndex(entry => entry.dashboard_sheet_uuid === item.uuid);
+      if (sourceIndex >= 0 && sourceIndex < position) position -= 1;
+    }
+    dropIndicator = null;
+    await dropInGroup(event, groupUuid, position);
   }
   async function dropOutside(event: DragEvent) {
     event.preventDefault();
@@ -130,6 +154,8 @@
 
     {#each $groups as group (group.uuid)}
       {@const content = contentFor(group.uuid)}
+      {@const tableEntries = (content?.tables ?? []).slice().sort((a, b) => a.position - b.position)}
+      {@const sheetEntries = (content?.sheets ?? []).slice().sort((a, b) => a.position - b.position)}
       <section class="rounded-lg border bg-card" class:ring-2={dropTarget === group.uuid} class:ring-primary={dropTarget === group.uuid}
         ondragover={e => dragOver(e, group.uuid)} ondragleave={() => { if (dropTarget === group.uuid) dropTarget = null; }}
         ondrop={e => dropInGroup(e, group.uuid, (content?.tables.length ?? 0) + (content?.sheets.length ?? 0))}>
@@ -148,24 +174,24 @@
           {/if}
         </header>
         <div class="min-h-12 space-y-1 p-2">
-          {#each (content?.tables ?? []).slice().sort((a,b)=>a.position-b.position) as entry (entry.uuid)}
+          {#each tableEntries as entry, index (entry.uuid)}
             {@const table = $tables.find(t => t.uuid === entry.table_uuid)}
             {#if table && !$hidden.some(h => h.uuid === table.uuid)}
-              <div draggable="true" ondragstart={e => startDrag(e,'table',table.uuid,group.uuid)} ondragend={() => {dragging=null;dropTarget=null;}}
-                ondragover={e => dragOver(e,group.uuid)} ondrop={e => dropOnEntry(e,group.uuid,entry.position)}
-                class="flex items-center gap-2 rounded-md border-y-2 border-transparent px-2 py-1.5 text-sm hover:bg-muted">
+              <div draggable="true" ondragstart={e => startDrag(e,'table',table.uuid,group.uuid)} ondragend={() => {dragging=null;dropTarget=null;dropIndicator=null;}}
+                ondragover={e => showEntryDropIndicator(e,group.uuid,'table',table.uuid)} ondrop={e => dropOnEntry(e,group.uuid,'table',table.uuid,index)}
+                class={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === 'table' && dropIndicator.uuid === table.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}>
                 <GripVertical class="size-4 shrink-0 cursor-grab text-muted-foreground"/>
                 <Database class="size-4 shrink-0"/><a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a>
                 {#if isSettings}<Button size="icon" variant="ghost" onclick={() => hideTable(table.uuid)} aria-label="Masquer"><EyeOff class="size-4"/></Button>{/if}
               </div>
             {/if}
           {/each}
-          {#each (content?.sheets ?? []).slice().sort((a,b)=>a.position-b.position) as entry (entry.uuid)}
+          {#each sheetEntries as entry, index (entry.uuid)}
             {@const sheet = sheets.find(s => s.uuid === entry.dashboard_sheet_uuid)}
             {#if sheet}
-              <div draggable="true" ondragstart={e => startDrag(e,'sheet',sheet.uuid,group.uuid)} ondragend={() => {dragging=null;dropTarget=null;}}
-                ondragover={e => dragOver(e,group.uuid)} ondrop={e => dropOnEntry(e,group.uuid,entry.position)}
-                class="flex items-center gap-2 rounded-md border-y-2 border-transparent px-2 py-1.5 text-sm hover:bg-muted">
+              <div draggable="true" ondragstart={e => startDrag(e,'sheet',sheet.uuid,group.uuid)} ondragend={() => {dragging=null;dropTarget=null;dropIndicator=null;}}
+                ondragover={e => showEntryDropIndicator(e,group.uuid,'sheet',sheet.uuid)} ondrop={e => dropOnEntry(e,group.uuid,'sheet',sheet.uuid,index)}
+                class={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === 'sheet' && dropIndicator.uuid === sheet.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary' : 'border-b-2 border-b-primary') : 'border-y-2 border-transparent'}`}>
                 <GripVertical class="size-4 shrink-0 cursor-grab text-muted-foreground"/>
                 <LayoutDashboard class="size-4 shrink-0"/><a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a>
               </div>
