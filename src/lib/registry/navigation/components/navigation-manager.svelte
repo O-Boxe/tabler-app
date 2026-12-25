@@ -46,6 +46,7 @@
 	let newGroupName = $state('');
 	let createDialogOpen = $state(false);
 	let hiddenDialogOpen = $state(false);
+	let editMode = $state(false);
 	let editingGroup = $state<string | null>(null);
 	let editingName = $state('');
 	let dragging = $state<{ kind: 'table' | 'sheet'; uuid: string; fromGroup?: string } | null>(null);
@@ -104,16 +105,22 @@
 		return $contents.find((c) => c.group_uuid === groupUuid);
 	}
 	function startDrag(event: DragEvent, kind: 'table' | 'sheet', uuid: string, fromGroup?: string) {
+		if (!isSettings && !editMode) {
+			event.preventDefault();
+			return;
+		}
 		dragging = { kind, uuid, fromGroup };
 		event.dataTransfer?.setData('text/plain', JSON.stringify({ kind, uuid, fromGroup }));
 		if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
 	}
 	function dragOver(event: DragEvent, target: string) {
+		if (!isSettings && !editMode) return;
 		event.preventDefault();
 		dropTarget = target;
 		if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
 	}
 	async function dropInGroup(event: DragEvent, groupUuid: string, position = 0) {
+		if (!isSettings && !editMode) return;
 		event.preventDefault();
 		const raw = event.dataTransfer?.getData('text/plain');
 		let item = dragging;
@@ -157,6 +164,8 @@
 		kind: 'table' | 'sheet',
 		uuid: string
 	) {
+		if (!isSettings && !editMode) return;
+		if (!isSettings && !editMode) return;
 		event.preventDefault();
 		event.stopPropagation();
 		const element = event.currentTarget as HTMLElement;
@@ -187,6 +196,7 @@
 		await dropInGroup(event, groupUuid, position);
 	}
 	async function dropOutside(event: DragEvent) {
+		if (!isSettings && !editMode) return;
 		event.preventDefault();
 		const raw = event.dataTransfer?.getData('text/plain');
 		let item = dragging;
@@ -309,6 +319,21 @@
 					{#if $hidden.length > 0}<span class="sr-only">{$hidden.length} tableaux masqués</span
 						>{/if}
 				</Button>
+				<Button
+					size="icon"
+					variant={editMode ? 'secondary' : 'ghost'}
+					class="size-7"
+					onclick={() => {
+						editMode = !editMode;
+						dragging = null;
+						dropTarget = null;
+						dropIndicator = null;
+					}}
+					aria-label={editMode ? 'Terminer la modification' : 'Modifier la navigation'}
+					title={editMode ? 'Terminer la modification' : 'Modifier la navigation'}
+				>
+					{#if editMode}<Check class="size-4" />{:else}<Pencil class="size-4" />{/if}
+				</Button>
 			</div>
 			<Dialog.Root bind:open={createDialogOpen}>
 				<Dialog.Content class="sm:max-w-sm">
@@ -421,7 +446,7 @@
 							{@const sheet =
 								entry.kind === 'sheet' ? sheets.find((s) => s.uuid === entry.uuid) : undefined}
 							<div
-								draggable="true"
+								draggable={isSettings || editMode}
 								ondragstart={(e) => startDrag(e, entry.kind, entry.uuid, group.uuid)}
 								ondragend={() => {
 									dragging = null;
@@ -512,7 +537,7 @@
 
 																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-inset ring-primary' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-inset ring-primary') : 'border-y-2 border-transparent'}`}
 																>
-																	<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+																	{#if editMode}<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground" />{/if}
 																	<Database class="size-4 shrink-0" />
 																	<span>{table.plural_name}</span>
 																</a>
@@ -633,7 +658,7 @@
 										}}
 										class="flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent"
 									>
-										<GripVertical class="size-3.5 cursor-grab text-muted-foreground" /><Database
+										{#if editMode}<GripVertical class="size-3.5 cursor-grab text-muted-foreground" />{/if}<Database
 											class="size-4"
 										/>
 										<a
