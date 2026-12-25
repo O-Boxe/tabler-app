@@ -7,7 +7,7 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry';
-	import { dashboardApi } from '#lib/registry/dashboard/dashboard-api';
+	import { dashboardApi, subscribeDashboardSheets } from '#lib/registry/dashboard/dashboard-api';
 	import type { DashboardSheet } from '#lib/registry/dashboard/dashboard-types';
 	import { localizeHref, path } from '#lib/path.js';
 	import {
@@ -92,6 +92,9 @@
 
 	onMount(() => {
 		void initialize();
+		return subscribeDashboardSheets(() => {
+			void loadSheets();
+		});
 	});
 	async function initialize() {
 		try {
