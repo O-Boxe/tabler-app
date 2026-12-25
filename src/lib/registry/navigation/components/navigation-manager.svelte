@@ -488,6 +488,7 @@
 														<Sidebar.MenuSubButton>
 															{#snippet child({ props })}
 																<a
+																	href={localizeHref(`${path.home}/tables/${table.uuid}`)}
 																	draggable="true"
 																	ondragstart={(e) => startDrag(e, entry.kind, entry.uuid, group.uuid)}
 																	ondragend={() => {
@@ -511,6 +512,7 @@
 														<Sidebar.MenuSubButton>
 															{#snippet child({ props })}
 																<a
+																	href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}
 																	draggable="true"
 																	ondragstart={(e) => startDrag(e, entry.kind, entry.uuid, group.uuid)}
 																	ondragend={() => {
