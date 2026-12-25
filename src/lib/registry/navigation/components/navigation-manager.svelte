@@ -235,8 +235,9 @@
 		targetIndex: number
 	) {
 		if (draggingGroup) {
-			event.preventDefault();
-			event.stopPropagation();
+			const orderedGroups = [...$groups].sort((a, b) => a.position - b.position);
+			const targetGroupIndex = orderedGroups.findIndex((group) => group.uuid === groupUuid);
+			await dropGroupOnGroup(event, groupUuid, targetGroupIndex);
 			return;
 		}
 		event.preventDefault();
