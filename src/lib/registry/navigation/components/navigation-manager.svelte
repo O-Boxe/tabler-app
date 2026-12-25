@@ -285,25 +285,53 @@
         </Collapsible.Root>
       {/if}
 
-    <section class="rounded-lg border border-dashed p-3" ondragover={e => dragOver(e,'ungrouped')} ondrop={dropOutside}>
-      <p class="mb-2 text-xs font-medium text-muted-foreground">Éléments sans groupe</p>
-      <div class="space-y-1">
-        {#each ungroupedTables as table (table.uuid)}
-          <div draggable="true" ondragstart={e => startDrag(e,'table',table.uuid)} ondragend={() => {dragging=null;dropTarget=null;}}
-            class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
-            <GripVertical class="size-4 cursor-grab text-muted-foreground"/><Database class="size-4"/><a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a>
-            {#if isSettings}<Button size="icon" variant="ghost" onclick={() => hideTable(table.uuid)} aria-label="Masquer"><EyeOff class="size-4"/></Button>{/if}
-          </div>
-        {/each}
-        {#each ungroupedSheets as sheet (sheet.uuid)}
-          <div draggable="true" ondragstart={e => startDrag(e,'sheet',sheet.uuid)} ondragend={() => {dragging=null;dropTarget=null;}}
-            class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
-            <GripVertical class="size-4 cursor-grab text-muted-foreground"/><LayoutDashboard class="size-4"/><a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a>
-          </div>
-        {/each}
-        {#if ungroupedTables.length === 0 && ungroupedSheets.length === 0}<p class="px-2 py-2 text-xs text-muted-foreground">Aucun élément sans groupe.</p>{/if}
-      </div>
-    </section>
+    {#if isSettings}
+      <section class="rounded-lg border border-dashed p-3" ondragover={e => dragOver(e,'ungrouped')} ondrop={dropOutside}>
+        <p class="mb-2 text-xs font-medium text-muted-foreground">Éléments sans groupe</p>
+        <div class="space-y-1">
+          {#each ungroupedTables as table (table.uuid)}
+            <div draggable="true" ondragstart={e => startDrag(e,'table',table.uuid)} ondragend={() => {dragging=null;dropTarget=null;}}
+              class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+              <GripVertical class="size-4 cursor-grab text-muted-foreground"/><Database class="size-4"/><a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a>
+              <Button size="icon" variant="ghost" onclick={() => hideTable(table.uuid)} aria-label="Masquer"><EyeOff class="size-4"/></Button>
+            </div>
+          {/each}
+          {#each ungroupedSheets as sheet (sheet.uuid)}
+            <div draggable="true" ondragstart={e => startDrag(e,'sheet',sheet.uuid)} ondragend={() => {dragging=null;dropTarget=null;}}
+              class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+              <GripVertical class="size-4 cursor-grab text-muted-foreground"/><LayoutDashboard class="size-4"/><a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a>
+            </div>
+          {/each}
+          {#if ungroupedTables.length === 0 && ungroupedSheets.length === 0}<p class="px-2 py-2 text-xs text-muted-foreground">Aucun élément sans groupe.</p>{/if}
+        </div>
+      </section>
+    {:else if ungroupedTables.length > 0 || ungroupedSheets.length > 0}
+      <Sidebar.Group class="px-2 py-1" ondragover={e => dragOver(e,'ungrouped')} ondrop={dropOutside}>
+        <Sidebar.GroupLabel>Sans groupe</Sidebar.GroupLabel>
+        <Sidebar.GroupContent>
+          <Sidebar.Menu>
+            {#each ungroupedTables as table (table.uuid)}
+              <Sidebar.MenuItem>
+                <div draggable="true" ondragstart={e => startDrag(e,'table',table.uuid)} ondragend={() => {dragging=null;dropTarget=null;}}
+                  class="flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent">
+                  <GripVertical class="size-3.5 cursor-grab text-muted-foreground"/><Database class="size-4"/>
+                  <a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a>
+                </div>
+              </Sidebar.MenuItem>
+            {/each}
+            {#each ungroupedSheets as sheet (sheet.uuid)}
+              <Sidebar.MenuItem>
+                <div draggable="true" ondragstart={e => startDrag(e,'sheet',sheet.uuid)} ondragend={() => {dragging=null;dropTarget=null;}}
+                  class="flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent">
+                  <GripVertical class="size-3.5 cursor-grab text-muted-foreground"/><LayoutDashboard class="size-4"/>
+                  <a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a>
+                </div>
+              </Sidebar.MenuItem>
+            {/each}
+          </Sidebar.Menu>
+        </Sidebar.GroupContent>
+      </Sidebar.Group>
+    {/if}
 
     {#if isSettings && $hidden.length > 0}
       <section class="space-y-2">
