@@ -5,6 +5,7 @@
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry';
 	import { dashboardApi } from '#lib/registry/dashboard/dashboard-api';
 	import type { DashboardSheet } from '#lib/registry/dashboard/dashboard-types';
@@ -31,7 +32,8 @@
 		Check,
 		ChevronRight,
 
-		FolderPlusCorner
+		FolderPlusCorner,
+		MoreHorizontal
 
 	} from '@lucide/svelte';
 
@@ -296,44 +298,64 @@
 				>
 			</div>
 		{:else}
-			<div class="flex h-7 items-center gap-1 px-2 py-0">
-				<Button
-					size="icon"
-					variant="ghost"
-					class="size-7"
-					onclick={() => {
-						newGroupName = '';
-						createDialogOpen = true;
-					}}
-					aria-label="Créer un groupe"
-					title="Créer un groupe"><FolderPlusCorner class="size-4" /></Button
-				>
-				<Button
-					size="icon"
-					variant="ghost"
-					onclick={() => (hiddenDialogOpen = true)}
-					aria-label="Tableaux masqués"
-					title="Tableaux masqués"
-				>
-					<EyeOff class="size-4" />
-					{#if $hidden.length > 0}<span class="sr-only">{$hidden.length} tableaux masqués</span
-						>{/if}
-				</Button>
-				<Button
-					size="icon"
-					variant={editMode ? 'secondary' : 'ghost'}
-					class="size-7"
-					onclick={() => {
-						editMode = !editMode;
-						dragging = null;
-						dropTarget = null;
-						dropIndicator = null;
-					}}
-					aria-label={editMode ? 'Terminer la modification' : 'Modifier la navigation'}
-					title={editMode ? 'Terminer la modification' : 'Modifier la navigation'}
-				>
-					{#if editMode}<Check class="size-4" />{:else}<Pencil class="size-4" />{/if}
-				</Button>
+			<div class="flex h-7 items-center justify-between gap-2 px-2 py-0">
+				<Sidebar.GroupLabel class="px-0">Navigation</Sidebar.GroupLabel>
+				{#if editMode}
+					<Button
+						size="sm"
+						variant="secondary"
+						class="h-7 gap-1.5 px-2 text-xs"
+						onclick={() => {
+							editMode = false;
+							dragging = null;
+							dropTarget = null;
+							dropIndicator = null;
+						}}
+					>
+						<Check class="size-3.5" />
+						Quitter le mode édition
+					</Button>
+				{:else}
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<Button {...props} size="icon" variant="ghost" class="size-7" aria-label="Options de navigation">
+									<MoreHorizontal class="size-4" />
+								</Button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="w-52">
+							<DropdownMenu.Item
+								onSelect={() => {
+									newGroupName = '';
+									createDialogOpen = true;
+								}}
+							>
+								<FolderPlusCorner class="mr-2 size-4" />
+								Créer un groupe
+							</DropdownMenu.Item>
+							<DropdownMenu.Item onSelect={() => (hiddenDialogOpen = true)}>
+								<EyeOff class="mr-2 size-4" />
+								Tableaux masqués
+								{#if $hidden.length > 0}
+									<span class="ml-auto text-xs text-muted-foreground">{$hidden.length}</span>
+								{/if}
+							</DropdownMenu.Item>
+							<DropdownMenu.Separator />
+							<DropdownMenu.Item
+								onSelect={() => {
+									editMode = true;
+									dragging = null;
+									dropTarget = null;
+									dropIndicator = null;
+								}}
+							>
+								<Pencil class="mr-2 size-4" />
+								Modifier la navigation
+							</DropdownMenu.Item>
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				{/if}
 			</div>
 			<Dialog.Root bind:open={createDialogOpen}>
 				<Dialog.Content class="sm:max-w-sm">
