@@ -31,7 +31,7 @@
 	};
 	type ImportDetail = ImportSummary & { result: ImportResult };
 
-	let { open = $bindable(false), onRefresh }: { open?: boolean; onRefresh?: () => void } = $props();
+	let { open = $bindable(false), initialImportUuid = '' }: { open?: boolean; initialImportUuid?: string } = $props();
 	let imports = $state<ImportSummary[]>([]);
 	let selectedUuid = $state('');
 	let detail = $state<ImportDetail | null>(null);
@@ -75,8 +75,15 @@
 	}
 
 	$effect(() => {
-		if (open) void loadImports();
-		else {
+		if (open) {
+			void (async () => {
+				await loadImports();
+				if (initialImportUuid) {
+					const item = imports.find((entry) => entry.uuid === initialImportUuid);
+					if (item) await openImport(item);
+				}
+			})();
+		} else {
 			selectedUuid = '';
 			detail = null;
 			error = '';
