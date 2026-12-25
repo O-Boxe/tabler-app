@@ -9,7 +9,7 @@
 
 <section class="space-y-2">
   <label class="text-sm font-medium">Période de référence</label>
-  <Select.Root type="single" value={frequency} onValueChange={(value) => onFrequencyChange(value as typeof frequency)} {disabled}>
+  <Select.Root type="single" items={[{ value: "day", label: "Jour" }, { value: "month", label: "Mois" }, { value: "year", label: "Année" }]} value={frequency} onValueChange={(value) => onFrequencyChange(value as typeof frequency)} {disabled}>
     <Select.Trigger class="w-full"><Select.Value placeholder="Période" /></Select.Trigger>
     <Select.Content>
       <Select.Item value="day" label="Jour">Jour</Select.Item>
