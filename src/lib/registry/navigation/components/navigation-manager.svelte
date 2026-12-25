@@ -29,7 +29,10 @@
 		EyeOff,
 		X,
 		Check,
-		ChevronRight
+		ChevronRight,
+
+		FolderPlusCorner
+
 	} from '@lucide/svelte';
 
 	let { mode = 'settings' }: { mode?: 'settings' | 'sidebar' } = $props();
@@ -286,7 +289,7 @@
 						createDialogOpen = true;
 					}}
 					aria-label="Créer un groupe"
-					title="Créer un groupe"><Plus class="size-4" /></Button
+					title="Créer un groupe"><FolderPlusCorner class="size-4" /></Button
 				>
 				<Button
 					size="icon"

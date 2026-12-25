@@ -14,7 +14,7 @@
 	const data = {
 		navMain: [
 			{
-				title: 'Settings',
+				title: 'Paramètres',
 				url: localizeHref(`${path.home}/settings`),
 				icon: Settings2Icon,
 				items: [

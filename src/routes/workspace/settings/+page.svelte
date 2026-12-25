@@ -13,7 +13,7 @@
 	<div class="flex flex-col w-full max-w-xl gap-y-3">
 		<div class="flex items-center gap-2">
 					<Settings2Icon class="size-5" />
-					<h1 class="text-xl font-semibold">Accès au portail</h1>
+					<h1 class="text-xl font-semibold">Paramètres</h1>
 				</div>
 		<div class="grid w-full grid-cols-2 max-sm:grid-cols-1 gap-3">
 			<a href={localizeHref(`${path.home}/tables`)}>
