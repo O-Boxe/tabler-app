@@ -29,8 +29,8 @@
   const groupedTables = $derived(new Set($contents.flatMap(c => c.tables.map(t => t.table_uuid))));
   const groupedSheets = $derived(new Set($contents.flatMap(c => c.sheets.map(s => s.dashboard_sheet_uuid))));
   const visibleTables = $derived($tables.filter(t => !$hidden.some(h => h.uuid === t.uuid)));
-  const ungroupedTables = $derived(visibleTables.filter(t => !$groupedTables.has(t.uuid)));
-  const ungroupedSheets = $derived(sheets.filter(s => !$groupedSheets.has(s.uuid)));
+  const ungroupedTables = $derived(visibleTables.filter(t => !groupedTables.has(t.uuid)));
+  const ungroupedSheets = $derived(sheets.filter(s => !groupedSheets.has(s.uuid)));
 
   onMount(() => { void initialize(); });
   async function initialize() {
