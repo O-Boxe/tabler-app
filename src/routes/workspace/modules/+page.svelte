@@ -10,6 +10,7 @@
 
 	let importOpen = $state(false);
 	let historyOpen = $state(false);
+	let selectedImportUuid = $state('');
 	let imports = $state<ImportSummary[]>([]);
 	let loading = $state(false);
 	let error = $state('');
@@ -37,7 +38,7 @@
 </script>
 
 <ModuleImportDialog bind:open={importOpen} />
-<ModuleImportHistoryDialog bind:open={historyOpen} onRefresh={loadImports} />
+<ModuleImportHistoryDialog bind:open={historyOpen} initialImportUuid={selectedImportUuid} />
 
 <div class="flex w-full items-center justify-center p-3 pt-30">
 	<div class="flex w-full max-w-4xl flex-col gap-6">
@@ -92,7 +93,7 @@
 								<p class="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</p>
 								<p class="mt-1 truncate font-mono text-[10px] text-muted-foreground">{item.uuid}</p>
 							</div>
-							<Button size="sm" variant="outline" onclick={() => (historyOpen = true)}>
+							<Button size="sm" variant="outline" onclick={() => { selectedImportUuid = item.uuid; historyOpen = true; }}>
 								<Eye class="mr-2 size-3.5" />Voir les résultats
 							</Button>
 						</div>
