@@ -49,6 +49,7 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
+    <title>Tabler ERP</title>
 </svelte:head>
 {#if loading}
 	<div class="flex w-full items-center justify-center p-1 pt-60">
