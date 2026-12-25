@@ -2,12 +2,11 @@
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import { Check, Edit, Eraser, Filter, Plus, Settings2, Trash, X, Upload } from '@lucide/svelte';
+	import { Check, Edit, Eraser, Filter, Plus, Settings2, Trash, X } from '@lucide/svelte';
 	import CreateFieldDialog from '../../../../../lib/registry/custom-table-fields/components/create-field-dialog.svelte';
 	import ChooseFieldTypeDialog from '../../../../../lib/registry/custom-table-fields/components/choose-field-type-dialog.svelte';
 	import { page } from '$app/state';
 	import DeleteFieldDialog from '../../../../../lib/registry/custom-table-fields/components/delete-field-dialog.svelte';
-	import ModuleImportDialog from '#lib/registry/custom-tables/components/module-import-dialog.svelte';
 	import { del, post } from '#lib/api.js';
 	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
@@ -25,7 +24,6 @@
 		advancedFilterEnabled = false
 	} = $props();
 
-	let moduleImportOpen = $state(false);
 	let chooseFieldIsOpen = $state(false);
 	let createFieldIsOpen = $state(false);
 	let deleteFieldIsOpen = $state(false);
@@ -184,7 +182,6 @@
 	}
 </script>
 
-<ModuleImportDialog bind:open={moduleImportOpen} table_uuid={ctx.table.uuid} />
 <DeleteFieldDialog confirm={handleDelete} bind:open={deleteFieldIsOpen}></DeleteFieldDialog>
 <AlertDialog.Root bind:open={clearColumnDialogIsOpen}>
 	<AlertDialog.Content size="sm">
