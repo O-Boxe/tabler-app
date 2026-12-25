@@ -60,11 +60,17 @@
       <div class="flex min-h-32 flex-1 items-center justify-center text-sm text-muted-foreground">Aucune valeur positive à répartir.</div>
     {:else}
       <svg viewBox="0 0 200 200" role="img" aria-label="Répartition des calculs, total {format(total)}" class="h-36 w-36 shrink-0">
-        {#each segments as segment (segment.id)}
-          <path d={segment.path} fill={segment.color} stroke="var(--card)" stroke-width="1.5">
-            <title>{segment.name}: {format(segment.value ?? 0)} ({format(segment.percentage)} %)</title>
-          </path>
-        {/each}
+        {#if segments.length === 1}
+          <circle cx="100" cy="100" r="88" fill={segments[0].color}>
+            <title>{segments[0].name}: {format(segments[0].value ?? 0)} (100 %)</title>
+          </circle>
+        {:else}
+          {#each segments as segment (segment.id)}
+            <path d={segment.path} fill={segment.color} stroke="var(--card)" stroke-width="1.5">
+              <title>{segment.name}: {format(segment.value ?? 0)} ({format(segment.percentage)} %)</title>
+            </path>
+          {/each}
+        {/if}
       </svg>
       <div class="flex w-full min-w-0 flex-col gap-2">
         <div class="text-center sm:text-left">
