@@ -148,10 +148,14 @@
       }
     }
     for (const [index, calculation] of calculations.entries()) {
-      const source = calculation.operation === 'sum' || calculation.operation === 'average';
+      const source = ['sum', 'average', 'count'].includes(calculation.operation);
+      const requiresField = calculation.operation === 'sum' || calculation.operation === 'average';
       if (!calculation.name.trim()) { error = `Le calcul ${index + 1} doit avoir un nom.`; return; }
-      if (source && (!calculation.search_uuid || !calculation.field_uuid || !numericFieldsFor(searches.find((item) => item.uuid === calculation.search_uuid)?.table_uuid ?? '').some((field) => field.uuid === calculation.field_uuid))) {
-        error = `Sélectionnez la recherche et le champ numérique du calcul ${index + 1}.`; return;
+      if (source && !calculation.search_uuid) {
+        error = `Sélectionnez la recherche source du calcul ${index + 1}.`; return;
+      }
+      if (requiresField && (!calculation.field_uuid || !numericFieldsFor(searches.find((item) => item.uuid === calculation.search_uuid)?.table_uuid ?? '').some((field) => field.uuid === calculation.field_uuid))) {
+        error = `Sélectionnez le champ numérique du calcul ${index + 1}.`; return;
       }
       if (!source && (!calculation.left_calculation_uuid || !calculation.right_calculation_uuid)) {
         error = `Sélectionnez les deux calculs du calcul ${index + 1}.`; return;
@@ -320,14 +324,14 @@
                   })} disabled={busy}>
                     <Select.Trigger class="w-full"><Select.Value placeholder="Opération"/></Select.Trigger>
                     <Select.Content>
-                      <Select.Item value="sum">Somme</Select.Item><Select.Item value="average">Moyenne</Select.Item>
+                      <Select.Item value="sum">Somme</Select.Item><Select.Item value="average">Moyenne</Select.Item><Select.Item value="count">Compter les entrées</Select.Item>
                       <Select.Item value="add">Addition</Select.Item><Select.Item value="subtract">Soustraction</Select.Item>
                       <Select.Item value="multiply">Multiplication</Select.Item><Select.Item value="divide">Division</Select.Item>
                     </Select.Content>
                   </Select.Root>
                 </div>
               </div>
-              {#if calculation.operation === 'sum' || calculation.operation === 'average'}
+              {#if calculation.operation === 'sum' || calculation.operation === 'average' || calculation.operation === 'count'}
                 <div class="grid gap-3 sm:grid-cols-2">
                   <div class="space-y-2">
                     <label class="text-sm font-medium">Recherche source</label>
@@ -338,6 +342,7 @@
                       </Select.Content>
                     </Select.Root>
                   </div>
+                  {#if calculation.operation === 'sum' || calculation.operation === 'average'}
                   <div class="space-y-2">
                     <label class="text-sm font-medium">Champ numérique</label>
                     <Select.Root type="single" value={calculation.field_uuid ?? ''} onValueChange={(value) => updateCalculation(index, { field_uuid: value })} disabled={busy || !calculation.search_uuid}>
@@ -349,6 +354,7 @@
                       </Select.Content>
                     </Select.Root>
                   </div>
+                  {/if}
                 </div>
               {:else}
                 <div class="grid gap-3 sm:grid-cols-2">
