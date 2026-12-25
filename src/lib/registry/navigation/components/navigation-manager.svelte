@@ -468,7 +468,7 @@
 			{@const items = groupItems(content)}
 			{#if isSettings}
 				<section
-					class="rounded-lg border bg-card transition-colors {items.length === 0 && dropTarget === group.uuid
+					class="rounded-lg border bg-card transition-colors {dropTarget === group.uuid && dragging
 						? 'border-primary bg-primary/10 ring-2 ring-primary'
 						: ''}"
 					ondragover={(e) => {
@@ -476,9 +476,9 @@
 							e.preventDefault();
 							const bounds = (e.currentTarget as HTMLElement).getBoundingClientRect();
 							groupDropIndicator = { uuid: group.uuid, side: e.clientY >= bounds.top + bounds.height / 2 ? 'after' : 'before' };
-						} else {
+						} else if (dragging) {
 							e.preventDefault();
-							if (items.length === 0) dropTarget = group.uuid;
+							dropTarget = group.uuid;
 						}
 					}}
 					ondragleave={() => {
@@ -568,7 +568,7 @@
 				</section>
 			{:else}
 				<Sidebar.Group
-					class={`px-2 py-0.5 transition-colors ${items.length === 0 && dropTarget === group.uuid ? 'bg-primary/10 rounded-md' : ''} ${groupDropIndicator?.uuid === group.uuid ? (groupDropIndicator.side === 'before' ? 'border-t-2 border-primary' : 'border-b-2 border-primary') : ''} ${draggingGroup === group.uuid ? 'opacity-40' : ''}`}
+					class={`px-2 py-0.5 transition-colors ${dragging && dropTarget === group.uuid ? 'rounded-md bg-primary/15 ring-1 ring-inset ring-primary' : ''} ${groupDropIndicator?.uuid === group.uuid ? (groupDropIndicator.side === 'before' ? 'border-t-2 border-primary' : 'border-b-2 border-primary') : ''} ${draggingGroup === group.uuid ? 'opacity-40' : ''}`}
 					ondragover={(e) => {
 						if (editMode && draggingGroup) {
 							e.preventDefault();
@@ -579,7 +579,8 @@
 							dropTarget = group.uuid;
 						} else if (dragging) {
 							e.preventDefault();
-							dropTarget = null;
+							dropTarget = group.uuid;
+							if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
 						}
 					}}
 					ondragleave={() => {
