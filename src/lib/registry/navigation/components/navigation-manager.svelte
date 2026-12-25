@@ -555,11 +555,6 @@
 						if (groupDropIndicator?.uuid === group.uuid) groupDropIndicator = null;
 					}}
 					ondrop={(e) => draggingGroup ? dropGroupOnGroup(e, group.uuid, $groups.findIndex((g) => g.uuid === group.uuid)) : dropInGroup(e, group.uuid, items.length)}
-				> dragOver(e, group.uuid)}
-					ondragleave={() => {
-						if (dropTarget === group.uuid) dropTarget = null;
-					}}
-					ondrop={(e) => dropInGroup(e, group.uuid, items.length)}
 				>
 					<Sidebar.Menu>
 						<Collapsible.Root open={true}>
