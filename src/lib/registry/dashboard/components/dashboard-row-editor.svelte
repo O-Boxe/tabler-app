@@ -4,6 +4,7 @@
 	import { dashboardApi } from '../dashboard-api';
 	import type { DashboardRow, DashboardWidget, DashboardWidgetDetails } from '../dashboard-types';
 	import DashboardWidgetDialog from './dashboard-widget-dialog.svelte';
+	import DashboardDeleteConfirmDialog from './dashboard-delete-confirm-dialog.svelte';
 	import { getDashboardWidgetType } from '../widget-type-registry';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
@@ -24,6 +25,8 @@
 	let error = $state('');
 	let draggingWidget = $state<string | null>(null);
 	let dropTarget = $state<number | null>(null);
+	let deleteDialogOpen = $state(false);
+	let deleteTarget = $state<{ kind: 'row' } | { kind: 'widget'; widget: DashboardWidget } | null>(null);
 	async function refresh() {
 		loading = true;
 		try {
@@ -49,8 +52,11 @@
 			error = 'Impossible de modifier le nombre de colonnes.';
 		}
 	}
+	function requestRemoveRow() {
+		deleteTarget = { kind: 'row' };
+		deleteDialogOpen = true;
+	}
 	async function removeRow() {
-		if (!confirm('Supprimer cette ligne et ses widgets ?')) return;
 		try {
 			await dashboardApi.deleteRow(row.uuid);
 			onDeleted();
@@ -58,8 +64,11 @@
 			error = 'Suppression impossible.';
 		}
 	}
+	function requestRemoveWidget(widget: DashboardWidget) {
+		deleteTarget = { kind: 'widget', widget };
+		deleteDialogOpen = true;
+	}
 	async function removeWidget(widget: DashboardWidget) {
-		if (!confirm('Supprimer le widget « ' + widget.name + ' » ?')) return;
 		try {
 			await dashboardApi.deleteWidget(widget.uuid);
 			await refresh();
@@ -67,6 +76,13 @@
 		} catch {
 			error = 'Suppression du widget impossible.';
 		}
+	}
+	async function confirmDelete() {
+		const target = deleteTarget;
+		if (!target) return;
+		if (target.kind === 'row') await removeRow();
+		else await removeWidget(target.widget);
+		deleteTarget = null;
 	}
 	function edit(widget: DashboardWidget | null) {
 		selected = widget;
@@ -187,7 +203,7 @@
 				max="4"
 				bind:value={columns}
 				onchange={saveColumns}
-			/><Button variant="ghost" size="icon" onclick={removeRow} aria-label="Supprimer la ligne"
+			/><Button variant="ghost" size="icon" onclick={requestRemoveRow} aria-label="Supprimer la ligne"
 				><Trash2 class="size-4" /></Button
 			>
 		</div>
@@ -248,7 +264,7 @@
 								variant="ghost"
 								size="icon"
 								class="size-7"
-								onclick={() => removeWidget(widget)}
+								onclick={() => requestRemoveWidget(widget)}
 								aria-label="Supprimer"><Trash2 class="size-3.5" /></Button
 							>
 						</div>
@@ -276,4 +292,13 @@
 		(i) => !widgets.some((item) => item.position === i)
 	) ?? widgets.length}
 	onSaved={saved}
+/>
+
+<DashboardDeleteConfirmDialog
+	bind:open={deleteDialogOpen}
+	title={deleteTarget?.kind === 'row' ? 'Supprimer cette ligne ?' : 'Supprimer ce widget ?'}
+	description={deleteTarget?.kind === 'row'
+		? 'Cette action supprimera également tous les widgets de cette ligne. Elle est définitive.'
+		: `Le widget « ${deleteTarget?.kind === 'widget' ? deleteTarget.widget.name : ''} » sera définitivement supprimé.`}
+	onConfirm={confirmDelete}
 />
