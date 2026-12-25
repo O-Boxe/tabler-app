@@ -6,7 +6,7 @@
 	import PanelLeft from '@lucide/svelte/icons/panel-left';
 	import { path } from '../../../lib/path';
 	import { localizeHref } from '../../../lib/path';
-	import { DoorOpen, Settings2Icon } from '@lucide/svelte';
+	import { DoorOpen, Settings2Icon, Package } from '@lucide/svelte';
 </script>
 
 <div class="flex w-full items-center justify-center p-3 pt-30">
@@ -77,6 +77,20 @@
 						<p class="text-muted-foreground">
 							Configuré la barre de navigation, Créée des groupes, caché des onglet,...
 						</p>
+					</Card.Content>
+					<Card.Footer class="flex-col gap-2"></Card.Footer>
+				</Card.Root>
+			</a>
+			<a href={localizeHref(`${path.home}/modules`)}>
+				<Card.Root class="w-full min-h-full cursor-pointer gap-0 rounded-md p-3 hover:bg-muted">
+					<Card.Header class="flex items-center gap-x-1 p-1">
+						<div class="flex w-fit items-center justify-center rounded-sm border border-border p-1">
+							<Package class="text-orange-500"></Package>
+						</div>
+						<h4>Modules</h4>
+					</Card.Header>
+					<Card.Content class="p-3">
+						<p class="text-muted-foreground">Gérez et importez des modules pour ajouter des structures et des données à votre espace de travail.</p>
 					</Card.Content>
 					<Card.Footer class="flex-col gap-2"></Card.Footer>
 				</Card.Root>
