@@ -33,6 +33,7 @@
 
 	let edited = $state({});
 	let columnWidths = $state({});
+	let columnWidthsLoaded = $state(false);
 	let simpleFilters = $state([]);
 	let advancedFilter = $state(null);
 	let advancedFilterEnabled = $state(false);
@@ -87,11 +88,38 @@
 	});
 
 	onMount(() => {
+		const storageKey = `custom_table_${table.uuid}`;
+		const defaultWidths = Object.fromEntries(
+			table.custom_fields.map((field) => [field.uuid, field.width ?? 100])
+		);
+
+		try {
+			const savedWidths = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+			if (savedWidths && typeof savedWidths === 'object' && !Array.isArray(savedWidths)) {
+				for (const field of table.custom_fields) {
+					const width = savedWidths[field.uuid];
+					if (typeof width === 'number' && Number.isFinite(width) && width > 0) {
+						defaultWidths[field.uuid] = width;
+					}
+				}
+			}
+		} catch {
+			// Ignore invalid localStorage data and use the default column widths.
+		}
+
+		columnWidths = defaultWidths;
+		columnWidthsLoaded = true;
+
 		const savedLimit = Number(localStorage.getItem(`database-table-page-size:${table.uuid}`));
 		if (pageSizeOptions.includes(savedLimit)) {
 			ctx.limit = savedLimit;
 		}
 		ctx.reload();
+	});
+
+	$effect(() => {
+		if (!columnWidthsLoaded) return;
+		localStorage.setItem(`custom_table_${table.uuid}`, JSON.stringify(columnWidths));
 	});
 </script>
 
