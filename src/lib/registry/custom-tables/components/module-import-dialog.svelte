@@ -3,7 +3,8 @@
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { post } from '#lib/api.js';
-	import ModuleImportTableCard from './module-import-table-card.svelte';
+	import ModuleImportTablePreviewCard from './module-import-table-preview-card.svelte';
+	import ModuleImportTableTestCard from './module-import-table-test-card.svelte';
 
 	type PreviewAction = 'create' | 'update' | 'unchanged' | 'ignored';
 	type FieldPreview = { original_field_uuid: string; target_field_uuid: string | null; name: string; action: PreviewAction };
@@ -216,7 +217,7 @@
 				</div>
 				<div class="flex w-full flex-col gap-3">
 					{#each preview.tables as table (table.original_table_uuid)}
-						<ModuleImportTableCard {table} />
+						<ModuleImportTablePreviewCard {table} />
 					{/each}
 				</div>
 				{#if preview.tables.length === 0}
@@ -233,7 +234,7 @@
 				</div>
 				<div class="flex w-full flex-col gap-3">
 					{#each testResult.preview.tables as table (table.original_table_uuid)}
-						<ModuleImportTableCard {table} mode="test" operations={getTableOperations(table.original_table_uuid)} />
+						<ModuleImportTableTestCard {table} operations={getTableOperations(table.original_table_uuid)} />
 					{/each}
 				</div>
 				{#if testResult.preview.tables.length === 0}
