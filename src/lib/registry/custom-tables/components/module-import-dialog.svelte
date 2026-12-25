@@ -287,7 +287,7 @@
 		</div>
 
 		<Dialog.Footer class="flex-row items-center justify-between border-t border-border pt-3">
-			<div>{#if step !== 'file'}<Button variant="outline" disabled={loading} onclick={goBack}><ArrowLeft class="mr-2 size-4" />Retour</Button>{/if}</div>
+			<div>{#if step !== 'file' && step !== 'done'}<Button variant="outline" disabled={loading} onclick={goBack}><ArrowLeft class="mr-2 size-4" />Retour</Button>{/if}</div>
 			<div class="flex items-center gap-2">
 				{#if step !== 'test' && step !== 'done'}<Button variant="outline" disabled={loading} onclick={close}>Annuler</Button>{/if}
 				{#if step === 'file'}
