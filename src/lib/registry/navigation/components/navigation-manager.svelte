@@ -67,6 +67,14 @@
       await registerNavigation();
     } catch { error = 'Impossible de déplacer cet élément.'; }
   }
+  async function dropOnEntry(event: DragEvent, groupUuid: string, position: number) {
+    event.preventDefault();
+    event.stopPropagation();
+    const element = event.currentTarget as HTMLElement;
+    const bounds = element.getBoundingClientRect();
+    const insertAfter = event.clientY >= bounds.top + bounds.height / 2;
+    await dropInGroup(event, groupUuid, position + (insertAfter ? 1 : 0));
+  }
   async function dropOutside(event: DragEvent) {
     event.preventDefault();
     const raw = event.dataTransfer?.getData('text/plain');
@@ -144,8 +152,8 @@
             {@const table = $tables.find(t => t.uuid === entry.table_uuid)}
             {#if table && !$hidden.some(h => h.uuid === table.uuid)}
               <div draggable="true" ondragstart={e => startDrag(e,'table',table.uuid,group.uuid)} ondragend={() => {dragging=null;dropTarget=null;}}
-                ondragover={e => dragOver(e,group.uuid)} ondrop={e => {e.stopPropagation();dropInGroup(e,group.uuid,entry.position);}}
-                class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+                ondragover={e => dragOver(e,group.uuid)} ondrop={e => dropOnEntry(e,group.uuid,entry.position)}
+                class="flex items-center gap-2 rounded-md border-y-2 border-transparent px-2 py-1.5 text-sm hover:bg-muted">
                 <GripVertical class="size-4 shrink-0 cursor-grab text-muted-foreground"/>
                 <Database class="size-4 shrink-0"/><a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a>
                 {#if isSettings}<Button size="icon" variant="ghost" onclick={() => hideTable(table.uuid)} aria-label="Masquer"><EyeOff class="size-4"/></Button>{/if}
@@ -156,8 +164,8 @@
             {@const sheet = sheets.find(s => s.uuid === entry.dashboard_sheet_uuid)}
             {#if sheet}
               <div draggable="true" ondragstart={e => startDrag(e,'sheet',sheet.uuid,group.uuid)} ondragend={() => {dragging=null;dropTarget=null;}}
-                ondragover={e => dragOver(e,group.uuid)} ondrop={e => {e.stopPropagation();dropInGroup(e,group.uuid,entry.position);}}
-                class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+                ondragover={e => dragOver(e,group.uuid)} ondrop={e => dropOnEntry(e,group.uuid,entry.position)}
+                class="flex items-center gap-2 rounded-md border-y-2 border-transparent px-2 py-1.5 text-sm hover:bg-muted">
                 <GripVertical class="size-4 shrink-0 cursor-grab text-muted-foreground"/>
                 <LayoutDashboard class="size-4 shrink-0"/><a class="min-w-0 flex-1 truncate" href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a>
               </div>
