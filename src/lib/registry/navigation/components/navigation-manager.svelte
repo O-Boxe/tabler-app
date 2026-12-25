@@ -508,8 +508,9 @@
 																	}}
 																	ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
 																	ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
-																	class={`group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/10' : 'border-b-2 border-b-primary bg-primary/10') : 'border-y-2 border-transparent'}`}
 																	{...props}
+
+																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-inset ring-primary' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-inset ring-primary') : 'border-y-2 border-transparent'}`}
 																>
 																	<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
 																	<Database class="size-4 shrink-0" />
@@ -533,8 +534,9 @@
 																	}}
 																	ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
 																	ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
-																	class={`group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/10' : 'border-b-2 border-b-primary bg-primary/10') : 'border-y-2 border-transparent'}`}
 																	{...props}
+
+																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-inset ring-primary' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-inset ring-primary') : 'border-y-2 border-transparent'}`}
 															>
 																	<GripVertical class="size-3.5 shrink-0 cursor-grab text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
 																	<LayoutDashboard class="size-4 shrink-0" />
