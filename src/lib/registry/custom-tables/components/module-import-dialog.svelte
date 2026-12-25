@@ -214,7 +214,7 @@
 					</div>
 					<p class="text-xs text-muted-foreground">{preview.tables.length} table{preview.tables.length > 1 ? 's' : ''}</p>
 				</div>
-				<div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+				<div class="flex w-full flex-col gap-3">
 					{#each preview.tables as table (table.original_table_uuid)}
 						<ModuleImportTableCard {table} />
 					{/each}
