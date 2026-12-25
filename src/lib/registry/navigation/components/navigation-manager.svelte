@@ -746,7 +746,7 @@
 							{#each ungroupedTables as table (table.uuid)}
 								<Sidebar.MenuItem>
 									<div
-										draggable="true"
+										draggable={editMode}
 										ondragstart={(e) => startDrag(e, 'table', table.uuid)}
 										ondragend={() => {
 											dragging = null;
@@ -768,7 +768,7 @@
 							{#each ungroupedSheets as sheet (sheet.uuid)}
 								<Sidebar.MenuItem>
 									<div
-										draggable="true"
+										draggable={editMode}
 										ondragstart={(e) => startDrag(e, 'sheet', sheet.uuid)}
 										ondragend={() => {
 											dragging = null;
