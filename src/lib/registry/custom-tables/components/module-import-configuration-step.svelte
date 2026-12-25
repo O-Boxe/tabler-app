@@ -28,6 +28,7 @@
 	let editingField = $state<CustomTableField | null>(null);
 	let editingOperationIndex = $state<number | null>(null);
 	let editingTableUuid = $state<string | null>(null);
+	let editingTableOperationIndex = $state<number | null>(null);
 
 	const groups = $derived.by(() => {
 		const grouped = new Map<string, GroupedOperation[]>();
@@ -76,6 +77,16 @@
 
 	function setIgnored(index: number, ignored: boolean) {
 		updateOperation(index, { ignore: ignored });
+	}
+
+	function openTableEditor(index: number) {
+		editingTableOperationIndex = index;
+	}
+
+	function saveTable(patch: Record<string, unknown>) {
+		if (editingTableOperationIndex === null) return;
+		updateOperation(editingTableOperationIndex, patch);
+		editingTableOperationIndex = null;
 	}
 
 	function openFieldEditor(index: number, operation: DefinitionOperation) {
@@ -144,7 +155,11 @@
 							</div>
 							<p class="mt-0.5 truncate pl-5 text-[10px] text-muted-foreground">{operationDescription(operation)}</p>
 						</div>
-						{#if operation.op === 'create_custom_table_field'}
+						{#if operation.op === 'create_custom_table'}
+							<Button variant="ghost" size="sm" class="h-8 shrink-0 px-2" onclick={() => openTableEditor(item.index)} title="Modifier la configuration de la table">
+								<Pencil class="mr-1.5 size-3.5" />Modifier
+							</Button>
+						{:else if operation.op === 'create_custom_table_field'}
 							{@const fieldType = customTableFieldTypes.get(String(operation.data.field_type ?? ''))}
 							<Button variant="ghost" size="sm" class="h-8 shrink-0 px-2" disabled={!fieldType} onclick={() => openFieldEditor(item.index, operation)} title="Modifier la configuration du champ">
 								<Pencil class="mr-1.5 size-3.5" />Modifier
@@ -169,6 +184,34 @@
 		<p class="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aucune opération à configurer.</p>
 	{/if}
 </div>
+
+{#if editingTableOperationIndex !== null}
+	{@const tableData = definition.operations[editingTableOperationIndex].data}
+	<div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) editingTableOperationIndex = null; }}>
+		<div class="w-full max-w-md space-y-4 rounded-xl border border-border bg-background p-4 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="edit-import-table-title">
+			<div>
+				<h3 id="edit-import-table-title" class="text-sm font-semibold">Modifier la table</h3>
+				<p class="mt-1 text-xs text-muted-foreground">Ces changements seront appliqués à la définition du module importé.</p>
+			</div>
+			<label class="block space-y-1.5">
+				<span class="text-xs font-medium">Nom au pluriel</span>
+				<input class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" value={String(tableData.plural_name ?? '')} oninput={(event) => { const value = event.currentTarget.value; tableData.plural_name = value; }} />
+			</label>
+			<label class="block space-y-1.5">
+				<span class="text-xs font-medium">Nom au singulier</span>
+				<input class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" value={String(tableData.singular_name ?? '')} oninput={(event) => { const value = event.currentTarget.value; tableData.singular_name = value; }} />
+			</label>
+			<label class="block space-y-1.5">
+				<span class="text-xs font-medium">Symbole</span>
+				<input class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" value={String(tableData.symbol ?? '')} oninput={(event) => { const value = event.currentTarget.value; tableData.symbol = value; }} />
+			</label>
+			<div class="flex justify-end gap-2 pt-1">
+				<Button variant="outline" size="sm" onclick={() => editingTableOperationIndex = null}>Annuler</Button>
+				<Button size="sm" onclick={() => saveTable({ plural_name: tableData.plural_name, singular_name: tableData.singular_name, symbol: tableData.symbol })}>Enregistrer</Button>
+			</div>
+		</div>
+	</div>
+{/if}
 
 {#if editingFieldType}
 	<CreateFieldValueDialog
