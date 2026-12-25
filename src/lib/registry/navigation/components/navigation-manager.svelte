@@ -228,6 +228,11 @@
 		uuid: string,
 		targetIndex: number
 	) {
+		if (draggingGroup) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
 		event.preventDefault();
 		event.stopPropagation();
 		const element = event.currentTarget as HTMLElement;
@@ -562,7 +567,13 @@
 							e.preventDefault();
 							const bounds = (e.currentTarget as HTMLElement).getBoundingClientRect();
 							groupDropIndicator = { uuid: group.uuid, side: e.clientY >= bounds.top + bounds.height / 2 ? 'after' : 'before' };
-						} else dragOver(e, group.uuid);
+						} else if (dragging && items.length === 0) {
+							e.preventDefault();
+							dropTarget = group.uuid;
+						} else if (dragging) {
+							e.preventDefault();
+							dropTarget = null;
+						}
 					}}
 					ondragleave={() => {
 						if (dropTarget === group.uuid) dropTarget = null;
