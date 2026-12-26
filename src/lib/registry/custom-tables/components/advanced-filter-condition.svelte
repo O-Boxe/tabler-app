@@ -102,7 +102,11 @@
 	}
 
 	function updateBindable(value: BindableValue | null) {
-		onChange({ ...rule, bindableValue: value, value: null });
+		onChange({ ...rule, bindableValue: value, insertValue: null, value: null });
+	}
+
+	function updateInsert(value: string | null) {
+		onChange({ ...rule, insertValue: value, bindableValue: null, value: null });
 	}
 
 	function updateValue(value: unknown) {
