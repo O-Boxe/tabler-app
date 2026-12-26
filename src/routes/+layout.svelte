@@ -3,7 +3,8 @@
 	import favicon from '#lib/assets/favicon.png';
 	import { onMount } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
-	import { get, setPortalContextFromPath } from '../lib/api';
+	import { get } from '../lib/api';
+	import { setPortalContextFromPath } from '../lib/portal-context';
 	import { user } from '#lib/user.js';
 	import Spinner from '../lib/components/ui/spinner/spinner.svelte';
 	import {
