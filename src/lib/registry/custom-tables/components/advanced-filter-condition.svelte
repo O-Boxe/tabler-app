@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Link2, X } from '@lucide/svelte';
+	import { X } from '@lucide/svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -174,26 +174,6 @@
 				{/snippet}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="start">
-				{#if availableInserts.length > 0}
-					<DropdownMenu.Sub>
-						<DropdownMenu.SubTrigger>Insertion dynamique</DropdownMenu.SubTrigger>
-						<DropdownMenu.SubContent>
-							<DropdownMenu.Item closeOnSelect onSelect={() => updateInsert(null)}>
-								Valeur fixe
-							</DropdownMenu.Item>
-							<DropdownMenu.Separator />
-							{#each availableInserts as insert (insert.value)}
-								<DropdownMenu.Item
-									closeOnSelect
-									onSelect={() => updateInsert(insert.value)}
-								>
-									{insert.label}
-								</DropdownMenu.Item>
-							{/each}
-						</DropdownMenu.SubContent>
-					</DropdownMenu.Sub>
-					<DropdownMenu.Separator />
-				{/if}
 				<DropdownMenu.RadioGroup
 					value={rule.operator}
 					onValueChange={(operator) => changeOperator(operator)}
@@ -206,81 +186,42 @@
 				</DropdownMenu.RadioGroup>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
-		{#if !rule.bindableValue && !selectedInsert}
-			<div class="flex h-8 items-center rounded-md border border-input px-1.5">
-				{#if InputComponent}
-					<InputComponent
-						value={rule.value}
-						config={selectedField?.props ?? selectedFieldType.defaultConfig()}
-						onChange={updateValue}
-                        table_uuid={relatedTable?.uuid ?? null}
-					/>
-				{:else}
-					<Input
-						type={fallbackInputType()}
-						value={String(rule.value ?? "")}
-						class="h-full border-0 px-0 shadow-none focus-visible:ring-0"
-						placeholder="Valeur"
-						oninput={updateFallbackValue}
-					/>
-				{/if}
-			</div>
-		{:else if selectedInsert}
-			<div class="flex h-8 items-center rounded-md border border-input bg-muted/40 px-2 text-xs text-muted-foreground" title={selectedInsert.label}>
-				{selectedInsert.label}
-			</div>
-		{/if}
-	{:else}
-		<div class="col-span-2 text-xs text-muted-foreground">Type de champ indisponible</div>
-	{/if}
-	{#if compatibleBindables.length > 0}
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}
 					<Button
 						{...props}
 						variant="outline"
-						size={selectedBindable ? 'sm' : 'icon-sm'}
-						title={selectedBindable?.name ?? 'Lier une valeur'}
-						aria-label={selectedBindable?.name ?? 'Lier une valeur'}
+						size="sm"
+						class="max-w-44 justify-between"
+						aria-label="Choisir la source de valeur"
 					>
-						{#if selectedBindable}
-							{selectedBindable.name}
-						{:else}
-							<Link2 class="size-3.5" />
-						{/if}
+						<span class="truncate">
+							{selectedInsert?.label ?? selectedBindable?.name ?? 'Valeur fixe'}
+						</span>
 					</Button>
 				{/snippet}
 			</DropdownMenu.Trigger>
-
 			<DropdownMenu.Content align="start">
-				<DropdownMenu.RadioGroup
-					value={selectedBindable
-						? `${selectedBindable.bind_type}:${selectedBindable.uuid}`
-						: 'literal'}
-					onValueChange={(value) => {
-						if (value === 'literal') {
-							updateBindable(null);
-						} else {
-							const item = compatibleBindables.find(
-								(candidate) => `${candidate.bind_type}:${candidate.uuid}` === value
-							);
-
-							if (item) updateBindable(item);
-						}
-					}}
-				>
-					<DropdownMenu.RadioItem value="literal" closeOnSelect>Valeur fixe</DropdownMenu.RadioItem>
-
-					{#each compatibleBindables as item (`${item.bind_type}:${item.uuid}`)}
-						<DropdownMenu.RadioItem value={`${item.bind_type}:${item.uuid}`} closeOnSelect>
-							{item.name}
-						</DropdownMenu.RadioItem>
-					{/each}
-				</DropdownMenu.RadioGroup>
-			</DropdownMenu.Content>
-		</DropdownMenu.Root>
-	{/if}
+				<DropdownMenu.Item closeOnSelect onSelect={() => updateInsert(null)}>
+					Valeur fixe
+				</DropdownMenu.Item>
+				{#if availableInserts.length > 0}
+					<DropdownMenu.Sub>
+						<DropdownMenu.SubTrigger>Insertion dynamique</DropdownMenu.SubTrigger>
+						<DropdownMenu.SubContent>
+							{#each availableInserts as insert (insert.value)}
+								<DropdownMenu.Item
+									closeOnSelect
+									onSelect={() => updateInsert(insert.value)}
+								>
+									{insert.label}
+								</DropdownMenu.Item>
+							{/each}
+						</DropdownMenu.SubContent>
+					</DropdownMenu.Sub>
+				{/if}
+			
 	<Button
 		variant="ghost"
 		size="icon-sm"
