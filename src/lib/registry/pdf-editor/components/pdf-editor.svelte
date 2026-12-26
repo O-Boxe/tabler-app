@@ -5,7 +5,7 @@
   import PdfComponentRenderer from './pdf-component-renderer.svelte';
 
   const editor = createPdfEditorRepository();
-  const pageId = editor.create('page', { format: 'A4', orientation: 'portrait' });
+  const pageId = editor.create('page', { format: 'A4', orientation: 'portrait', padding: 40 });
 
   let selectedId = $state<number>(pageId);
   let selectedComponent = $state<PdfEditorComponent | undefined>(editor.get(pageId));

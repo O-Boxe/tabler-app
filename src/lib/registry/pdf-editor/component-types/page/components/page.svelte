@@ -5,6 +5,7 @@
 
   const format = $derived(String(component.props.format ?? 'A4'));
   const orientation = $derived(String(component.props.orientation ?? 'portrait'));
+  const padding = $derived(Number(component.props.padding ?? 40));
 </script>
 
 <section
@@ -12,6 +13,7 @@
   data-format={format}
   data-orientation={orientation}
   style:aspect-ratio={orientation === 'landscape' ? '297 / 210' : '210 / 297'}
+  style:padding={`${padding}px`}
 >
   {@render children?.()}
 </section>
@@ -20,6 +22,6 @@
   .pdf-page {
     width: 100%;
     max-width: 794px;
-    min-height: 1123px;
+    min-height: 0;
   }
 </style>

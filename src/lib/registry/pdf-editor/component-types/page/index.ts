@@ -18,7 +18,8 @@ export function register(registry: PdfComponentTypeRegistrar) {
       { key: 'orientation', label: 'Orientation', type: 'select', options: [
         { label: 'Portrait', value: 'portrait' },
         { label: 'Paysage', value: 'landscape' }
-      ] }
+      ] },
+      { key: 'padding', label: 'Marge intérieure', type: 'number', min: 0, max: 150, step: 1 }
     ]
   });
 }
