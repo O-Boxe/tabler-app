@@ -75,6 +75,12 @@
     }
   }
 
+  function moveComponent(componentId: number, targetParentId: number) {
+    if (componentId === pageId) return;
+    editor.moveComponent(componentId, targetParentId);
+    selectComponent(componentId);
+  }
+
   function moveSelected(offset: number) {
     if (selectedId === pageId) return;
     const parentId = editor.findParentId(selectedId);
@@ -158,7 +164,7 @@
           <span>Sélection : {selectedDefinition?.name ?? '—'}</span>
         </div>
         <div class="mx-auto w-full bg-white shadow-xl">
-          <PdfComponentRenderer componentId={pageId} {selectedId} onSelect={selectComponent} repository={editor} />
+          <PdfComponentRenderer componentId={pageId} {selectedId} onSelect={selectComponent} onMove={moveComponent} repository={editor} />
         </div>
       </div>
     </main>

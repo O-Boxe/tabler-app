@@ -58,6 +58,24 @@ export function createPdfEditorRepository(
     return components.getAll().find(component => component.children.includes(childId))?.id;
   }
 
+  function containsComponent(parentId: number, targetId: number): boolean {
+    const parent = components.get(parentId);
+    if (!parent) return false;
+    if (parent.children.includes(targetId)) return true;
+    return parent.children.some(childId => containsComponent(childId, targetId));
+  }
+
+  function moveComponent(componentId: number, targetParentId: number) {
+    if (componentId === targetParentId || containsComponent(componentId, targetParentId)) return;
+    const target = components.get(targetParentId);
+    if (!target || !pdfComponentTypeRegistry.get(target.type)?.canHaveChildren) return;
+    const currentParentId = findParentId(componentId);
+    if (currentParentId === undefined) return;
+    if (currentParentId === targetParentId) return;
+    removeChild(currentParentId, componentId);
+    addChild(targetParentId, componentId);
+  }
+
   function removeTree(id: number) {
     const component = components.get(id);
     if (!component) return;
@@ -84,6 +102,7 @@ export function createPdfEditorRepository(
     removeChild,
     moveChild,
     findParentId,
+    moveComponent,
     removeTree,
     duplicateTree
   };
