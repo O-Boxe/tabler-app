@@ -10,7 +10,7 @@
 
 <p
   class="pdf-text"
-  style:font-size="{fontSize}px"
+  style:font-size={`${fontSize}px`}
   style:text-align={textAlign}
 >
   {content}
