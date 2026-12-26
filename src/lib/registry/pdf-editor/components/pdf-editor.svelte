@@ -1,5 +1,6 @@
 <script lang="ts">
   import { pdfComponentTypeRegistry } from '../pdf-component-type-registry';
+  import { pdfEditorMenuRegistry } from '../pdf-editor-menu-registry';
   import { createPdfEditorRepository } from '../pdf-editor-repository';
   import type { PdfEditorComponent } from '../pdf-editor-types';
   import PdfComponentRenderer from './pdf-component-renderer.svelte';
@@ -50,8 +51,12 @@
   }
 
   function updateProperty(key: string, value: unknown) {
+    updateProperties({ [key]: value });
+  }
+
+  function updateProperties(props: Record<string, unknown>) {
     if (!selectedComponent) return;
-    editor.updateProps(selectedComponent.id, { [key]: value });
+    editor.updateProps(selectedComponent.id, props);
     refresh(selectedComponent.id);
   }
 
@@ -178,8 +183,22 @@
           <div class="text-xs text-muted-foreground">Identifiant #{selectedComponent.id}</div>
         </div>
 
+        {#each selectedDefinition.menus as menuType (menuType)}
+          {@const menuDefinition = pdfEditorMenuRegistry.get(menuType)}
+          {#if menuDefinition}
+            <section class="mb-5 border-b pb-4 last:border-0">
+              <div class="mb-3">
+                <h3 class="text-xs font-semibold">{menuDefinition.label}</h3>
+                <p class="mt-0.5 text-[11px] text-muted-foreground">{menuDefinition.description}</p>
+              </div>
+              <svelte:component this={menuDefinition.component} componentId={selectedComponent.id} repository={editor} onUpdate={updateProperties} />
+            </section>
+          {/if}
+        {/each}
+
         {#if selectedDefinition.properties.length > 0}
-          <div class="space-y-4">
+          <section class="space-y-4">
+            <h3 class="text-xs font-semibold">Options spécifiques</h3>
             {#each selectedDefinition.properties as property (property.key)}
               <label class="block space-y-1.5">
                 <span class="text-xs font-medium">{property.label}</span>
@@ -220,9 +239,7 @@
                 {/if}
               </label>
             {/each}
-          </div>
-        {:else}
-          <p class="text-xs text-muted-foreground">Aucune propriété configurable.</p>
+          </section>
         {/if}
       {:else}
         <p class="text-xs text-muted-foreground">Sélectionnez un composant dans la page ou l’arborescence.</p>

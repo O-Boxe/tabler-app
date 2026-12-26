@@ -32,11 +32,6 @@ export interface PdfEditorComponent {
   children: number[];
 }
 
-/**
- * Runtime contract shared by every PDF component.
- * The renderer owns editor interactions; component types only forward
- * the supplied attributes to their root DOM element.
- */
 export interface PdfComponentRuntimeProps {
   id: number;
   repository: PdfEditorRepository;
@@ -44,11 +39,29 @@ export interface PdfComponentRuntimeProps {
   children?: Snippet;
 }
 
+export interface PdfEditorMenuRuntimeProps {
+  componentId: number;
+  repository: PdfEditorRepository;
+  onUpdate: (props: Record<string, unknown>) => void;
+}
+
+export interface PdfEditorMenuDefinition {
+  type: string;
+  label: string;
+  description: string;
+  component: Component<PdfEditorMenuRuntimeProps>;
+}
+
+export interface PdfEditorMenuRegistrar {
+  register: (definition: PdfEditorMenuDefinition) => PdfEditorMenuDefinition;
+}
+
 export interface PdfComponentTypeDefinition {
   type: string;
   name: string;
   description: string;
   component: Component<PdfComponentRuntimeProps>;
+  menus: string[];
   properties: PdfComponentProperty[];
   presets: PdfComponentPreset[];
   canHaveChildren: boolean;

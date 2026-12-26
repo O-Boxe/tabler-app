@@ -8,6 +8,7 @@ export function register(registry: PdfComponentTypeRegistrar) {
     description: 'Bloc de texte personnalisable.',
     component: TextComponent,
     canHaveChildren: false,
+    menus: ['spacing', 'background', 'border'],
     presets: [
       { name: 'Titre', description: 'Titre de section.', props: { content: 'Titre', fontSize: 24, textAlign: 'left', color: '#111827' } },
       { name: 'Paragraphe', description: 'Texte courant.', props: { content: 'Votre texte ici…', fontSize: 14, textAlign: 'left', color: '#374151' } },

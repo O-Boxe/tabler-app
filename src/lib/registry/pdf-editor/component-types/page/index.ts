@@ -8,6 +8,7 @@ export function register(registry: PdfComponentTypeRegistrar) {
     description: 'Page principale du document PDF.',
     component: PageComponent,
     canHaveChildren: true,
+    menus: ['spacing', 'background', 'border'],
     presets: [],
     properties: [
       { key: 'format', label: 'Format', type: 'select', options: [
@@ -18,8 +19,7 @@ export function register(registry: PdfComponentTypeRegistrar) {
       { key: 'orientation', label: 'Orientation', type: 'select', options: [
         { label: 'Portrait', value: 'portrait' },
         { label: 'Paysage', value: 'landscape' }
-      ] },
-      { key: 'padding', label: 'Marge intérieure', type: 'number', min: 0, max: 150, step: 1 }
+      ] }
     ]
   });
 }

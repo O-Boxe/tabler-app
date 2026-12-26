@@ -14,6 +14,12 @@
   const format = $derived(String(component?.props.format ?? 'A4'));
   const orientation = $derived(String(component?.props.orientation ?? 'portrait'));
   const padding = $derived(Number(component?.props.padding ?? 40));
+  const margin = $derived(Number(component?.props.margin ?? 0));
+  const background = $derived(String(component?.props.background ?? '#ffffff'));
+  const borderWidth = $derived(Number(component?.props.borderWidth ?? 0));
+  const borderStyle = $derived(String(component?.props.borderStyle ?? 'solid'));
+  const borderColor = $derived(String(component?.props.borderColor ?? '#d1d5db'));
+  const borderRadius = $derived(Number(component?.props.borderRadius ?? 0));
 
   const pageRatio = $derived.by(() => {
     if (format === 'A5') return orientation === 'landscape' ? 148 / 210 : 210 / 148;
@@ -53,6 +59,12 @@
     style:--page-height={`${pageHeight}px`}
     style:min-height={`${pageHeight}px`}
     style:padding={`${padding}px`}
+    style:margin={`${margin}px`}
+    style:background-color={background}
+    style:border-width={`${borderWidth}px`}
+    style:border-style={borderStyle}
+    style:border-color={borderColor}
+    style:border-radius={`${borderRadius}px`}
   >
     {@render children?.()}
   </section>
