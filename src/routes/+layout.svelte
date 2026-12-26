@@ -2,7 +2,8 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.png';
 	import { onMount } from 'svelte';
-	import { get } from '../lib/api';
+	import { afterNavigate, goto } from '$app/navigation';
+	import { get, setPortalContextFromPath } from '../lib/api';
 	import { user } from '#lib/user.js';
 	import Spinner from '../lib/components/ui/spinner/spinner.svelte';
 	import {
@@ -15,30 +16,35 @@
 	import AppLoader from '#lib/components/app-loader.svelte';
 	import { localizeHref } from '#lib/path.js';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
 
 	let { children } = $props();
 
 	let loading = $state(true);
 
-    let routeForUnlogged = [
-        localizeHref("/"), 
-        localizeHref("/register"), 
-        localizeHref("/login"), 
-    ]
+	const routeForUnlogged = [
+		localizeHref('/'),
+		localizeHref('/register'),
+		localizeHref('/login')
+	];
+
+	// afterNavigate couvre le chargement initial et les navigations SPA.
+	afterNavigate(() => {
+		setPortalContextFromPath(page.url.pathname);
+	});
 
 	onMount(async () => {
+		// Définit le contexte avant le premier appel API (auth/session).
+		setPortalContextFromPath(window.location.pathname);
 		loading = true;
 		try {
 			user.set(await get('auth/session'));
 
 			registerCustomTables();
-
 			registerDefaultFieldType();
 
-            if ($user && routeForUnlogged.includes(page.url.pathname)) {
-                goto(localizeHref("/workspace"))
-            }
+			if ($user && routeForUnlogged.includes(page.url.pathname)) {
+				goto(localizeHref('/workspace'));
+			}
 		} catch (error) {
 			console.error('Erreur lors de la récupération de la session :', error);
 		}
@@ -49,7 +55,7 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-    <title>Tabler ERP</title>
+	<title>Tabler ERP</title>
 </svelte:head>
 {#if loading}
 	<div class="flex w-full items-center justify-center p-1 pt-60">
