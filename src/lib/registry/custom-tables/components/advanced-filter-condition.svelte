@@ -174,6 +174,10 @@
 					<DropdownMenu.Sub>
 						<DropdownMenu.SubTrigger>Insertion dynamique</DropdownMenu.SubTrigger>
 						<DropdownMenu.SubContent>
+							<DropdownMenu.Item closeOnSelect onSelect={() => updateInsert(null)}>
+								Valeur fixe
+							</DropdownMenu.Item>
+							<DropdownMenu.Separator />
 							{#each availableInserts as insert (insert.value)}
 								<DropdownMenu.Item
 									closeOnSelect
