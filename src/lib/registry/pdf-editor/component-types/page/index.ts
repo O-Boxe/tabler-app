@@ -1,4 +1,5 @@
 import PageComponent from './components/page.svelte';
+import PageOptionsEditor from './components/page-options-editor.svelte';
 import type { PdfComponentTypeRegistrar } from '../../pdf-editor-types';
 
 export function register(registry: PdfComponentTypeRegistrar) {
@@ -8,18 +9,7 @@ export function register(registry: PdfComponentTypeRegistrar) {
     description: 'Page principale du document PDF.',
     component: PageComponent,
     canHaveChildren: true,
-    menus: ['spacing', 'background', 'border'],
-    presets: [],
-    properties: [
-      { key: 'format', label: 'Format', type: 'select', options: [
-        { label: 'A4', value: 'A4' },
-        { label: 'A5', value: 'A5' },
-        { label: 'Letter', value: 'Letter' }
-      ] },
-      { key: 'orientation', label: 'Orientation', type: 'select', options: [
-        { label: 'Portrait', value: 'portrait' },
-        { label: 'Paysage', value: 'landscape' }
-      ] }
-    ]
+    editors: [PageOptionsEditor, 'spacing', 'background', 'border'],
+    presets: []
   });
 }

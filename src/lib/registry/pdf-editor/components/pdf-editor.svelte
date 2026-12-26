@@ -4,7 +4,6 @@
   import { createPdfEditorRepository } from '../pdf-editor-repository';
   import type { PdfEditorComponent } from '../pdf-editor-types';
   import PdfComponentRenderer from './pdf-component-renderer.svelte';
-  import NumericExpressionInput from './numeric-expression-input.svelte';
 
   const editor = createPdfEditorRepository();
   const pageId = editor.create('page', { format: 'A4', orientation: 'portrait', padding: 40 });
@@ -50,10 +49,6 @@
     selectComponent(id);
   }
 
-  function updateProperty(key: string, value: unknown) {
-    updateProperties({ [key]: value });
-  }
-
   function updateProperties(props: Record<string, unknown>) {
     if (!selectedComponent) return;
     editor.updateProps(selectedComponent.id, props);
@@ -96,10 +91,6 @@
     if (index < 0) return;
     editor.moveChild(parentId, selectedId, index + offset);
     refresh();
-  }
-
-  function propertyValue(key: string, fallback = '') {
-    return String(selectedComponent?.props[key] ?? fallback);
   }
 </script>
 
@@ -183,64 +174,22 @@
           <div class="text-xs text-muted-foreground">Identifiant #{selectedComponent.id}</div>
         </div>
 
-        {#each selectedDefinition.menus as menuType (menuType)}
-          {@const menuDefinition = pdfEditorMenuRegistry.get(menuType)}
-          {#if menuDefinition}
+        {#each selectedDefinition.editors as editorEntry, index (typeof editorEntry === 'string' ? editorEntry : index)}
+          {@const isSharedMenu = typeof editorEntry === 'string'}
+          {@const menuDefinition = isSharedMenu ? pdfEditorMenuRegistry.get(editorEntry) : undefined}
+          {@const EditorComponent = isSharedMenu ? menuDefinition?.component : editorEntry}
+          {#if EditorComponent}
             <section class="mb-5 border-b pb-4 last:border-0">
-              <div class="mb-3">
-                <h3 class="text-xs font-semibold">{menuDefinition.label}</h3>
-                <p class="mt-0.5 text-[11px] text-muted-foreground">{menuDefinition.description}</p>
-              </div>
-              <svelte:component this={menuDefinition.component} componentId={selectedComponent.id} repository={editor} onUpdate={updateProperties} />
+              {#if menuDefinition}
+                <div class="mb-3">
+                  <h3 class="text-xs font-semibold">{menuDefinition.label}</h3>
+                  <p class="mt-0.5 text-[11px] text-muted-foreground">{menuDefinition.description}</p>
+                </div>
+              {/if}
+              <svelte:component this={EditorComponent} componentId={selectedComponent.id} repository={editor} onUpdate={updateProperties} />
             </section>
           {/if}
         {/each}
-
-        {#if selectedDefinition.properties.length > 0}
-          <section class="space-y-4">
-            <h3 class="text-xs font-semibold">Options spécifiques</h3>
-            {#each selectedDefinition.properties as property (property.key)}
-              <label class="block space-y-1.5">
-                <span class="text-xs font-medium">{property.label}</span>
-                {#if property.type === 'select'}
-                  <select
-                    class="h-9 w-full rounded-md border bg-background px-2 text-sm"
-                    value={propertyValue(property.key, String(property.options?.[0]?.value ?? ''))}
-                    onchange={(event) => updateProperty(property.key, event.currentTarget.value)}
-                  >
-                    {#each property.options ?? [] as option}
-                      <option value={option.value}>{option.label}</option>
-                    {/each}
-                  </select>
-                {:else if property.type === 'number'}
-                  <NumericExpressionInput
-                    value={Number(selectedComponent.props[property.key] ?? 0)}
-                    min={property.min}
-                    max={property.max}
-                    step={property.step ?? 1}
-                    onValueChange={(value) => updateProperty(property.key, value)}
-                  />
-                {:else if property.type === 'color'}
-                  <div class="flex h-9 items-center gap-2 rounded-md border px-2">
-                    <input
-                      type="color"
-                      class="size-6 cursor-pointer border-0 bg-transparent p-0"
-                      value={propertyValue(property.key, '#ffffff')}
-                      oninput={(event) => updateProperty(property.key, event.currentTarget.value)}
-                    />
-                    <span class="text-xs text-muted-foreground">{propertyValue(property.key, '#ffffff')}</span>
-                  </div>
-                {:else}
-                  <textarea
-                    class="min-h-20 w-full resize-y rounded-md border bg-background px-2 py-2 text-sm"
-                    value={propertyValue(property.key)}
-                    oninput={(event) => updateProperty(property.key, event.currentTarget.value)}
-                  ></textarea>
-                {/if}
-              </label>
-            {/each}
-          </section>
-        {/if}
       {:else}
         <p class="text-xs text-muted-foreground">Sélectionnez un composant dans la page ou l’arborescence.</p>
       {/if}

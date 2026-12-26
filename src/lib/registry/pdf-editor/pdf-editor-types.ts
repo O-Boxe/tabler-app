@@ -2,22 +2,6 @@ import type { Component, Snippet } from 'svelte';
 import type { PdfEditorRepository } from './pdf-editor-repository';
 
 export type PdfComponentType = 'page' | 'box' | 'text';
-export type PdfPropertyType = 'text' | 'number' | 'select' | 'color';
-
-export interface PdfComponentPropertyOption {
-  label: string;
-  value: string;
-}
-
-export interface PdfComponentProperty {
-  key: string;
-  label: string;
-  type: PdfPropertyType;
-  options?: PdfComponentPropertyOption[];
-  min?: number;
-  max?: number;
-  step?: number;
-}
 
 export interface PdfComponentPreset {
   name: string;
@@ -56,13 +40,15 @@ export interface PdfEditorMenuRegistrar {
   register: (definition: PdfEditorMenuDefinition) => PdfEditorMenuDefinition;
 }
 
+/** A shared menu key or a component dedicated to one component type. */
+export type PdfComponentEditor = string | Component<PdfEditorMenuRuntimeProps>;
+
 export interface PdfComponentTypeDefinition {
   type: string;
   name: string;
   description: string;
   component: Component<PdfComponentRuntimeProps>;
-  menus: string[];
-  properties: PdfComponentProperty[];
+  editors: PdfComponentEditor[];
   presets: PdfComponentPreset[];
   canHaveChildren: boolean;
 }
