@@ -46,7 +46,6 @@
 {#if component}
   <section
     bind:this={pageElement}
-    class="pdf-page relative mx-auto bg-white text-black"
     {...restProps}
     class:has-page-breaks={pageBreaks > 0}
     data-format={format}

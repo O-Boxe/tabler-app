@@ -72,8 +72,18 @@
     isDropTarget = false;
   }
 
+  const componentClass = $derived.by(() => {
+    switch ($componentStore?.type) {
+      case 'page': return 'pdf-page relative mx-auto bg-white text-black';
+      case 'box': return 'pdf-box min-w-0';
+      case 'text': return 'pdf-text whitespace-pre-wrap';
+      default: return '';
+    }
+  });
+
   const restProps = $derived({
     class: [
+      componentClass,
       selectedId === componentId ? 'pdf-editor-node-selected' : '',
       isDropTarget ? 'pdf-editor-node-drop-target' : ''
     ].filter(Boolean).join(' '),

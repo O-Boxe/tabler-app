@@ -13,7 +13,6 @@
 
 {#if component}
   <div
-    class="pdf-box min-w-0"
     {...restProps}
     style:display="flex"
     style:flex-direction={direction}

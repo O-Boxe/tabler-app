@@ -13,7 +13,6 @@
 
 {#if component}
   <p
-    class="pdf-text whitespace-pre-wrap"
     {...restProps}
     style:font-size={`${fontSize}px`}
     style:text-align={textAlign}
