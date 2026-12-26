@@ -89,4 +89,6 @@ export function createPdfEditorRepository(
   };
 }
 
+export type PdfEditorRepository = ReturnType<typeof createPdfEditorRepository>;
+
 export const pdfEditorRepository = createPdfEditorRepository(pdfComponentsRegistry);

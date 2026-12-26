@@ -1,19 +1,21 @@
 <script lang="ts">
   import { pdfComponentTypeRegistry } from '../pdf-component-type-registry';
   import PdfComponentRenderer from './pdf-component-renderer.svelte';
-  import { pdfEditorRepository } from '../pdf-editor-repository';
+  import type { PdfEditorRepository } from '../pdf-editor-repository';
 
   let {
     componentId,
     selectedId = null,
-    onSelect
+    onSelect,
+    repository
   }: {
     componentId: number;
     selectedId?: number | null;
     onSelect?: (id: number) => void;
+    repository: PdfEditorRepository;
   } = $props();
 
-  const componentStore = pdfEditorRepository.select(componentId);
+  const componentStore = repository.select(componentId);
 </script>
 
 {#if $componentStore}
@@ -38,7 +40,7 @@
       <View component={$componentStore}>
         {#snippet children()}
           {#each $componentStore.children as childId (childId)}
-            <PdfComponentRenderer componentId={childId} {selectedId} {onSelect} />
+            <PdfComponentRenderer componentId={childId} {selectedId} {onSelect} {repository} />
           {/each}
         {/snippet}
       </View>

@@ -158,7 +158,7 @@
           <span>Sélection : {selectedDefinition?.name ?? '—'}</span>
         </div>
         <div class="mx-auto w-full bg-white shadow-xl">
-          <PdfComponentRenderer componentId={pageId} {selectedId} onSelect={selectComponent} />
+          <PdfComponentRenderer componentId={pageId} {selectedId} onSelect={selectComponent} repository={editor} />
         </div>
       </div>
     </main>
