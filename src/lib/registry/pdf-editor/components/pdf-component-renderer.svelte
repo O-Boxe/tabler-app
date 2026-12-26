@@ -42,12 +42,14 @@
       ondragover={(event) => {
         if (definition.canHaveChildren) {
           event.preventDefault();
+          event.stopPropagation();
           isDropTarget = true;
         }
       }}
       ondragleave={() => { isDropTarget = false; }}
       ondrop={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         isDropTarget = false;
         const sourceId = Number(event.dataTransfer?.getData('text/plain'));
         if (Number.isSafeInteger(sourceId) && sourceId > 0) onMove?.(sourceId, componentId);
