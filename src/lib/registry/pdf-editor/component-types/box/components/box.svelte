@@ -43,14 +43,18 @@
 <style>
   .pdf-padding-preview {
     position: relative;
+    overflow: clip;
   }
 
   .pdf-padding-preview::before {
     position: absolute;
     z-index: 5;
     inset: 0;
-    border: var(--pdf-padding) solid hsl(var(--accent) / 0.55);
+    border: var(--pdf-padding) solid var(--primary);
+    opacity: .2;
     content: '';
     pointer-events: none;
+    width: 100%;
+    height: 100%;
   }
 </style>

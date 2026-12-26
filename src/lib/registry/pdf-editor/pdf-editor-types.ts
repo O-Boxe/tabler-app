@@ -1,5 +1,5 @@
 import type { Component, Snippet } from 'svelte';
-import type { PdfEditorRepository } from './pdf-editor-repository';
+import type { PdfEditorRepository } from './pdf-editor-repository.svelte.svelte';
 
 export type PdfComponentType = 'page' | 'box' | 'text';
 

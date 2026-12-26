@@ -1,7 +1,7 @@
 <script lang="ts">
   import { pdfComponentTypeRegistry } from '../pdf-component-type-registry';
   import { pdfEditorMenuRegistry } from '../pdf-editor-menu-registry';
-  import { createPdfEditorRepository } from '../pdf-editor-repository';
+  import { createPdfEditorRepository } from '../pdf-editor-repository.svelte';
   import type { PdfEditorComponent } from '../pdf-editor-types';
   import PdfComponentRenderer from './pdf-component-renderer.svelte';
 
