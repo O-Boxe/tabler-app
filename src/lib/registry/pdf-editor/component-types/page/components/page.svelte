@@ -54,10 +54,12 @@
     bind:this={pageElement}
     {...restProps}
     class:has-page-breaks={pageBreaks > 0}
+    class:pdf-padding-preview={repository.paddingPreviewId === id}
     data-format={format}
     data-orientation={orientation}
     style:--page-height={`${pageHeight}px`}
     style:min-height={`${pageHeight}px`}
+    style:--pdf-padding={`${padding}px`}
     style:padding={`${padding}px`}
     style:margin={`${margin}px`}
     style:background-color={background}
@@ -91,4 +93,17 @@
     background-size: 100% var(--page-height);
   }
 
+
+  .pdf-page.pdf-padding-preview {
+    position: relative;
+  }
+
+  .pdf-page.pdf-padding-preview::before {
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+    border: var(--pdf-padding) solid hsl(var(--accent) / 0.55);
+    content: '';
+    pointer-events: none;
+  }
 </style>

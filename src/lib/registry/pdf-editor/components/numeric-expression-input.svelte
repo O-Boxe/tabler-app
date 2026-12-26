@@ -10,6 +10,7 @@
     step?: number;
     class?: string;
     disabled?: boolean;
+    onFocusChange?: (focused: boolean) => void;
   };
 
   let {
@@ -20,7 +21,8 @@
     max,
     step = 1,
     class: className,
-    disabled = false
+    disabled = false,
+    onFocusChange
   }: Props = $props();
 
   let draft = $state(formatValue(value));
@@ -192,11 +194,15 @@
   value={draft}
   aria-invalid={invalid}
   class={className}
-  onfocus={() => (focused = true)}
+  onfocus={() => {
+    focused = true;
+    onFocusChange?.(true);
+  }}
   oninput={(event) => handleInput(event.currentTarget.value)}
   onkeydown={handleKeydown}
   onblur={() => {
     focused = false;
+    onFocusChange?.(false);
     commit();
   }}
 />

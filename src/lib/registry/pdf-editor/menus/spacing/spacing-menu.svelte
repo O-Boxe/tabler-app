@@ -13,12 +13,16 @@
   function update(key: string, nextValue: number) {
     onUpdate({ [key]: nextValue });
   }
+
+  function setPaddingPreview(focused: boolean) {
+    repository.setPaddingPreview(focused ? componentId : null);
+  }
 </script>
 
 <div class="space-y-3">
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Marge intérieure</span>
-    <NumericExpressionInput value={value('padding')} min={0} max={200} onValueChange={(next) => update('padding', next)} />
+    <NumericExpressionInput value={value('padding')} min={0} max={200} onValueChange={(next) => update('padding', next)} onFocusChange={setPaddingPreview} />
   </label>
   {#if component?.type === 'box'}
     <label class="block space-y-1.5">

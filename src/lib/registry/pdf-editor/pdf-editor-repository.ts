@@ -8,6 +8,7 @@ import {
 export function createPdfEditorRepository(
   components = createPdfComponentsRegistry()
 ) {
+  let paddingPreviewId = $state<number | null>(null);
   function create(type: string, props: Record<string, unknown> = {}): number {
     if (!pdfComponentTypeRegistry.has(type)) {
       throw new Error(`Unknown PDF component type: ${type}`);
@@ -96,6 +97,8 @@ export function createPdfEditorRepository(
 
   return {
     ...components,
+    get paddingPreviewId() { return paddingPreviewId; },
+    setPaddingPreview(id: number | null) { paddingPreviewId = id; },
     create,
     updateProps,
     addChild,

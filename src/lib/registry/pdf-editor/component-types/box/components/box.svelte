@@ -26,6 +26,8 @@
     style:align-items={alignItems}
     style:justify-content={justifyContent}
     style:gap={`${gap}px`}
+    class:pdf-padding-preview={repository.paddingPreviewId === id}
+    style:--pdf-padding={`${padding}px`}
     style:padding={`${padding}px`}
     style:margin={`${margin}px`}
     style:background-color={background}
@@ -37,3 +39,18 @@
     {@render children?.()}
   </div>
 {/if}
+
+<style>
+  .pdf-padding-preview {
+    position: relative;
+  }
+
+  .pdf-padding-preview::before {
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+    border: var(--pdf-padding) solid hsl(var(--accent) / 0.55);
+    content: '';
+    pointer-events: none;
+  }
+</style>
