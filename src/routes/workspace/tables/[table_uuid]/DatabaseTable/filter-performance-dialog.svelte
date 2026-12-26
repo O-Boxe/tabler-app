@@ -93,7 +93,7 @@
 					<Dialog.Title class="flex items-center gap-2"><Gauge class="size-5" />Performance des filtres</Dialog.Title>
 					<Dialog.Description>Statistiques d'utilisation et temps d'exécution des filtres de « {table_name} ».</Dialog.Description>
 				</div>
-				<Button variant="outline" size="icon-sm" onclick={loadStatistics} disabled={loading} aria-label="Actualiser les statistiques">
+				<Button variant="outline" size="icon-xs" onclick={loadStatistics} disabled={loading} aria-label="Actualiser les statistiques">
 					{#if loading}<LoaderCircle class="size-4 animate-spin" />{:else}<RefreshCw class="size-4" />{/if}
 				</Button>
 			</div>
@@ -131,9 +131,9 @@
 						<p class="mt-1 text-xs text-muted-foreground">Sur {formatNumber(totalExecutions)} exécutions</p>
 					</div>
 					<div class="rounded-xl border bg-card p-4">
-						<div class="flex items-center gap-2 text-sm text-muted-foreground"><Rows3 class="size-4" />Lignes retournées</div>
+						<div class="flex items-center gap-2 text-sm text-muted-foreground"><Rows3 class="size-4" />Lignes cumulées par filtre</div>
 						<p class="mt-2 text-2xl font-semibold tabular-nums">{formatNumber(totalRows)}</p>
-						<p class="mt-1 text-xs text-muted-foreground">Cumul enregistré</p>
+						<p class="mt-1 text-xs text-muted-foreground">Somme des compteurs par champ et opérateur</p>
 					</div>
 					<div class="rounded-xl border bg-card p-4">
 						<div class="flex items-center gap-2 text-sm text-muted-foreground"><Database class="size-4" />Champs filtrés</div>
