@@ -14,7 +14,6 @@
   const format = $derived(String(component?.props.format ?? 'A4'));
   const orientation = $derived(String(component?.props.orientation ?? 'portrait'));
   const padding = $derived(Number(component?.props.padding ?? 40));
-  const margin = $derived(Number(component?.props.margin ?? 0));
   const background = $derived(String(component?.props.background ?? '#ffffff'));
   const borderWidth = $derived(Number(component?.props.borderWidth ?? 0));
   const borderStyle = $derived(String(component?.props.borderStyle ?? 'solid'));
@@ -54,14 +53,11 @@
     bind:this={pageElement}
     {...restProps}
     class:has-page-breaks={pageBreaks > 0}
-    class:pdf-padding-preview={repository.paddingPreviewId === id}
     data-format={format}
     data-orientation={orientation}
     style:--page-height={`${pageHeight}px`}
     style:min-height={`${pageHeight}px`}
-    style:--pdf-padding={`${padding}px`}
     style:padding={`${padding}px`}
-    style:margin={`${margin}px`}
     style:background-color={background}
     style:border-width={`${borderWidth}px`}
     style:border-style={borderStyle}
@@ -93,17 +89,4 @@
     background-size: 100% var(--page-height);
   }
 
-
-  .pdf-page.pdf-padding-preview {
-    position: relative;
-  }
-
-  .pdf-page.pdf-padding-preview::before {
-    position: absolute;
-    z-index: 5;
-    inset: 0;
-    border: var(--pdf-padding) solid hsl(var(--accent) / 0.55);
-    content: '';
-    pointer-events: none;
-  }
 </style>

@@ -8,7 +8,6 @@
   const direction = $derived(String(component?.props.direction ?? 'column'));
   const gap = $derived(Number(component?.props.gap ?? 8));
   const padding = $derived(Number(component?.props.padding ?? 0));
-  const margin = $derived(Number(component?.props.margin ?? 0));
   const background = $derived(String(component?.props.background ?? 'transparent'));
   const alignItems = $derived(String(component?.props.alignItems ?? 'stretch'));
   const justifyContent = $derived(String(component?.props.justifyContent ?? 'flex-start'));
@@ -26,10 +25,7 @@
     style:align-items={alignItems}
     style:justify-content={justifyContent}
     style:gap={`${gap}px`}
-    class:pdf-padding-preview={repository.paddingPreviewId === id}
-    style:--pdf-padding={`${padding}px`}
     style:padding={`${padding}px`}
-    style:margin={`${margin}px`}
     style:background-color={background}
     style:border-width={`${borderWidth}px`}
     style:border-style={borderStyle}
@@ -39,22 +35,3 @@
     {@render children?.()}
   </div>
 {/if}
-
-<style>
-  .pdf-padding-preview {
-    position: relative;
-    overflow: clip;
-  }
-
-  .pdf-padding-preview::before {
-    position: absolute;
-    z-index: 5;
-    inset: 0;
-    border: var(--pdf-padding) solid var(--primary);
-    opacity: .2;
-    content: '';
-    pointer-events: none;
-    width: 100%;
-    height: 100%;
-  }
-</style>

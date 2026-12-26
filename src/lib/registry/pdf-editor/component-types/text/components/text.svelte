@@ -10,7 +10,6 @@
   const textAlign = $derived(String(component?.props.textAlign ?? 'left'));
   const color = $derived(String(component?.props.color ?? '#111827'));
   const padding = $derived(Number(component?.props.padding ?? 0));
-  const margin = $derived(Number(component?.props.margin ?? 0));
   const background = $derived(String(component?.props.background ?? 'transparent'));
   const borderWidth = $derived(Number(component?.props.borderWidth ?? 0));
   const borderStyle = $derived(String(component?.props.borderStyle ?? 'solid'));
@@ -25,7 +24,6 @@
     style:text-align={textAlign}
     style:color={color}
     style:padding={`${padding}px`}
-    style:margin={`${margin}px`}
     style:background-color={background}
     style:border-width={`${borderWidth}px`}
     style:border-style={borderStyle}

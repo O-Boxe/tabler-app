@@ -30,8 +30,4 @@
       <NumericExpressionInput value={value('gap', 8)} min={0} max={200} onValueChange={(next) => update('gap', next)} />
     </label>
   {/if}
-  <label class="block space-y-1.5">
-    <span class="text-xs font-medium">Marge extérieure</span>
-    <NumericExpressionInput value={value('margin')} min={0} max={200} onValueChange={(next) => update('margin', next)} />
-  </label>
 </div>

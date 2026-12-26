@@ -82,7 +82,11 @@
   });
 
   const restProps = $derived({
+    style: repository.paddingPreviewId === componentId
+      ? `--pdf-padding-preview: ${Number($componentStore?.props.padding ?? 0)}px`
+      : undefined,
     class: [
+      repository.paddingPreviewId === componentId ? 'pdf-padding-preview' : '',
       'pdf-component-node',
       componentClass,
       selectedId === componentId ? 'pdf-editor-node-selected' : '',
@@ -131,6 +135,21 @@
 <style>
   :global(.pdf-component-node) {
     position: relative;
+  }
+
+  :global(.pdf-component-node.pdf-padding-preview) {
+    overflow: clip;
+  }
+
+  :global(.pdf-component-node.pdf-padding-preview::before) {
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+    box-sizing: border-box;
+    border: var(--pdf-padding-preview) solid var(--primary);
+    opacity: 0.2;
+    content: '';
+    pointer-events: none;
   }
 
   :global(.pdf-component-node.pdf-editor-node-selected) {
