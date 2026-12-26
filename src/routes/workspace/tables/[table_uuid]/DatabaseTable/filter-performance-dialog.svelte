@@ -86,8 +86,8 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="max-h-[88vh] overflow-hidden sm:max-w-6xl">
-		<Dialog.Header>
+	<Dialog.Content class="flex max-h-[88vh] flex-col overflow-hidden sm:max-w-6xl">
+		<Dialog.Header class="shrink-0">
 			<div class="flex items-start justify-between gap-4 pr-8">
 				<div class="space-y-1">
 					<Dialog.Title class="flex items-center gap-2"><Gauge class="size-5" />Performance des filtres</Dialog.Title>
@@ -99,7 +99,7 @@
 			</div>
 		</Dialog.Header>
 
-		<div class="min-h-0 space-y-5 overflow-y-auto pr-1">
+		<div class="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pr-1">
 			{#if error}
 				<div class="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
 					<AlertCircle class="mt-0.5 size-4 shrink-0" />
