@@ -1,5 +1,6 @@
 <script lang="ts">
   import { pdfComponentTypeRegistry } from '../pdf-component-type-registry';
+  import PdfComponentRenderer from './pdf-component-renderer.svelte';
   import { pdfEditorRepository } from '../pdf-editor-repository';
 
   let {
@@ -37,7 +38,7 @@
       <View component={$componentStore}>
         {#snippet children()}
           {#each $componentStore.children as childId (childId)}
-            <svelte:self componentId={childId} {selectedId} {onSelect} />
+            <PdfComponentRenderer componentId={childId} {selectedId} {onSelect} />
           {/each}
         {/snippet}
       </View>
