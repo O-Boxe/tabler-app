@@ -1,4 +1,5 @@
 import type { Component, Snippet } from 'svelte';
+import type { PdfEditorRepository } from './pdf-editor-repository';
 
 export type PdfComponentType = 'page' | 'box' | 'text';
 export type PdfPropertyType = 'text' | 'number' | 'select' | 'color';
@@ -31,8 +32,17 @@ export interface PdfEditorComponent {
   children: number[];
 }
 
-export interface PdfComponentViewProps {
-  component: PdfEditorComponent;
+/**
+ * Runtime contract shared by every PDF component.
+ * Each component owns its root element, reads its own registry state,
+ * and forwards editor interactions from that root.
+ */
+export interface PdfComponentRuntimeProps {
+  id: number;
+  selectedId?: number | null;
+  repository: PdfEditorRepository;
+  onSelect?: (id: number) => void;
+  onMove?: (componentId: number, targetParentId: number) => void;
   children?: Snippet;
 }
 
@@ -40,7 +50,7 @@ export interface PdfComponentTypeDefinition {
   type: string;
   name: string;
   description: string;
-  component: Component<PdfComponentViewProps>;
+  component: Component<PdfComponentRuntimeProps>;
   properties: PdfComponentProperty[];
   presets: PdfComponentPreset[];
   canHaveChildren: boolean;
