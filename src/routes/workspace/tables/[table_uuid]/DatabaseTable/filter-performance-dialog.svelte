@@ -12,6 +12,7 @@
 		field_name: string | null;
 		field_type: string;
 		filter_type: string;
+		depth: number;
 		execution_count: number;
 		total_duration_us: number;
 		average_duration_us: number;
@@ -180,10 +181,10 @@
 								</div>
 							</div>
 							<div class="divide-y">
-								{#each group.items as item (group.field_uuid + '-' + item.filter_type)}
+								{#each group.items as item (group.field_uuid + '-' + item.filter_type + '-' + item.depth)}
 									<div class="space-y-3 p-4">
 										<div class="flex flex-wrap items-center justify-between gap-2">
-											<div class="flex items-center gap-2"><Filter class="size-4 text-muted-foreground" /><span class="font-medium">{humanize(item.filter_type)}</span></div>
+											<div class="flex flex-wrap items-center gap-2"><Filter class="size-4 text-muted-foreground" /><span class="font-medium">{humanize(item.filter_type)}</span><span class="rounded-md border px-2 py-0.5 text-xs text-muted-foreground">Profondeur {item.depth}</span></div>
 											<span class="text-xs text-muted-foreground">Dernière utilisation : {formatDate(item.last_executed_at)}</span>
 										</div>
 										<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
