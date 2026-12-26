@@ -44,7 +44,7 @@
 			if (!group) {
 					group = {
 						table_uuid: item.table_uuid,
-						table_name: customTables.get(item.table_uuid)?.plural_name ?? 'Table inconnue',
+						table_name: $customTables.get(item.table_uuid)?.plural_name ?? 'Table inconnue',
 						field_uuid: item.field_uuid,
 						field_name:
 							$customTableFields.get(item.field_uuid)?.name ??
