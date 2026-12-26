@@ -1,10 +1,13 @@
-import { createRegistry } from '../registry';
 import type { PdfEditorComponent } from './pdf-editor-types';
 import { pdfComponentTypeRegistry } from './pdf-component-type-registry';
+import {
+  pdfComponentsRegistry,
+  createPdfComponentsRegistry
+} from './pdf-components-registry';
 
-export function createPdfEditorRepository() {
-  const components = createRegistry<PdfEditorComponent>();
-
+export function createPdfEditorRepository(
+  components = createPdfComponentsRegistry()
+) {
   function create(
     type: string,
     props: Record<string, unknown> = {},
@@ -14,12 +17,7 @@ export function createPdfEditorRepository() {
       throw new Error(`Unknown PDF component type: ${type}`);
     }
 
-    return components.register({
-      id,
-      type,
-      props,
-      children: []
-    });
+    return components.register({ id, type, props, children: [] });
   }
 
   function addChild(parentId: string, childId: string) {
@@ -53,4 +51,5 @@ export function createPdfEditorRepository() {
   };
 }
 
-export const pdfEditorRepository = createPdfEditorRepository();
+/** Default document repository backed by the shared component instances registry. */
+export const pdfEditorRepository = createPdfEditorRepository(pdfComponentsRegistry);
