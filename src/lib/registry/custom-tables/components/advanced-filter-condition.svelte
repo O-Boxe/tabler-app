@@ -174,35 +174,6 @@
 				{/snippet}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="start">
-				<DropdownMenu.RadioGroup
-					value={rule.operator}
-					onValueChange={(operator) => changeOperator(operator)}
-				>
-					{#each selectedFieldType.filterOperators as operator (operator)}
-						<DropdownMenu.RadioItem value={operator} closeOnSelect>
-							{operatorLabels[operator] ?? operator}
-						</DropdownMenu.RadioItem>
-					{/each}
-				</DropdownMenu.RadioGroup>
-			</DropdownMenu.Content>
-		</DropdownMenu.Root>
-		<DropdownMenu.Root>
-			<DropdownMenu.Trigger>
-				{#snippet child({ props })}
-					<Button
-						{...props}
-						variant="outline"
-						size="sm"
-						class="max-w-44 justify-between"
-						aria-label="Choisir la source de valeur"
-					>
-						<span class="truncate">
-							{selectedInsert?.label ?? selectedBindable?.name ?? 'Valeur fixe'}
-						</span>
-					</Button>
-				{/snippet}
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="start">
 				<DropdownMenu.Item closeOnSelect onSelect={() => updateInsert(null)}>
 					Valeur fixe
 				</DropdownMenu.Item>
@@ -230,6 +201,17 @@
 						</DropdownMenu.SubContent>
 					</DropdownMenu.Sub>
 				{/if}
+				<DropdownMenu.Separator />
+				<DropdownMenu.RadioGroup
+					value={rule.operator}
+					onValueChange={(operator) => changeOperator(operator)}
+				>
+					{#each selectedFieldType.filterOperators as operator (operator)}
+						<DropdownMenu.RadioItem value={operator} closeOnSelect>
+							{operatorLabels[operator] ?? operator}
+						</DropdownMenu.RadioItem>
+					{/each}
+				</DropdownMenu.RadioGroup>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 		{#if !rule.bindableValue && !selectedInsert}
