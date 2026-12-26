@@ -1,7 +1,21 @@
 import type { Component } from 'svelte';
 
 export type FilterOperator =
-	'eq' | 'ne' | 'contains' | 'starts_with' | 'ends_with' | 'gt' | 'gte' | 'lt' | 'lte' | 'in';
+	| 'eq'
+	| 'ne'
+	| 'contains'
+	| 'starts_with'
+	| 'ends_with'
+	| 'gt'
+	| 'gte'
+	| 'lt'
+	| 'lte'
+	| 'in';
+
+export interface FieldInsertOption {
+	label: string;
+	value: string;
+}
 
 export interface CustomTableField {
 	uuid: string;
@@ -19,8 +33,9 @@ export interface CustomFieldType<TConfig = unknown, TValue = unknown> {
 	label: string;
 	description?: string;
 	filterOperators: FilterOperator[];
-	filterOperatorsToFieldType: Partial<Record<FilterOperator, string>>|null;
-    bindableTypes:string[]|null;
+	filterOperatorsToFieldType: Partial<Record<FilterOperator, string>> | null;
+	bindableTypes: string[] | null;
+	inserts?: FieldInsertOption[];
 
 	defaultConfig: () => TConfig;
 	getChildFields?: (config: TConfig) => CustomTableField[];
