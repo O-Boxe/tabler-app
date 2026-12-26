@@ -10,14 +10,14 @@
 	import AppLoader from '#lib/components/app-loader.svelte';
 	import { roles as rolesRegistry } from '#lib/registry/roles/roles-registry.ts';
 
-	let roles = rolesRegistry.getAll();
+	let roles = rolesRegistry.selectAll();
 </script>
 
-{#if roles === null}
+{#if $roles === null}
 	<div class="flex h-full w-full items-center justify-center">
 		<AppLoader></AppLoader>
 	</div>
-{:else if roles.length <= 0}
+{:else if $roles.length <= 0}
 	<Empty.Root>
 		<Empty.Header>
 			<Empty.Media variant="icon">
@@ -48,7 +48,7 @@
 					Ajouter
 				</Button>
 			</div>
-			{#each roles as role}
+			{#each $roles as role}
 				<a
 					href={localizeHref(`${path.home}/roles/${role.uuid}`)}
 					class="flex w-full max-w-150 cursor-pointer rounded-md px-2 py-1 hover:bg-muted"

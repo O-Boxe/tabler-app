@@ -100,7 +100,7 @@
 	let bindableTableField: BindableValue[] = $derived(
 		($table?.custom_fields ?? []).map((custom_field) => ({
 			field_type: custom_field.field_type,
-			bind_type: 'user_field',
+			bind_type: 'portal_user_field',
 			name: custom_field.name,
 			uuid: custom_field.uuid
 		}))
