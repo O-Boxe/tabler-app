@@ -1,5 +1,7 @@
 <script lang="ts">
   import NumericExpressionInput from '../../../components/numeric-expression-input.svelte';
+  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#lib/components/ui/select';
+  import ColorPicker from '../../../components/color-picker/color-picker.svelte';
   import type { PdfEditorMenuRuntimeProps } from '../../../pdf-editor-types';
 
   let { componentId, repository, onUpdate }: PdfEditorMenuRuntimeProps = $props();
@@ -23,18 +25,18 @@
   </label>
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Alignement</span>
-    <select class="h-9 w-full rounded-md border bg-background px-2 text-sm" value={String(component?.props.textAlign ?? 'left')} onchange={(event) => onUpdate({ textAlign: event.currentTarget.value })}>
-      <option value="left">Gauche</option>
-      <option value="center">Centre</option>
-      <option value="right">Droite</option>
-      <option value="justify">Justifié</option>
-    </select>
+    <Select value={String(component?.props.textAlign ?? 'left')} onValueChange={(next) => onUpdate({ textAlign: next })}>
+      <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="left">Gauche</SelectItem>
+        <SelectItem value="center">Centre</SelectItem>
+        <SelectItem value="right">Droite</SelectItem>
+        <SelectItem value="justify">Justifié</SelectItem>
+      </SelectContent>
+    </Select>
   </label>
-  <label class="block space-y-1.5">
+  <div class="space-y-1.5">
     <span class="text-xs font-medium">Couleur du texte</span>
-    <div class="flex h-9 items-center gap-2 rounded-md border px-2">
-      <input type="color" class="size-6 cursor-pointer border-0 bg-transparent p-0" value={color} oninput={(event) => onUpdate({ color: event.currentTarget.value })} />
-      <span class="text-xs text-muted-foreground">{color}</span>
-    </div>
-  </label>
+    <ColorPicker value={color} onValueChange={(next) => onUpdate({ color: next })} />
+  </div>
 </section>

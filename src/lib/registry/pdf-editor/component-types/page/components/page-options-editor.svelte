@@ -1,5 +1,6 @@
 <script lang="ts">
   import NumericExpressionInput from '../../../components/numeric-expression-input.svelte';
+  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#lib/components/ui/select';
   import type { PdfEditorMenuRuntimeProps } from '../../../pdf-editor-types';
 
   let { componentId, repository, onUpdate }: PdfEditorMenuRuntimeProps = $props();
@@ -18,18 +19,24 @@
   </div>
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Format</span>
-    <select class="h-9 w-full rounded-md border bg-background px-2 text-sm" value={value('format', 'A4')} onchange={(event) => onUpdate({ format: event.currentTarget.value })}>
-      <option value="A4">A4</option>
-      <option value="A5">A5</option>
-      <option value="Letter">Letter</option>
-    </select>
+    <Select value={value('format', 'A4')} onValueChange={(next) => onUpdate({ format: next })}>
+      <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="A4">A4</SelectItem>
+        <SelectItem value="A5">A5</SelectItem>
+        <SelectItem value="Letter">Letter</SelectItem>
+      </SelectContent>
+    </Select>
   </label>
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Orientation</span>
-    <select class="h-9 w-full rounded-md border bg-background px-2 text-sm" value={value('orientation', 'portrait')} onchange={(event) => onUpdate({ orientation: event.currentTarget.value })}>
-      <option value="portrait">Portrait</option>
-      <option value="landscape">Paysage</option>
-    </select>
+    <Select value={value('orientation', 'portrait')} onValueChange={(next) => onUpdate({ orientation: next })}>
+      <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="portrait">Portrait</SelectItem>
+        <SelectItem value="landscape">Paysage</SelectItem>
+      </SelectContent>
+    </Select>
   </label>
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Marge de page</span>
