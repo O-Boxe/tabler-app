@@ -27,6 +27,7 @@ export interface FilterRule {
 	operator: string;
 	value: unknown;
 	bindableValue?: BindableValue | null;
+	insertValue?: string | null;
 }
 
 export interface FilterRelationGroup {
@@ -137,7 +138,12 @@ function parseFilterItems(value: unknown, fields: CustomTableField[], bindableVa
 		}
 		if (fieldName.startsWith('$')) continue;
 		const isBind = fieldName.startsWith('bind:');
-		const normalizedFieldName = isBind ? fieldName.slice(5) : fieldName;
+		const isInsert = fieldName.startsWith('insert:');
+		const normalizedFieldName = isBind
+			? fieldName.slice(5)
+			: isInsert
+				? fieldName.slice(7)
+				: fieldName;
 		const field = fields.find((candidate) => candidate.normalized_name === normalizedFieldName);
 		if (!field || !isObject(condition)) continue;
 
@@ -152,14 +158,17 @@ function parseFilterItems(value: unknown, fields: CustomTableField[], bindableVa
 			const bindType = separator >= 0 ? rawValue.slice(0, separator) : '';
 			const bindUuid = separator >= 0 ? rawValue.slice(separator + 1) : '';
 			const bindableValue = isBind ? bindableValues.find((item) => item.bind_type === bindType && item.uuid === bindUuid && isBindableAllowed(field, item)) : undefined;
+			const insertValue = isInsert && typeof rawValue === 'string' ? rawValue : null;
 			if (isBind && !bindableValue) continue;
+			if (isInsert && !getFieldType(field)?.inserts?.some((item) => item.value === insertValue)) continue;
 			parsed.push({
 				kind: 'rule',
 				id: createFilterId(),
 				fieldUuid: field.uuid,
 				operator,
-				value: isBind ? null : rawValue,
-				bindableValue: bindableValue ?? null
+				value: isBind || isInsert ? null : rawValue,
+				bindableValue: bindableValue ?? null,
+				insertValue
 			});
 			continue;
 		}
@@ -200,6 +209,12 @@ function serializeRule(rule: FilterRule, fields: CustomTableField[], bindableVal
 	if (!field || !fieldType?.filterOperators.includes(rule.operator as FilterOperator)) {
 		return null;
 	}
+
+	if (rule.insertValue) {
+			const insert = fieldType.inserts?.find((item) => item.value === rule.insertValue);
+			if (!insert) return null;
+			return { ['insert:' + field.normalized_name]: { [rule.operator]: insert.value } };
+		}
 
 	if (rule.bindableValue) {
 		const bindable = bindableValues.find((item) => item.uuid === rule.bindableValue?.uuid && item.bind_type === rule.bindableValue?.bind_type);
