@@ -4,8 +4,10 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { get } from '#lib/api.js';
 	import { customTableFields } from '#lib/registry/custom-table-fields/custom-table-fields-registry';
+	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry';
 
 	type FilterStatistic = {
+		table_uuid: string;
 		field_uuid: string;
 		field_name: string | null;
 		field_type: string;
@@ -36,11 +38,13 @@
 	const averageDuration = $derived(totalExecutions > 0 ? totalDuration / totalExecutions : 0);
 
 	const groupedStatistics = $derived.by(() => {
-		const groups = new Map<string, { field_uuid: string; field_name: string; field_type: string; items: FilterStatistic[] }>();
+		const groups = new Map<string, { table_uuid: string; table_name: string; field_uuid: string; field_name: string; field_type: string; items: FilterStatistic[] }>();
 		for (const item of statistics) {
 			let group = groups.get(item.field_uuid);
 			if (!group) {
-				group = {
+					group = {
+						table_uuid: item.table_uuid,
+						table_name: customTables.get(item.table_uuid)?.plural_name ?? 'Table inconnue',
 						field_uuid: item.field_uuid,
 						field_name:
 							$customTableFields.get(item.field_uuid)?.name ??
@@ -161,7 +165,10 @@
 						<section class="overflow-hidden rounded-xl border">
 							<div class="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
 								<div class="min-w-0">
-									<h4 class="truncate font-medium">{group.field_name}</h4>
+									<div class="flex min-w-0 flex-wrap items-center gap-2">
+										<h4 class="truncate font-medium">{group.field_name}</h4>
+										<span class="rounded-md border bg-background px-2 py-0.5 text-xs text-muted-foreground">{group.table_name}</span>
+									</div>
 									<div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
 										<span class="rounded-md bg-muted px-2 py-0.5">{humanize(group.field_type)}</span>
 										<span class="font-mono">{group.field_uuid}</span>
