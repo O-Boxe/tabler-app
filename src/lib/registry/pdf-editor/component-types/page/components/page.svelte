@@ -79,6 +79,4 @@
     background-size: 100% var(--page-height);
   }
 
-  .pdf-editor-node-selected { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
-  .pdf-editor-node-drop-target { outline: 2px dashed hsl(var(--primary)); outline-offset: 3px; }
 </style>

@@ -83,6 +83,7 @@
 
   const restProps = $derived({
     class: [
+      'pdf-component-node',
       componentClass,
       selectedId === componentId ? 'pdf-editor-node-selected' : '',
       isDropTarget ? 'pdf-editor-node-drop-target' : ''
@@ -126,3 +127,27 @@
     </View>
   {/if}
 {/if}
+
+<style>
+  :global(.pdf-component-node) {
+    position: relative;
+    cursor: pointer;
+  }
+
+  :global(.pdf-component-node.pdf-editor-node-selected) {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    z-index: 1;
+  }
+
+  :global(.pdf-component-node.pdf-editor-node-drop-target) {
+    outline: 2px dashed hsl(var(--primary));
+    outline-offset: 3px;
+    z-index: 2;
+  }
+
+  :global(.pdf-component-node:hover:not(.pdf-editor-node-selected):not(:has(.pdf-component-node:hover))) {
+    outline: 1px dashed hsl(var(--primary) / 0.6);
+    outline-offset: 1px;
+  }
+</style>

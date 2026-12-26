@@ -22,7 +22,3 @@
   </p>
 {/if}
 
-<style>
-  .pdf-editor-node-selected { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
-  .pdf-text:hover:not(.pdf-editor-node-selected) { outline: 1px dashed hsl(var(--primary) / 0.55); outline-offset: 1px; }
-</style>
