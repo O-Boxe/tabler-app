@@ -2,6 +2,7 @@ import type { CustomFieldType } from '../../custom-table-field-type';
 import DateTimeInput from './components/DateTimeInput.svelte';
 import DateTimeDisplay from './components/DateTimeDisplay.svelte';
 import type { DateTimeFieldConfig, DateTimeFieldValue } from './types';
+import { DATETIME_INSERTS } from '../shared/date-insertions';
 
 const dateTimeFieldType: CustomFieldType<DateTimeFieldConfig, DateTimeFieldValue> = {
 	type: 'date_time',
@@ -10,7 +11,7 @@ const dateTimeFieldType: CustomFieldType<DateTimeFieldConfig, DateTimeFieldValue
 	filterOperators: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'],
 	filterOperatorsToFieldType: null,
 	bindableTypes: null,
-	inserts: [{ label: 'Date et heure au moment de la requête', value: 'date-time' }],
+	inserts: DATETIME_INSERTS,
 	defaultConfig: () => ({}),
 	ConfigComponent: null,
 	InputComponent: DateTimeInput,
