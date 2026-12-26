@@ -3,6 +3,7 @@
   import { createPdfEditorRepository } from '../pdf-editor-repository';
   import type { PdfEditorComponent } from '../pdf-editor-types';
   import PdfComponentRenderer from './pdf-component-renderer.svelte';
+  import NumericExpressionInput from './numeric-expression-input.svelte';
 
   const editor = createPdfEditorRepository();
   const pageId = editor.create('page', { format: 'A4', orientation: 'portrait', padding: 40 });
@@ -193,14 +194,12 @@
                     {/each}
                   </select>
                 {:else if property.type === 'number'}
-                  <input
-                    class="h-9 w-full rounded-md border bg-background px-2 text-sm"
-                    type="number"
+                  <NumericExpressionInput
+                    value={Number(selectedComponent.props[property.key] ?? 0)}
                     min={property.min}
                     max={property.max}
                     step={property.step ?? 1}
-                    value={propertyValue(property.key, '0')}
-                    oninput={(event) => updateProperty(property.key, Number(event.currentTarget.value))}
+                    onValueChange={(value) => updateProperty(property.key, value)}
                   />
                 {:else if property.type === 'color'}
                   <div class="flex h-9 items-center gap-2 rounded-md border px-2">
