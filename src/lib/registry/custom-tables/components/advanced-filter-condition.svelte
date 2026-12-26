@@ -53,6 +53,10 @@
 				item.uuid === rule.bindableValue?.uuid && item.bind_type === rule.bindableValue?.bind_type
 		)
 	);
+	const availableInserts = $derived(selectedFieldType?.inserts ?? []);
+	const selectedInsert = $derived(
+		availableInserts.find((item) => item.value === rule.insertValue)
+	);
 	const InputComponent = $derived.by(() => {
 		const fieldTypeName =
 			selectedFieldType?.filterOperatorsToFieldType?.[rule.operator as FilterOperator] ?? null;
@@ -89,7 +93,8 @@
 			fieldUuid: field.uuid,
 			operator: defaultRule.operator,
 			value: defaultRule.value,
-			bindableValue: null
+			bindableValue: null,
+			insertValue: null
 		};
 
 		if (path.length > 1) onSelectPath?.(path, nextRule);
@@ -165,6 +170,22 @@
 				{/snippet}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="start">
+				{#if availableInserts.length > 0}
+					<DropdownMenu.Sub>
+						<DropdownMenu.SubTrigger>Insertion dynamique</DropdownMenu.SubTrigger>
+						<DropdownMenu.SubContent>
+							{#each availableInserts as insert (insert.value)}
+								<DropdownMenu.Item
+									closeOnSelect
+									onSelect={() => updateInsert(insert.value)}
+								>
+									{insert.label}
+								</DropdownMenu.Item>
+							{/each}
+						</DropdownMenu.SubContent>
+					</DropdownMenu.Sub>
+					<DropdownMenu.Separator />
+				{/if}
 				<DropdownMenu.RadioGroup
 					value={rule.operator}
 					onValueChange={(operator) => changeOperator(operator)}
@@ -177,7 +198,7 @@
 				</DropdownMenu.RadioGroup>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
-		{#if !rule.bindableValue}
+		{#if !rule.bindableValue && !rule.insertValue}
 			<div class="flex h-8 items-center rounded-md border border-input px-1.5">
 				{#if InputComponent}
 					<InputComponent
@@ -195,6 +216,10 @@
 						oninput={updateFallbackValue}
 					/>
 				{/if}
+			</div>
+		{:else if selectedInsert}
+			<div class="flex h-8 items-center rounded-md border border-input bg-muted/40 px-2 text-xs text-muted-foreground" title={selectedInsert.label}>
+				{selectedInsert.label}
 			</div>
 		{/if}
 	{:else}
