@@ -3,6 +3,7 @@
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { get } from '#lib/api.js';
+	import { customTableFields } from '#lib/registry/custom-table-fields/custom-table-fields-registry';
 
 	type FilterStatistic = {
 		field_uuid: string;
@@ -39,7 +40,15 @@
 		for (const item of statistics) {
 			let group = groups.get(item.field_uuid);
 			if (!group) {
-				group = { field_uuid: item.field_uuid, field_name: item.field_name || 'Champ supprimé ou renommé', field_type: item.field_type, items: [] };
+				group = {
+						field_uuid: item.field_uuid,
+						field_name:
+							$customTableFields.get(item.field_uuid)?.name ??
+							item.field_name ??
+							'Champ introuvable dans le registre',
+						field_type: item.field_type,
+						items: []
+					};
 				groups.set(item.field_uuid, group);
 			}
 			group.items.push(item);
