@@ -5,6 +5,8 @@ export const path = {
 	home: '/workspace'
 };
 
+import { getPortalContext } from './portal-context';
+
 const ROOT_SEGMENTS = new Set([
 	'',
 	'_app',
@@ -31,13 +33,7 @@ export function localizeHref(href) {
 	const firstSegment = url.pathname.split('/').filter(Boolean)[0] ?? '';
 	if (!ROOT_SEGMENTS.has(firstSegment)) return href;
 
-	const cookie = document.cookie
-		.split(';')
-		.map((value) => value.trim())
-		.find((value) => value.startsWith('portal_context='));
-	const cookieSlug = cookie ? decodeURIComponent(cookie.slice('portal_context='.length)) : '';
-	const currentSlug = window.location.pathname.split('/').filter(Boolean)[0] ?? '';
-	const slug = cookieSlug || (!ROOT_SEGMENTS.has(currentSlug) ? currentSlug : '');
+	const slug = getPortalContext() || '';
 	if (!slug || slug === 'workspace') return href;
 
 	return `/${encodeURIComponent(slug)}${url.pathname}${url.search}${url.hash}`;
