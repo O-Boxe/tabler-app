@@ -17,7 +17,7 @@
   </label>
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Style</span>
-    <Select value={style} onValueChange={(next) => onUpdate({ borderStyle: next })}>
+    <Select value={[style]} onValueChange={(next) => onUpdate({ borderStyle: next[0] })}>
       <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
       <SelectContent>
         <SelectItem value="solid">Continue</SelectItem>

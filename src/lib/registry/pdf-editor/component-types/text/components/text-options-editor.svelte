@@ -25,7 +25,7 @@
   </label>
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Alignement</span>
-    <Select value={String(component?.props.textAlign ?? 'left')} onValueChange={(next) => onUpdate({ textAlign: next })}>
+    <Select value={[String(component?.props.textAlign ?? 'left')]} onValueChange={(next) => onUpdate({ textAlign: next[0] })}>
       <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
       <SelectContent>
         <SelectItem value="left">Gauche</SelectItem>

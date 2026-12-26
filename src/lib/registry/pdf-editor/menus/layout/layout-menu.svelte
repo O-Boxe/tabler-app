@@ -15,7 +15,7 @@
   <div class="space-y-3">
     <label class="block space-y-1.5">
       <span class="text-xs font-medium">Direction</span>
-      <Select value={String(component.props.direction ?? 'column')} onValueChange={(next) => update('direction', next)}>
+      <Select value={[String(component.props.direction ?? 'column')]} onValueChange={(next) => update('direction', next[0])}>
         <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="column">Colonne</SelectItem>
@@ -25,7 +25,7 @@
     </label>
     <label class="block space-y-1.5">
       <span class="text-xs font-medium">Alignement transversal</span>
-      <Select value={String(component.props.alignItems ?? 'stretch')} onValueChange={(next) => update('alignItems', next)}>
+      <Select value={[String(component.props.alignItems ?? 'stretch')]} onValueChange={(next) => update('alignItems', next[0])}>
         <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="stretch">Étendre</SelectItem>
@@ -37,7 +37,7 @@
     </label>
     <label class="block space-y-1.5">
       <span class="text-xs font-medium">Justification</span>
-      <Select value={String(component.props.justifyContent ?? 'flex-start')} onValueChange={(next) => update('justifyContent', next)}>
+      <Select value={[String(component.props.justifyContent ?? 'flex-start')]} onValueChange={(next) => update('justifyContent', next[0])}>
         <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="flex-start">Début</SelectItem>

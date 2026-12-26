@@ -19,7 +19,7 @@
   </div>
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Format</span>
-    <Select value={value('format', 'A4')} onValueChange={(next) => onUpdate({ format: next })}>
+    <Select value={[value('format', 'A4')]} onValueChange={(next) => onUpdate({ format: next[0] })}>
       <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
       <SelectContent>
         <SelectItem value="A4">A4</SelectItem>
@@ -30,7 +30,7 @@
   </label>
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Orientation</span>
-    <Select value={value('orientation', 'portrait')} onValueChange={(next) => onUpdate({ orientation: next })}>
+    <Select value={[value('orientation', 'portrait')]} onValueChange={(next) => onUpdate({ orientation: next[0] })}>
       <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
       <SelectContent>
         <SelectItem value="portrait">Portrait</SelectItem>
