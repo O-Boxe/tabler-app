@@ -2,23 +2,23 @@
   let {
     hue,
     saturation,
-    lightness,
+    brightness,
     onValueChange
   }: {
     hue: number;
     saturation: number;
-    lightness: number;
-    onValueChange: (value: { saturation: number; lightness: number }) => void;
+    brightness: number;
+    onValueChange: (value: { saturation: number; brightness: number }) => void;
   } = $props();
 
   let canvas: HTMLCanvasElement;
   let activePointerId: number | null = null;
 
-  function hslToRgb(h: number, s: number, l: number) {
-    const chroma = (1 - Math.abs(2 * l - 1)) * s;
-    const segment = h / 60;
+  function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
+    const chroma = v * s;
+    const segment = (((h % 360) + 360) % 360) / 60;
     const secondary = chroma * (1 - Math.abs((segment % 2) - 1));
-    const offset = l - chroma / 2;
+    const offset = v - chroma;
     let rgb: [number, number, number];
 
     if (segment < 1) rgb = [chroma, secondary, 0];
@@ -28,7 +28,7 @@
     else if (segment < 5) rgb = [secondary, 0, chroma];
     else rgb = [chroma, 0, secondary];
 
-    return rgb.map((channel) => Math.round((channel + offset) * 255));
+    return rgb.map((channel) => Math.round((channel + offset) * 255)) as [number, number, number];
   }
 
   function drawColorField() {
@@ -53,10 +53,10 @@
     const normalizedHue = ((hue % 360) + 360) % 360;
 
     for (let y = 0; y < height; y++) {
-      const rowLightness = 1 - y / Math.max(1, height - 1);
+      const rowBrightness = 1 - y / Math.max(1, height - 1);
       for (let x = 0; x < width; x++) {
         const saturation = x / Math.max(1, width - 1);
-        const [red, green, blue] = hslToRgb(normalizedHue, saturation, rowLightness);
+        const [red, green, blue] = hsvToRgb(normalizedHue, saturation, rowBrightness);
         const index = (y * width + x) * 4;
         image.data[index] = red;
         image.data[index + 1] = green;
@@ -85,10 +85,7 @@
     const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
     const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
 
-    onValueChange({
-      saturation: x,
-      lightness: 1 - y
-    });
+    onValueChange({ saturation: x, brightness: 1 - y });
   }
 
   function startSelection(event: PointerEvent) {
@@ -110,10 +107,10 @@
 
   function handleKeydown(event: KeyboardEvent) {
     const step = event.shiftKey ? 0.1 : 0.02;
-    if (event.key === 'ArrowRight') onValueChange({ saturation: Math.min(1, saturation + step), lightness });
-    else if (event.key === 'ArrowLeft') onValueChange({ saturation: Math.max(0, saturation - step), lightness });
-    else if (event.key === 'ArrowUp') onValueChange({ saturation, lightness: Math.min(1, lightness + step) });
-    else if (event.key === 'ArrowDown') onValueChange({ saturation, lightness: Math.max(0, lightness - step) });
+    if (event.key === 'ArrowRight') onValueChange({ saturation: Math.min(1, saturation + step), brightness });
+    else if (event.key === 'ArrowLeft') onValueChange({ saturation: Math.max(0, saturation - step), brightness });
+    else if (event.key === 'ArrowUp') onValueChange({ saturation, brightness: Math.min(1, brightness + step) });
+    else if (event.key === 'ArrowDown') onValueChange({ saturation, brightness: Math.max(0, brightness - step) });
     else return;
     event.preventDefault();
   }
@@ -123,7 +120,7 @@
   <div
     role="slider"
     aria-label="Saturation et luminosité"
-    aria-valuetext={`Saturation ${Math.round(saturation * 100)} %, luminosité ${Math.round(lightness * 100)} %`}
+    aria-valuetext={`Saturation ${Math.round(saturation * 100)} %, luminosité ${Math.round(brightness * 100)} %`}
     tabindex="0"
     class="relative h-36 w-full touch-none cursor-crosshair overflow-hidden rounded-md border border-black/10"
     onpointerdown={startSelection}
@@ -136,7 +133,7 @@
     <canvas bind:this={canvas} aria-hidden="true" class="pointer-events-none absolute inset-0 size-full" />
     <span
       class="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_1px_3px_rgb(0_0_0/60%)]"
-      style="left: {saturation * 100}%; top: {(1 - lightness) * 100}%"
+      style="left: {saturation * 100}%; top: {(1 - brightness) * 100}%"
     ></span>
   </div>
   <div class="flex justify-between text-[10px] text-muted-foreground">

@@ -20,75 +20,78 @@
     return Math.round(channel).toString(16).padStart(2, '0');
   }
 
-  function rgbToHsl(r: number, g: number, b: number) {
+  function rgbToHsv(r: number, g: number, b: number) {
     r /= 255; g /= 255; b /= 255;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
     const delta = max - min;
     let h = 0;
-    const l = (max + min) / 2;
-    let s = 0;
+
     if (delta !== 0) {
-      s = delta / (1 - Math.abs(2 * l - 1));
       if (max === r) h = ((g - b) / delta) % 6;
       else if (max === g) h = (b - r) / delta + 2;
       else h = (r - g) / delta + 4;
       h *= 60;
       if (h < 0) h += 360;
     }
-    return { h, s, l };
+
+    return { h, s: max === 0 ? 0 : delta / max, v: max };
   }
 
-  function hslToHex(h: number, s: number, l: number) {
-    const c = (1 - Math.abs(2 * l - 1)) * s;
-    const x = c * (1 - Math.abs((h / 60) % 2 - 1));
-    const m = l - c / 2;
+  function hsvToHex(h: number, s: number, v: number) {
+    const chroma = v * s;
+    const segment = (((h % 360) + 360) % 360) / 60;
+    const secondary = chroma * (1 - Math.abs((segment % 2) - 1));
+    const offset = v - chroma;
     let rgb: number[];
-    if (h < 60) rgb = [c, x, 0];
-    else if (h < 120) rgb = [x, c, 0];
-    else if (h < 180) rgb = [0, c, x];
-    else if (h < 240) rgb = [0, x, c];
-    else if (h < 300) rgb = [x, 0, c];
-    else rgb = [c, 0, x];
-    return '#' + rgb.map(channel => toHex((channel + m) * 255)).join('');
+
+    if (segment < 1) rgb = [chroma, secondary, 0];
+    else if (segment < 2) rgb = [secondary, chroma, 0];
+    else if (segment < 3) rgb = [0, chroma, secondary];
+    else if (segment < 4) rgb = [0, secondary, chroma];
+    else if (segment < 5) rgb = [secondary, 0, chroma];
+    else rgb = [chroma, 0, secondary];
+
+    return '#' + rgb.map(channel => toHex((channel + offset) * 255)).join('');
   }
 
   const parsed = $derived(parseColor(value));
-  const hsl = $derived(rgbToHsl(parsed.r, parsed.g, parsed.b));
+  const hsv = $derived(rgbToHsv(parsed.r, parsed.g, parsed.b));
   let hue = $state(0);
   let saturation = $state(0);
-  let lightness = $state(0);
+  let brightness = $state(0);
   let opacity = $state(1);
   let hexInput = $state(value);
 
   $effect(() => {
-    hue = hsl.h;
-    saturation = hsl.s;
-    lightness = hsl.l;
+    hue = hsv.h;
+    saturation = hsv.s;
+    brightness = hsv.v;
     opacity = parsed.a;
     hexInput = value;
   });
 
-  function emit(h: number, s: number, l: number, alpha = opacity) {
-    const hex = hslToHex(h, s, l).slice(1);
+  function emit(h: number, s: number, v: number, alpha = opacity) {
+    const hex = hsvToHex(h, s, v).slice(1);
     onValueChange('#' + hex + (alpha < 0.999 ? toHex(alpha * 255) : ''));
   }
 
   function updateHue(nextHue: number) {
     hue = nextHue;
     if (saturation === 0) saturation = 1;
-    if (lightness === 0 || lightness === 1) lightness = 0.5;
-    emit(nextHue, saturation, lightness);
+    if (brightness === 0) brightness = 0.5;
+    emit(nextHue, saturation, brightness);
   }
 
-  function updateSaturationAndLightness(next: { saturation: number; lightness: number }) {
+  function updateSaturationAndBrightness(next: { saturation: number; brightness: number }) {
     saturation = next.saturation;
-    lightness = next.lightness;
-    emit(hue, saturation, lightness);
+    brightness = next.brightness;
+    emit(hue, saturation, brightness);
   }
 
   function updateOpacity(nextOpacity: number) {
     opacity = nextOpacity;
-    emit(hue, saturation, lightness, nextOpacity);
+    emit(hue, saturation, brightness, nextOpacity);
   }
 
   function updateHex() {
@@ -97,15 +100,15 @@
     else hexInput = value;
   }
 
-  const hueColor = $derived(hslToHex(hue, 1, 0.5));
+  const hueColor = $derived(hsvToHex(hue, 1, 1));
 </script>
 
 <div class="space-y-3">
   <ColorGrid
     {hue}
     {saturation}
-    {lightness}
-    onValueChange={updateSaturationAndLightness}
+    {brightness}
+    onValueChange={updateSaturationAndBrightness}
   />
   <HueSlider value={hue} onValueChange={updateHue} />
   <OpacitySlider value={opacity} color={hueColor} onValueChange={updateOpacity} />
