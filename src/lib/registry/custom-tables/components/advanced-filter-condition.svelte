@@ -211,17 +211,58 @@
 						<DropdownMenu.SubTrigger>Insertion dynamique</DropdownMenu.SubTrigger>
 						<DropdownMenu.SubContent>
 							{#each availableInserts as insert (insert.value)}
-								<DropdownMenu.Item
-									closeOnSelect
-									onSelect={() => updateInsert(insert.value)}
-								>
+								<DropdownMenu.Item closeOnSelect onSelect={() => updateInsert(insert.value)}>
 									{insert.label}
 								</DropdownMenu.Item>
 							{/each}
 						</DropdownMenu.SubContent>
 					</DropdownMenu.Sub>
 				{/if}
-			
+				{#if compatibleBindables.length > 0}
+					<DropdownMenu.Sub>
+						<DropdownMenu.SubTrigger>Lier une valeur</DropdownMenu.SubTrigger>
+						<DropdownMenu.SubContent>
+							{#each compatibleBindables as item (`${item.bind_type}:${item.uuid}`)}
+								<DropdownMenu.Item closeOnSelect onSelect={() => updateBindable(item)}>
+									{item.name}
+								</DropdownMenu.Item>
+							{/each}
+						</DropdownMenu.SubContent>
+					</DropdownMenu.Sub>
+				{/if}
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+		{#if !rule.bindableValue && !selectedInsert}
+			<div class="flex h-8 items-center rounded-md border border-input px-1.5">
+				{#if InputComponent}
+					<InputComponent
+						value={rule.value}
+						config={selectedField?.props ?? selectedFieldType.defaultConfig()}
+						onChange={updateValue}
+                        table_uuid={relatedTable?.uuid ?? null}
+					/>
+				{:else}
+					<Input
+						type={fallbackInputType()}
+						value={String(rule.value ?? "")}
+						class="h-full border-0 px-0 shadow-none focus-visible:ring-0"
+						placeholder="Valeur"
+						oninput={updateFallbackValue}
+					/>
+				{/if}
+			</div>
+		{:else if selectedInsert}
+			<div class="flex h-8 items-center rounded-md border border-input bg-muted/40 px-2 text-xs text-muted-foreground" title={selectedInsert.label}>
+				{selectedInsert.label}
+			</div>
+		{:else if selectedBindable}
+			<div class="flex h-8 items-center rounded-md border border-input bg-muted/40 px-2 text-xs text-muted-foreground" title={selectedBindable.name}>
+				{selectedBindable.name}
+			</div>
+		{/if}
+	{:else}
+		<div class="col-span-2 text-xs text-muted-foreground">Type de champ indisponible</div>
+	{/if}
 	<Button
 		variant="ghost"
 		size="icon-sm"
