@@ -16,8 +16,8 @@
     };
   }
 
-  function toHex(value: number) {
-    return Math.round(value).toString(16).padStart(2, '0');
+  function toHex(channel: number) {
+    return Math.round(channel).toString(16).padStart(2, '0');
   }
 
   function rgbToHsl(r: number, g: number, b: number) {
@@ -55,35 +55,40 @@
   const parsed = $derived(parseColor(value));
   const hsl = $derived(rgbToHsl(parsed.r, parsed.g, parsed.b));
   let hue = $state(0);
+  let saturation = $state(0);
+  let lightness = $state(0);
   let opacity = $state(1);
   let hexInput = $state(value);
 
   $effect(() => {
     hue = hsl.h;
+    saturation = hsl.s;
+    lightness = hsl.l;
     opacity = parsed.a;
     hexInput = value;
   });
 
-  function emit(hex: string, alpha = opacity) {
-    const base = hex.replace('#', '').slice(0, 6);
-    onValueChange('#' + base + (alpha < 0.999 ? toHex(alpha * 255) : ''));
+  function emit(h: number, s: number, l: number, alpha = opacity) {
+    const hex = hslToHex(h, s, l).slice(1);
+    onValueChange('#' + hex + (alpha < 0.999 ? toHex(alpha * 255) : ''));
   }
 
   function updateHue(nextHue: number) {
     hue = nextHue;
-    emit(hslToHex(nextHue, hsl.s || 1, hsl.l || 0.5));
+    if (saturation === 0) saturation = 1;
+    if (lightness === 0 || lightness === 1) lightness = 0.5;
+    emit(nextHue, saturation, lightness);
+  }
+
+  function updateSaturationAndLightness(next: { saturation: number; lightness: number }) {
+    saturation = next.saturation;
+    lightness = next.lightness;
+    emit(hue, saturation, lightness);
   }
 
   function updateOpacity(nextOpacity: number) {
     opacity = nextOpacity;
-    emit(hslToHex(hue, hsl.s, hsl.l), nextOpacity);
-  }
-
-  function selectColor(color: string) {
-    const next = parseColor(color);
-    hue = rgbToHsl(next.r, next.g, next.b).h;
-    opacity = 1;
-    emit(color, 1);
+    emit(hue, saturation, lightness, nextOpacity);
   }
 
   function updateHex() {
@@ -96,8 +101,16 @@
 </script>
 
 <div class="space-y-3">
+  <ColorGrid
+    {hue}
+    {saturation}
+    {lightness}
+    onValueChange={updateSaturationAndLightness}
+  />
+  <HueSlider value={hue} onValueChange={updateHue} />
+  <OpacitySlider value={opacity} color={hueColor} onValueChange={updateOpacity} />
   <div class="flex items-center gap-2">
-    <div class="size-8 shrink-0 rounded-md border border-black/10" style="background-color: {value}"></div>
+    <div class="size-7 shrink-0 rounded-md border border-black/10" style="background-color: {value}"></div>
     <input
       aria-label="Code couleur hexadécimal"
       class="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 font-mono text-xs uppercase"
@@ -107,7 +120,4 @@
       onkeydown={(event) => event.key === 'Enter' && updateHex()}
     />
   </div>
-  <HueSlider value={hue} onValueChange={updateHue} />
-  <OpacitySlider value={opacity} color={hueColor} onValueChange={updateOpacity} />
-  <ColorGrid value={value.slice(0, 7).toLowerCase()} onSelect={selectColor} />
 </div>

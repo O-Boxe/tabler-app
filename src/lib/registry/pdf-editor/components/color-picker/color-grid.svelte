@@ -1,34 +1,75 @@
 <script lang="ts">
-  const colors = [
-    '#000000', '#404040', '#737373', '#a3a3a3', '#d4d4d4', '#ffffff',
-    '#7f1d1d', '#dc2626', '#f87171', '#fca5a5', '#fef2f2',
-    '#7c2d12', '#ea580c', '#fb923c', '#fdba74', '#fff7ed',
-    '#713f12', '#ca8a04', '#facc15', '#fde047', '#fefce8',
-    '#14532d', '#16a34a', '#4ade80', '#86efac', '#f0fdf4',
-    '#164e63', '#0891b2', '#22d3ee', '#67e8f9', '#ecfeff',
-    '#1e3a8a', '#2563eb', '#60a5fa', '#93c5fd', '#eff6ff',
-    '#581c87', '#9333ea', '#c084fc', '#d8b4fe', '#faf5ff',
-    '#831843', '#db2777', '#f472b6', '#f9a8d4', '#fdf2f8'
-  ];
+  let {
+    hue,
+    saturation,
+    lightness,
+    onValueChange
+  }: {
+    hue: number;
+    saturation: number;
+    lightness: number;
+    onValueChange: (value: { saturation: number; lightness: number }) => void;
+  } = $props();
 
-  let { value, onSelect }: { value: string; onSelect: (value: string) => void } = $props();
+  let dragging = $state(false);
+
+  function updateFromPointer(event: PointerEvent) {
+    const element = event.currentTarget as HTMLElement;
+    const rect = element.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+
+    onValueChange({
+      saturation: x,
+      lightness: 1 - y
+    });
+  }
+
+  function startSelection(event: PointerEvent) {
+    dragging = true;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    updateFromPointer(event);
+  }
+
+  function moveSelection(event: PointerEvent) {
+    if (dragging) updateFromPointer(event);
+  }
+
+  function stopSelection() {
+    dragging = false;
+  }
 </script>
 
-<div class="space-y-2">
-  <span class="text-xs font-medium">Couleurs</span>
-  <div class="grid grid-cols-9 gap-1.5">
-    {#each colors as color (color)}
-      <button
-        type="button"
-        aria-label={color}
-        aria-pressed={value.toLowerCase() === color}
-        title={color}
-        class="aspect-square rounded-md border border-black/10 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-        class:ring-2={value.toLowerCase() === color}
-        class:ring-ring={value.toLowerCase() === color}
-        style="background-color: {color}"
-        onclick={() => onSelect(color)}
-      ></button>
-    {/each}
+<div class="space-y-1.5">
+  <div
+    role="slider"
+    aria-label="Saturation et luminosité"
+    aria-valuetext={`Saturation ${Math.round(saturation * 100)} %, luminosité ${Math.round(lightness * 100)} %`}
+    tabindex="0"
+    class="relative h-36 w-full touch-none cursor-crosshair overflow-hidden rounded-md border border-black/10"
+    style="background-color: hsl({hue} 100% 50%); background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)"
+    onpointerdown={startSelection}
+    onpointermove={moveSelection}
+    onpointerup={stopSelection}
+    onpointercancel={stopSelection}
+    onlostpointercapture={stopSelection}
+    onkeydown={(event) => {
+      const step = event.shiftKey ? 0.1 : 0.02;
+      if (event.key === 'ArrowRight') onValueChange({ saturation: Math.min(1, saturation + step), lightness });
+      else if (event.key === 'ArrowLeft') onValueChange({ saturation: Math.max(0, saturation - step), lightness });
+      else if (event.key === 'ArrowUp') onValueChange({ saturation, lightness: Math.min(1, lightness + step) });
+      else if (event.key === 'ArrowDown') onValueChange({ saturation, lightness: Math.max(0, lightness - step) });
+      else return;
+      event.preventDefault();
+    }}
+  >
+    <span
+      class="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_1px_3px_rgb(0_0_0/60%)]"
+      style="left: {saturation * 100}%; top: {(1 - lightness) * 100}%"
+    ></span>
+  </div>
+  <div class="flex justify-between text-[10px] text-muted-foreground">
+    <span>Désaturé</span>
+    <span>Saturé</span>
   </div>
 </div>
