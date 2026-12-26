@@ -16,7 +16,6 @@
 	onMount(async () => {
 		try {
 			role = await get('/roles/' + page.params.role_uuid);
-			console.log(role);
 		} catch (error) {
 			role = false;
 			toast.error('Erreur !', {

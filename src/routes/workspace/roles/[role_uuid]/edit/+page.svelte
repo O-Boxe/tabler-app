@@ -11,15 +11,14 @@
 	import RoleEditor from '#lib/registry/roles/components/role-editor.svelte';
 	import { goto } from '$app/navigation';
 	import AppLoader from '#lib/components/app-loader.svelte';
-	import { registerConstants } from '#lib/registry/constants/constant-registry.ts';
-	import { roles } from '#lib/registry/roles/roles-registry.ts';
+	import { registerRoles, roles } from '#lib/registry/roles/roles-registry.ts';
 
 	let role = $derived(roles.select(page.params.role_uuid));
 
 	async function submit(data) {
 		try {
 			await put('/roles/' + $role.uuid, data);
-            await registerConstants()
+            await registerRoles()
 
 			goto(localizeHref(path.home + '/roles/' + $role.uuid));
 		} catch (error) {

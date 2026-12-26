@@ -180,7 +180,7 @@
 				{#if availableInserts.length > 0}
 					<DropdownMenu.Sub>
 						<DropdownMenu.SubTrigger>Insertion dynamique</DropdownMenu.SubTrigger>
-						<DropdownMenu.SubContent>
+						<DropdownMenu.SubContent class="max-h-dvh overflow-auto">
 							{#each availableInserts as insert (insert.value)}
 								<DropdownMenu.Item closeOnSelect onSelect={() => updateInsert(insert.value)}>
 									{insert.label}
