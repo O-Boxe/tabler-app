@@ -31,7 +31,10 @@
 
 		FileDown,
 		Download,
-		CopyPlus
+		CopyPlus,
+
+		CircleGauge
+
 
 	} from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
@@ -358,7 +361,7 @@
 					</DropdownMenu.Item>
 					<DropdownMenu.Sub>
 						<DropdownMenu.SubTrigger>
-							<Settings2 />
+							<CircleGauge />
 							Performance
 						</DropdownMenu.SubTrigger>
 						<DropdownMenu.SubContent>
