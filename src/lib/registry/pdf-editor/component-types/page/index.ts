@@ -6,6 +6,19 @@ export function register(registry: PdfComponentTypeRegistrar) {
     type: 'page',
     name: 'Page',
     description: 'Page principale du document PDF.',
-    component: PageComponent
+    component: PageComponent,
+    canHaveChildren: true,
+    presets: [],
+    properties: [
+      { key: 'format', label: 'Format', type: 'select', options: [
+        { label: 'A4', value: 'A4' },
+        { label: 'A5', value: 'A5' },
+        { label: 'Letter', value: 'Letter' }
+      ] },
+      { key: 'orientation', label: 'Orientation', type: 'select', options: [
+        { label: 'Portrait', value: 'portrait' },
+        { label: 'Paysage', value: 'landscape' }
+      ] }
+    ]
   });
 }

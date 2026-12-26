@@ -8,47 +8,85 @@ import {
 export function createPdfEditorRepository(
   components = createPdfComponentsRegistry()
 ) {
-  function create(
-    type: string,
-    props: Record<string, unknown> = {}
-  ): number {
+  function create(type: string, props: Record<string, unknown> = {}): number {
     if (!pdfComponentTypeRegistry.has(type)) {
       throw new Error(`Unknown PDF component type: ${type}`);
     }
-
     return components.create({ type, props, children: [] });
   }
 
-  function addChild(parentId: number, childId: number) {
+  function updateProps(id: number, props: Record<string, unknown>) {
+    const component = components.get(id);
+    if (!component) return;
+    components.update(id, { props: { ...component.props, ...props } });
+  }
+
+  function addChild(parentId: number, childId: number, index?: number) {
     const parent = components.get(parentId);
     const child = components.get(childId);
-
     if (!parent) throw new Error(`PDF parent component not found: ${parentId}`);
     if (!child) throw new Error(`PDF child component not found: ${childId}`);
+    if (!pdfComponentTypeRegistry.get(parent.type)?.canHaveChildren) {
+      throw new Error(`PDF component type cannot contain children: ${parent.type}`);
+    }
     if (parentId === childId) throw new Error('A component cannot be its own child.');
     if (parent.children.includes(childId)) return;
 
-    components.update(parentId, {
-      children: [...parent.children, childId]
-    });
+    const children = [...parent.children];
+    children.splice(index ?? children.length, 0, childId);
+    components.update(parentId, { children });
   }
 
   function removeChild(parentId: number, childId: number) {
     const parent = components.get(parentId);
     if (!parent) return;
+    components.update(parentId, { children: parent.children.filter(id => id !== childId) });
+  }
 
-    components.update(parentId, {
-      children: parent.children.filter((id) => id !== childId)
+  function moveChild(parentId: number, childId: number, targetIndex: number) {
+    const parent = components.get(parentId);
+    if (!parent) return;
+    const children = [...parent.children];
+    const currentIndex = children.indexOf(childId);
+    if (currentIndex < 0) return;
+    children.splice(currentIndex, 1);
+    children.splice(Math.max(0, Math.min(targetIndex, children.length)), 0, childId);
+    components.update(parentId, { children });
+  }
+
+  function findParentId(childId: number): number | undefined {
+    return components.getAll().find(component => component.children.includes(childId))?.id;
+  }
+
+  function removeTree(id: number) {
+    const component = components.get(id);
+    if (!component) return;
+    component.children.forEach(removeTree);
+    components.unregister(id);
+  }
+
+  function duplicateTree(id: number): number | undefined {
+    const source = components.get(id);
+    if (!source) return undefined;
+    const duplicateId = create(source.type, { ...source.props });
+    source.children.forEach(childId => {
+      const childDuplicateId = duplicateTree(childId);
+      if (childDuplicateId !== undefined) addChild(duplicateId, childDuplicateId);
     });
+    return duplicateId;
   }
 
   return {
     ...components,
     create,
+    updateProps,
     addChild,
-    removeChild
+    removeChild,
+    moveChild,
+    findParentId,
+    removeTree,
+    duplicateTree
   };
 }
 
-/** Default document repository backed by the shared component instances registry. */
 export const pdfEditorRepository = createPdfEditorRepository(pdfComponentsRegistry);

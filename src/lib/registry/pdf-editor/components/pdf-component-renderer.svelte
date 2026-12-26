@@ -1,9 +1,16 @@
 <script lang="ts">
-  import PdfComponentRenderer from './pdf-component-renderer.svelte';
   import { pdfComponentTypeRegistry } from '../pdf-component-type-registry';
   import { pdfEditorRepository } from '../pdf-editor-repository';
 
-  let { componentId }: { componentId: number } = $props();
+  let {
+    componentId,
+    selectedId = null,
+    onSelect
+  }: {
+    componentId: number;
+    selectedId?: number | null;
+    onSelect?: (id: number) => void;
+  } = $props();
 
   const componentStore = pdfEditorRepository.select(componentId);
 </script>
@@ -12,12 +19,39 @@
   {@const definition = pdfComponentTypeRegistry.get($componentStore.type)}
   {#if definition}
     {@const View = definition.component}
-    <View component={$componentStore}>
-      {#snippet children()}
-        {#each $componentStore.children as childId (childId)}
-          <PdfComponentRenderer componentId={childId} />
-        {/each}
-      {/snippet}
-    </View>
+    <div
+      class="pdf-editor-node relative min-w-0"
+      class:pdf-editor-node-selected={selectedId === componentId}
+      role="button"
+      tabindex="0"
+      aria-label={`Sélectionner ${definition.name}`}
+      onclick={(event) => { event.stopPropagation(); onSelect?.(componentId); }}
+      onkeydown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          event.stopPropagation();
+          onSelect?.(componentId);
+        }
+      }}
+    >
+      <View component={$componentStore}>
+        {#snippet children()}
+          {#each $componentStore.children as childId (childId)}
+            <svelte:self componentId={childId} {selectedId} {onSelect} />
+          {/each}
+        {/snippet}
+      </View>
+    </div>
   {/if}
 {/if}
+
+<style>
+  .pdf-editor-node-selected {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+  }
+  .pdf-editor-node:hover:not(.pdf-editor-node-selected) {
+    outline: 1px dashed hsl(var(--primary) / 0.55);
+    outline-offset: 1px;
+  }
+</style>
