@@ -10,17 +10,16 @@ export function createPdfEditorRepository(
 ) {
   function create(
     type: string,
-    props: Record<string, unknown> = {},
-    id: string = crypto.randomUUID()
-  ): PdfEditorComponent {
+    props: Record<string, unknown> = {}
+  ): number {
     if (!pdfComponentTypeRegistry.has(type)) {
       throw new Error(`Unknown PDF component type: ${type}`);
     }
 
-    return components.register({ id, type, props, children: [] });
+    return components.create({ type, props, children: [] });
   }
 
-  function addChild(parentId: string, childId: string) {
+  function addChild(parentId: number, childId: number) {
     const parent = components.get(parentId);
     const child = components.get(childId);
 
@@ -34,7 +33,7 @@ export function createPdfEditorRepository(
     });
   }
 
-  function removeChild(parentId: string, childId: string) {
+  function removeChild(parentId: number, childId: number) {
     const parent = components.get(parentId);
     if (!parent) return;
 

@@ -3,10 +3,10 @@ import type { Component, Snippet } from 'svelte';
 export type PdfComponentType = 'page' | 'box' | 'text';
 
 export interface PdfEditorComponent {
-  id: string;
+  id: number;
   type: string;
   props: Record<string, unknown>;
-  children: string[];
+  children: number[];
 }
 
 export interface PdfComponentViewProps {

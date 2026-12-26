@@ -168,3 +168,115 @@ export function createTypeRegistry<T extends RegistryTypeItem>() {
         }
     };
 }
+
+/**
+ * Registry for entities identified by an auto-incrementing numeric ID.
+ * IDs are allocated by create() and remain unique for the lifetime of the registry.
+ */
+export type IdRegistryItem = {
+    id: number;
+};
+
+export function createIdRegistry<T extends IdRegistryItem>() {
+    const store = writable<Map<number, T>>(new Map());
+    let nextId = 1;
+
+    return {
+        subscribe: store.subscribe,
+
+        create(data: Omit<T, 'id'>): number {
+            const id = nextId++;
+            const item = { ...data, id } as T;
+
+            store.update(items => {
+                const next = new Map(items);
+                next.set(id, item);
+                return next;
+            });
+
+            return id;
+        },
+
+        register(item: T) {
+            if (!Number.isSafeInteger(item.id) || item.id < 1) {
+                throw new Error('Registry IDs must be positive safe integers.');
+            }
+
+            store.update(items => {
+                const next = new Map(items);
+                next.set(item.id, item);
+                return next;
+            });
+
+            nextId = Math.max(nextId, item.id + 1);
+            return item;
+        },
+
+        registerMany(items: T[]) {
+            store.update(current => {
+                const next = new Map(current);
+
+                for (const item of items) {
+                    if (!Number.isSafeInteger(item.id) || item.id < 1) {
+                        throw new Error('Registry IDs must be positive safe integers.');
+                    }
+                    next.set(item.id, item);
+                    nextId = Math.max(nextId, item.id + 1);
+                }
+
+                return next;
+            });
+        },
+
+        get(id: number): T | undefined {
+            return get(store).get(id);
+        },
+
+        select(id: number) {
+            return derived(store, $store => $store.get(id));
+        },
+
+        has(id: number): boolean {
+            return get(store).has(id);
+        },
+
+        update(id: number, data: Partial<T>) {
+            store.update(items => {
+                const current = items.get(id);
+                if (!current) return items;
+
+                const next = new Map(items);
+                next.set(id, { ...current, ...data, id });
+
+                return next;
+            });
+        },
+
+        unregister(id: number) {
+            store.update(items => {
+                if (!items.has(id)) return items;
+
+                const next = new Map(items);
+                next.delete(id);
+
+                return next;
+            });
+        },
+
+        clear() {
+            store.set(new Map());
+        },
+
+        getAll(): T[] {
+            return Array.from(get(store).values());
+        },
+
+        selectAll() {
+            return derived(store, $store => Array.from($store.values()));
+        },
+
+        get size(): number {
+            return get(store).size;
+        }
+    };
+}
