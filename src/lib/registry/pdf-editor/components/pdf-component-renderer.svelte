@@ -131,23 +131,19 @@
 <style>
   :global(.pdf-component-node) {
     position: relative;
-    cursor: pointer;
   }
 
   :global(.pdf-component-node.pdf-editor-node-selected) {
-    outline: 2px solid hsl(var(--primary));
-    outline-offset: 2px;
+    outline: 1.5px solid var(--primary);
     z-index: 1;
   }
 
   :global(.pdf-component-node.pdf-editor-node-drop-target) {
-    outline: 2px dashed hsl(var(--primary));
-    outline-offset: 3px;
+    outline: 1px dashed var(--primary);
     z-index: 2;
   }
 
   :global(.pdf-component-node:hover:not(.pdf-editor-node-selected):not(:has(.pdf-component-node:hover))) {
-    outline: 1px dashed hsl(var(--primary) / 0.6);
-    outline-offset: 1px;
+    outline: 1px dashed var(--primary);
   }
 </style>
