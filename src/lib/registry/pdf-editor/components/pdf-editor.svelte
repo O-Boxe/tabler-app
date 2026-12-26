@@ -174,7 +174,8 @@
           <div class="text-xs text-muted-foreground">Identifiant #{selectedComponent.id}</div>
         </div>
 
-        {#each selectedDefinition.editors as editorEntry, index (typeof editorEntry === 'string' ? editorEntry : index)}
+        {#key selectedComponent.id}
+          {#each selectedDefinition.editors as editorEntry, index (typeof editorEntry === 'string' ? editorEntry : index)}
           {@const isSharedMenu = typeof editorEntry === 'string'}
           {@const menuDefinition = isSharedMenu ? pdfEditorMenuRegistry.get(editorEntry) : undefined}
           {@const EditorComponent = isSharedMenu ? menuDefinition?.component : editorEntry}
@@ -189,7 +190,8 @@
               <svelte:component this={EditorComponent} componentId={selectedComponent.id} repository={editor} onUpdate={updateProperties} />
             </section>
           {/if}
-        {/each}
+          {/each}
+        {/key}
       {:else}
         <p class="text-xs text-muted-foreground">Sélectionnez un composant dans la page ou l’arborescence.</p>
       {/if}
