@@ -2,43 +2,16 @@ import axios from 'axios';
 import { goto } from '$app/navigation';
 import { browser } from '$app/environment';
 import { localizeHref, path } from './path';
+import { getPortalContext } from './portal-context';
 
 const API_URL = import.meta.env.VITE_PUBLIC_API_URL || 'http://localhost:3000';
-
-let activePortalContext = null;
-
-const RESERVED_ROOT_SEGMENTS = new Set([
-	'_app',
-	'favicon.ico',
-	'login',
-	'register',
-	'robots.txt'
-]);
-
-/**
- * Synchronise le contexte du portail avec le premier segment de l'URL.
- * Le contexte admin (workspace ou racine) est représenté par null.
- */
-export function setPortalContextFromPath(pathname) {
-	const firstSegment = pathname.split('/').filter(Boolean)[0];
-
-	if (!firstSegment || RESERVED_ROOT_SEGMENTS.has(firstSegment) || firstSegment === 'workspace') {
-		activePortalContext = null;
-		return;
-	}
-
-	try {
-		activePortalContext = decodeURIComponent(firstSegment);
-	} catch {
-		activePortalContext = null;
-	}
-}
 
 function attachPortalContext(config) {
 	if (!config.headers) config.headers = {};
 
-	if (activePortalContext) {
-		config.headers['X-Portal-Context'] = activePortalContext;
+	const portalContext = getPortalContext();
+	if (portalContext) {
+		config.headers['X-Portal-Context'] = portalContext;
 	} else {
 		delete config.headers['X-Portal-Context'];
 	}
