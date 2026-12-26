@@ -18,6 +18,11 @@
 	import { localizeHref } from '#lib/path.js';
 	import { page } from '$app/state';
 
+	// Initialise immédiatement le contexte côté navigateur, avant les localizeHref du layout.
+	if (typeof window !== 'undefined') {
+		setPortalContextFromPath(window.location.pathname);
+	}
+
 	let { children } = $props();
 
 	let loading = $state(true);
