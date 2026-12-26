@@ -2,14 +2,7 @@
   import { onMount } from 'svelte';
   import type { PdfComponentRuntimeProps } from '../../../pdf-editor-types';
 
-  let {
-    id,
-    selectedId = null,
-    repository,
-    onSelect,
-    onMove,
-    children
-  }: PdfComponentRuntimeProps = $props();
+  let { id, repository, restProps, children }: PdfComponentRuntimeProps = $props();
 
   const componentStore = repository.select(id);
   const component = $derived($componentStore);
@@ -54,31 +47,13 @@
   <section
     bind:this={pageElement}
     class="pdf-page relative mx-auto bg-white text-black"
-    class:pdf-editor-node-selected={selectedId === id}
+    {...restProps}
     class:has-page-breaks={pageBreaks > 0}
     data-format={format}
     data-orientation={orientation}
     style:--page-height={`${pageHeight}px`}
     style:min-height={`${pageHeight}px`}
     style:padding={`${padding}px`}
-    role="group"
-    tabindex="0"
-    aria-label="Sélectionner la page"
-    onclick={(event) => { event.stopPropagation(); onSelect?.(id); }}
-    ondragover={(event) => { event.preventDefault(); event.stopPropagation(); }}
-    ondrop={(event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const sourceId = Number(event.dataTransfer?.getData('text/plain'));
-      if (Number.isSafeInteger(sourceId) && sourceId > 0) onMove?.(sourceId, id);
-    }}
-    onkeydown={(event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        event.stopPropagation();
-        onSelect?.(id);
-      }
-    }}
   >
     {@render children?.()}
   </section>
@@ -106,4 +81,5 @@
   }
 
   .pdf-editor-node-selected { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+  .pdf-editor-node-drop-target { outline: 2px dashed hsl(var(--primary)); outline-offset: 3px; }
 </style>

@@ -1,12 +1,7 @@
 <script lang="ts">
   import type { PdfComponentRuntimeProps } from '../../../pdf-editor-types';
 
-  let {
-    id,
-    selectedId = null,
-    repository,
-    onSelect
-  }: PdfComponentRuntimeProps = $props();
+  let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
 
   const componentStore = repository.select(id);
   const component = $derived($componentStore);
@@ -19,21 +14,10 @@
 {#if component}
   <p
     class="pdf-text whitespace-pre-wrap"
-    class:pdf-editor-node-selected={selectedId === id}
+    {...restProps}
     style:font-size={`${fontSize}px`}
     style:text-align={textAlign}
     style:color={color}
-    role="group"
-    tabindex="0"
-    aria-label="Sélectionner le texte"
-    onclick={(event) => { event.stopPropagation(); onSelect?.(id); }}
-    onkeydown={(event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        event.stopPropagation();
-        onSelect?.(id);
-      }
-    }}
   >
     {content}
   </p>

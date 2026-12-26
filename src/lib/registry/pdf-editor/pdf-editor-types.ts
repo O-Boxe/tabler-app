@@ -34,15 +34,13 @@ export interface PdfEditorComponent {
 
 /**
  * Runtime contract shared by every PDF component.
- * Each component owns its root element, reads its own registry state,
- * and forwards editor interactions from that root.
+ * The renderer owns editor interactions; component types only forward
+ * the supplied attributes to their root DOM element.
  */
 export interface PdfComponentRuntimeProps {
   id: number;
-  selectedId?: number | null;
   repository: PdfEditorRepository;
-  onSelect?: (id: number) => void;
-  onMove?: (componentId: number, targetParentId: number) => void;
+  restProps: Record<string, unknown>;
   children?: Snippet;
 }
 

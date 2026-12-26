@@ -17,9 +17,78 @@
     repository: PdfEditorRepository;
   } = $props();
 
-  // The renderer only resolves the component type. The rendered component
-  // subscribes to its own instance by ID, keeping its state reactive.
+  // The renderer resolves the instance and owns every editor interaction.
+  // The component type only receives the resulting DOM attributes.
   const componentStore = repository.select(componentId);
+  let isDropTarget = $state(false);
+
+  function handleClick(event: MouseEvent) {
+    event.stopPropagation();
+    onSelect?.(componentId);
+  }
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    onSelect?.(componentId);
+  }
+
+  function handleDragStart(event: DragEvent) {
+    event.stopPropagation();
+
+    if (!event.dataTransfer) return;
+
+    event.dataTransfer.setData('text/plain', String(componentId));
+    event.dataTransfer.effectAllowed = 'move';
+  }
+
+  function handleDragOver(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    isDropTarget = true;
+
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  }
+
+  function handleDragLeave(event: DragEvent) {
+    event.stopPropagation();
+    isDropTarget = false;
+  }
+
+  function handleDrop(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    isDropTarget = false;
+
+    const sourceId = Number(event.dataTransfer?.getData('text/plain'));
+    if (Number.isSafeInteger(sourceId) && sourceId > 0 && sourceId !== componentId) {
+      onMove?.(sourceId, componentId);
+    }
+  }
+
+  function handleDragEnd() {
+    isDropTarget = false;
+  }
+
+  const restProps = $derived({
+    class: [
+      selectedId === componentId ? 'pdf-editor-node-selected' : '',
+      isDropTarget ? 'pdf-editor-node-drop-target' : ''
+    ].filter(Boolean).join(' '),
+    onclick: handleClick,
+    onkeydown: handleKeydown,
+    ondragstart: handleDragStart,
+    ondragover: handleDragOver,
+    ondragleave: handleDragLeave,
+    ondrop: handleDrop,
+    ondragend: handleDragEnd,
+    draggable: true,
+    tabindex: 0,
+    role: 'group',
+    'aria-label': 'Sélectionner le composant'
+  });
 </script>
 
 {#if $componentStore}
@@ -28,10 +97,8 @@
     {@const View = definition.component}
     <View
       id={componentId}
-      {selectedId}
-      {onSelect}
-      {onMove}
       {repository}
+      {restProps}
     >
       {#snippet children()}
         {#if $componentStore}
