@@ -4,6 +4,8 @@ import type {
 	CustomFieldType,
 	CustomTableField
 } from '../../custom-table-fields/custom-table-field-type';
+import dateFieldType from '../../custom-table-fields/field-types/date';
+import dateTimeFieldType from '../../custom-table-fields/field-types/datetime';
 import {
 	createFilterGroup,
 	createFilterNodeFromPath,
@@ -95,6 +97,8 @@ describe('advanced filter serialization', () => {
 		customTableFieldTypes.register(textFieldType);
 		customTableFieldTypes.register(relationFieldType);
 		customTableFieldTypes.register(relationMultipleFieldType);
+		customTableFieldTypes.register(dateFieldType);
+		customTableFieldTypes.register(dateTimeFieldType);
 	});
 
 	it('serializes nested boolean groups and relation fields using API syntax', () => {
@@ -193,6 +197,41 @@ describe('advanced filter serialization', () => {
 				}
 			]
 		});
+	});
+
+
+	it('round-trips date and date-time insert expressions', () => {
+		const dateField: CustomTableField = {
+			uuid: 'invoice-date',
+			name: 'Date facture',
+			normalized_name: 'date_facture',
+			field_type: 'date'
+		};
+		const dateTimeField: CustomTableField = {
+			uuid: 'created-at',
+			name: 'Créé le',
+			normalized_name: 'created_at',
+			field_type: 'date_time'
+		};
+		const group = {
+			...createFilterGroup('and'),
+			children: [
+				{ ...createFilterRule(dateField), operator: 'eq', insertValue: 'date' },
+				{ ...createFilterRule(dateTimeField), operator: 'gte', insertValue: 'date-time' }
+			]
+		};
+
+		const filter = {
+			$and: [
+				{ 'insert:date_facture': { eq: 'date' } },
+				{ 'insert:created_at': { gte: 'date-time' } }
+			]
+		};
+
+		expect(serializeApiFilter(group, [dateField, dateTimeField])).toEqual(filter);
+		expect(
+			serializeApiFilter(parseApiFilter(filter, [dateField, dateTimeField]), [dateField, dateTimeField])
+		).toEqual(filter);
 	});
 
 	it('omits empty conditions instead of sending incomplete filters', () => {
