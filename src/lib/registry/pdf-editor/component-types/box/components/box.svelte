@@ -11,7 +11,7 @@
   class="pdf-box"
   style:display="flex"
   style:flex-direction={direction}
-  style:gap="{gap}px"
+  style:gap={`${gap}px`}
 >
   {@render children?.()}
 </div>
