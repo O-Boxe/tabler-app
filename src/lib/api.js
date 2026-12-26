@@ -5,6 +5,47 @@ import { localizeHref, path } from './path';
 
 const API_URL = import.meta.env.VITE_PUBLIC_API_URL || 'http://localhost:3000';
 
+let activePortalContext = null;
+
+const RESERVED_ROOT_SEGMENTS = new Set([
+	'_app',
+	'favicon.ico',
+	'login',
+	'register',
+	'robots.txt'
+]);
+
+/**
+ * Synchronise le contexte du portail avec le premier segment de l'URL.
+ * Le contexte admin (workspace ou racine) est représenté par null.
+ */
+export function setPortalContextFromPath(pathname) {
+	const firstSegment = pathname.split('/').filter(Boolean)[0];
+
+	if (!firstSegment || RESERVED_ROOT_SEGMENTS.has(firstSegment) || firstSegment === 'workspace') {
+		activePortalContext = null;
+		return;
+	}
+
+	try {
+		activePortalContext = decodeURIComponent(firstSegment);
+	} catch {
+		activePortalContext = null;
+	}
+}
+
+function attachPortalContext(config) {
+	if (!config.headers) config.headers = {};
+
+	if (activePortalContext) {
+		config.headers['X-Portal-Context'] = activePortalContext;
+	} else {
+		delete config.headers['X-Portal-Context'];
+	}
+
+	return config;
+}
+
 export const api = axios.create({
 	baseURL: API_URL,
 	withCredentials: true,
@@ -17,6 +58,10 @@ const refreshApi = axios.create({
 	baseURL: API_URL,
 	withCredentials: true
 });
+
+// Les deux clients doivent transmettre le même contexte, y compris lors du refresh.
+api.interceptors.request.use(attachPortalContext);
+refreshApi.interceptors.request.use(attachPortalContext);
 
 let refreshPromise = null;
 let redirecting = false;
@@ -64,7 +109,7 @@ api.interceptors.response.use(
 
 				await refreshPromise;
 
-				// Rejouer la requête avec les nouveaux cookies
+				// Rejouer la requête avec les nouveaux cookies et le contexte courant.
 				return api(originalRequest);
 			} catch (refreshError) {
 				await redirectToUnlogged();
