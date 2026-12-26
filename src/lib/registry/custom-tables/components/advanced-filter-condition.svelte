@@ -202,7 +202,7 @@
 				</DropdownMenu.RadioGroup>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
-		{#if !rule.bindableValue && !rule.insertValue}
+		{#if !rule.bindableValue && !selectedInsert}
 			<div class="flex h-8 items-center rounded-md border border-input px-1.5">
 				{#if InputComponent}
 					<InputComponent
