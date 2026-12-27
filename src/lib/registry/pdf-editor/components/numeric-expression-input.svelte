@@ -73,7 +73,8 @@
     }
 
     const next = clamp(result);
-    onValueChange(next);
+    // Blurring an untouched field must not create a document update.
+    if (next !== value) onValueChange(next);
     draft = formatValue(next);
     invalid = false;
   }
