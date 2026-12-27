@@ -44,7 +44,7 @@
   }
 </script>
 
-<div class="space-y-4">
+<div class="space-y-4 p-3">
   <section class="space-y-2">
     <div class="flex items-center justify-between">
       <span class="text-xs font-medium">Marge intérieure</span>

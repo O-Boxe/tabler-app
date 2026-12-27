@@ -89,7 +89,7 @@
   }
 </script>
 
-<div class="space-y-3">
+<div class="space-y-3 p-3">
   {#if hasBorder}
     <div class="space-y-3">
       <section class="space-y-2">

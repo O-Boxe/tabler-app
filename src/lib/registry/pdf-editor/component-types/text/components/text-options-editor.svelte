@@ -17,11 +17,12 @@
   ];
 </script>
 
-<section class="space-y-3">
-  <div class="sticky top-0 z-10 -mx-4 -mt-4 mb-3 border-b bg-muted px-4 py-3">
+<section>
+  <div class="sticky top-0 z-10 border-b bg-muted px-4 py-3">
     <h3 class="text-xs font-semibold">Typographie</h3>
     <p class="mt-0.5 text-[11px] text-muted-foreground">Contenu, taille et apparence du texte.</p>
   </div>
+  <div class="space-y-3 p-3">
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Contenu</span>
     <textarea class="min-h-20 w-full resize-y rounded-md border bg-background px-2 py-2 text-sm" value={String(component?.props.content ?? '')} oninput={(event) => onUpdate({ content: event.currentTarget.value })}></textarea>
@@ -47,5 +48,6 @@
   <div class="space-y-1.5">
     <span class="text-xs font-medium">Couleur du texte</span>
     <ColorPicker value={color} onValueChange={(next) => onUpdate({ color: next })} />
+  </div>
   </div>
 </section>

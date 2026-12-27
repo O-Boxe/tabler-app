@@ -8,7 +8,7 @@
   const background = $derived(String(component?.props.background ?? '#ffffff'));
 </script>
 
-<div class="space-y-3">
+<div class="space-y-3 p-3">
   {#if component?.props.background !== undefined && component?.props.background !== null && component?.props.background !== 'transparent'}
     <ColorPicker value={background} onValueChange={(next) => onUpdate({ background: next })} />
   {/if}

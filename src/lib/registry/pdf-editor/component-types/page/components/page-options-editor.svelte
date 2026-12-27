@@ -22,11 +22,12 @@
   }
 </script>
 
-<section class="space-y-3">
+<section>
   <div class="sticky top-[33px] z-10 border-b bg-muted px-4 py-3">
     <h3 class="text-xs font-semibold">Format de page</h3>
     <p class="mt-0.5 text-[11px] text-muted-foreground">Dimensions et orientation du document.</p>
   </div>
+  <div class="space-y-3 p-3">
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Format</span>
     <Select.Root type="single" value={value('format', 'A4')} items={formatItems} onValueChange={(format) => onUpdate({ format })}>
@@ -59,4 +60,5 @@
     <span class="text-xs font-medium">Marge de page</span>
     <NumericExpressionInput value={Number(component?.props.padding ?? 40)} min={0} max={200} onValueChange={(padding) => onUpdate({ padding })} />
   </label>
+  </div>
 </section>

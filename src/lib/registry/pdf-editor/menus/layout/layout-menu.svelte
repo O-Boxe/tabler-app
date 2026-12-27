@@ -31,7 +31,7 @@
 </script>
 
 {#if component?.type === 'box'}
-  <div class="space-y-3">
+  <div class="space-y-3 p-3">
     <label class="block space-y-1.5">
       <span class="text-xs font-medium">Direction</span>
       <Select.Root type="single" value={String(component.props.direction ?? 'column')} items={directionItems} onValueChange={(value) => update('direction', value)}>
