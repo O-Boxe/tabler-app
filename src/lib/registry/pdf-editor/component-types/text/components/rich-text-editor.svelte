@@ -91,7 +91,7 @@
     };
     root.childNodes.forEach((node, index) => {
       if (index > 0 && node instanceof HTMLElement && ['DIV', 'P'].includes(node.tagName)) {
-        result.push(createPdfTextSegment('\\n'));
+        result.push(createPdfTextSegment('\n'));
       }
       walk(node);
     });
