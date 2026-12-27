@@ -39,8 +39,8 @@
   }
 </script>
 
-<section class="space-y-2" class:rounded-lg={!context.parentContextId} class:border={!context.parentContextId} class:p-3={!context.parentContextId} class:pl-4={!!context.parentContextId}>
-  <div class="flex items-center justify-between gap-2">
+<section class="border-b" class:pl-4={!!context.parentContextId}>
+  <div class="flex items-center justify-between gap-2 border-b py-2">
     <div class="flex min-w-0 items-center gap-2">
       <Repeat2 class="size-4 shrink-0 text-muted-foreground" />
       <div class="min-w-0">
@@ -49,47 +49,42 @@
       </div>
     </div>
     <Button.Root type="button" size="sm" variant="outline" class="h-7 shrink-0 gap-1 px-2 text-[11px]" onclick={addRow}>
-      <Plus class="size-3.5" />Ajouter
+      <Plus class="size-3.5" />Ajouter une ligne
     </Button.Root>
   </div>
 
   {#if rows.length === 0}
-    <div class="py-2 pl-2 text-[11px] text-muted-foreground">Aucune ligne. Ajoutez une ligne pour commencer.</div>
+    <div class="border-b py-3 pl-2 text-[11px] text-muted-foreground">Aucune ligne. Ajoutez une ligne pour commencer.</div>
   {:else}
-    <div class="space-y-1">
-      {#each rows as row, rowIndex (rowIndex)}
-        <div class="space-y-2 py-2 pl-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-medium text-muted-foreground">Ligne {rowIndex + 1}</span>
-            <Button.Root type="button" size="icon" variant="ghost" class="size-6 text-muted-foreground hover:text-destructive" aria-label="Supprimer cette ligne" onclick={() => removeRow(rowIndex)}>
-              <Trash2 class="size-3.5" />
-            </Button.Root>
-          </div>
-          {#if contextFields.length > 0}
-            <div class="grid gap-2 sm:grid-cols-3">
-              {#each contextFields as field (field.variable.id)}
-                <label class="grid min-w-0 gap-1">
-                  <span class="truncate text-[11px] font-medium">{field.variable.name}</span>
-                  <Input value={row.values[field.variable.id] ?? ''} oninput={(event) => updateValue(rowIndex, field.variable.id, (event.currentTarget as HTMLInputElement).value)} placeholder={field.variable.name} class="h-8 text-xs" />
-                </label>
-              {/each}
-            </div>
-          {/if}
-          {#if childContexts.length > 0}
-            <div class="space-y-2 pl-4">
-              {#each childContexts as child (child.id)}
-                <div class="flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
-                  <ChevronRight class="size-3" />{child.name}
-                </div>
-                <div class="pl-2">
-                  <VariableInjectionContext context={child} {contexts} {fields} rows={row.children[child.id] ?? []} onChange={(nextRows) => updateChildRows(rowIndex, child.id, nextRows)} />
-                </div>
-              {/each}
-            </div>
-          {/if}
+    {#each rows as row, rowIndex (rowIndex)}
+      <div class="border-b py-2">
+        <div class="mb-1 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-medium text-muted-foreground">Ligne {rowIndex + 1}</span>
+          <Button.Root type="button" size="icon" variant="ghost" class="size-6 text-muted-foreground hover:text-destructive" aria-label="Supprimer cette ligne" onclick={() => removeRow(rowIndex)}>
+            <Trash2 class="size-3.5" />
+          </Button.Root>
         </div>
-        {#if rowIndex < rows.length - 1}<div class="border-b border-dashed"></div>{/if}
-      {/each}
-    </div>
+        {#if contextFields.length > 0}
+          <div>
+            {#each contextFields as field (field.variable.id)}
+              <label class="grid grid-cols-[minmax(9rem,0.8fr)_minmax(0,2fr)] items-center gap-3 border-b py-2 last:border-b-0">
+                <span class="truncate text-xs font-medium">{field.variable.name}</span>
+                <Input value={row.values[field.variable.id] ?? ''} oninput={(event) => updateValue(rowIndex, field.variable.id, (event.currentTarget as HTMLInputElement).value)} placeholder={field.variable.name} class="h-8 text-xs" />
+              </label>
+            {/each}
+          </div>
+        {/if}
+        {#if childContexts.length > 0}
+          <div class="mt-2">
+            {#each childContexts as child (child.id)}
+              <div class="flex items-center gap-1 border-b py-2 text-[11px] font-medium text-muted-foreground">
+                <ChevronRight class="size-3" />{child.name}
+              </div>
+              <VariableInjectionContext context={child} {contexts} {fields} rows={row.children[child.id] ?? []} onChange={(nextRows) => updateChildRows(rowIndex, child.id, nextRows)} />
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {/each}
   {/if}
 </section>
