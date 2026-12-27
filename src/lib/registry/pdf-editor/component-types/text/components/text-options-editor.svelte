@@ -71,8 +71,20 @@
   }
 
   function removeVariable(variableId: string) {
-    repository.updateVariables(componentId, variables.filter((variable) => variable.id !== variableId));
+    // Keep the declaration: it can be reinserted later with the same identity and context.
     saveTextSegments(textSegments.filter((segment) => segment.type !== 'variable' || segment.variableId !== variableId));
+  }
+
+  function reinsertVariable(variable: PdfComponentVariable) {
+    const next = [...textSegments];
+    const last = next.at(-1);
+    if (last?.type === 'variable') {
+      next.push(createPdfTextSegment(' '));
+    } else if (last?.type === 'text' && last.content.length > 0 && !/\\s$/.test(last.content)) {
+      next[next.length - 1] = createPdfTextSegment(last.content + ' ', last.style);
+    }
+    next.push(createPdfVariableTextSegment(variable.id, `{{${variable.name}}}`));
+    saveTextSegments(next);
   }
 
   function updateVariableContext(variableId: string, value: string) {
@@ -96,7 +108,7 @@
       <div class="flex items-center justify-between gap-2">
         <div>
           <h4 class="text-xs font-semibold">Variables de cet élément</h4>
-          <p class="mt-0.5 text-[10px] text-muted-foreground">Déclarations indépendantes des données réelles.</p>
+          <p class="mt-0.5 text-[10px] text-muted-foreground">Déclarations indépendantes des données réelles. Une variable retirée du texte peut être réinsérée.</p>
         </div>
         <button type="button" class="inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium hover:bg-muted" onclick={addVariable}>
           <Plus class="size-3.5" /> Ajouter
@@ -108,7 +120,12 @@
             <div class="space-y-2 rounded-md border bg-muted/20 p-2">
               <div class="flex items-center gap-2">
                 <input class="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" value={variable.name} aria-label="Nom de la variable" oninput={(event) => updateVariable(variable.id, { name: event.currentTarget.value })} />
-                <button type="button" class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive" aria-label="Supprimer la variable" title="Supprimer la variable" onclick={() => removeVariable(variable.id)}>
+                {#if !textSegments.some((segment) => segment.type === 'variable' && segment.variableId === variable.id)}
+                  <button type="button" class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-primary hover:bg-primary/10" aria-label="Réinsérer la variable" title="Réinsérer cette variable dans le texte" onclick={() => reinsertVariable(variable)}>
+                    <Plus class="size-3.5" />
+                  </button>
+                {/if}
+                <button type="button" class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive" aria-label="Retirer la variable du texte" title="Retirer la variable du texte" onclick={() => removeVariable(variable.id)}>
                   <Trash2 class="size-3.5" />
                 </button>
               </div>
