@@ -22,7 +22,7 @@
 	} = $props();
 
 	const componentStore = repository.select(componentId);
-	const dragEnabled = repository.selectDraggable(componentId);
+	const dragEnabled = $derived(repository.isDragEnabled(componentId));
 	let dropPosition = $state<'inside' | 'before' | 'after' | null>(null);
 	let dropAxis = $state<'vertical' | 'horizontal'>('vertical');
 
@@ -84,7 +84,7 @@
 
 	function handleDragStart(event: DragEvent) {
 		event.stopPropagation();
-		if (!$dragEnabled || (event.target as HTMLElement).closest('[contenteditable="true"]')) {
+		if (!dragEnabled || (event.target as HTMLElement).closest('[contenteditable="true"]')) {
 			event.preventDefault();
 			return;
 		}
