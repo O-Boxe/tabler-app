@@ -12,17 +12,46 @@
   let selectedComponent = $state<PdfEditorComponent | undefined>(editor.get(pageId));
   let treeVersion = $state(0);
   let isCtrlPressed = $state(false);
+  let editorRoot: HTMLDivElement;
+
+  function clearCtrlHover() {
+    editorRoot?.querySelectorAll('.pdf-editor-node-ctrl-parent').forEach(node => {
+      node.classList.remove('pdf-editor-node-ctrl-parent');
+    });
+  }
+
+  function updateCtrlHover() {
+    clearCtrlHover();
+    if (!isCtrlPressed || !editorRoot) return;
+
+    const hoveredNodes = editorRoot.querySelectorAll<HTMLElement>('.pdf-component-node:hover');
+    const hoveredNode = hoveredNodes.item(hoveredNodes.length - 1);
+    const parentNode = hoveredNode?.parentElement?.closest<HTMLElement>('.pdf-component-node');
+
+    parentNode?.classList.add('pdf-editor-node-ctrl-parent');
+  }
 
   function handleWindowKeydown(event: KeyboardEvent) {
-    if (event.key === 'Control') isCtrlPressed = true;
+    if (event.key === 'Control' && !isCtrlPressed) {
+      isCtrlPressed = true;
+      requestAnimationFrame(updateCtrlHover);
+    }
   }
 
   function handleWindowKeyup(event: KeyboardEvent) {
-    if (event.key === 'Control') isCtrlPressed = false;
+    if (event.key === 'Control') {
+      isCtrlPressed = false;
+      clearCtrlHover();
+    }
   }
 
   function handleWindowBlur() {
     isCtrlPressed = false;
+    clearCtrlHover();
+  }
+
+  function handlePointerMove() {
+    updateCtrlHover();
   }
 
   const definitions = pdfComponentTypeRegistry.selectAll();
@@ -109,7 +138,7 @@
 
 <svelte:window onkeydown={handleWindowKeydown} onkeyup={handleWindowKeyup} onblur={handleWindowBlur} />
 
-<div class="pdf-editor-root flex h-[calc(100vh-4rem)] min-h-[620px] flex-col overflow-hidden rounded-lg border bg-background text-foreground" class:pdf-editor-ctrl-hover={isCtrlPressed}>
+<div bind:this={editorRoot} onpointermove={handlePointerMove} class="pdf-editor-root flex h-[calc(100vh-4rem)] min-h-[620px] flex-col overflow-hidden rounded-lg border bg-background text-foreground" class:pdf-editor-ctrl-hover={isCtrlPressed}>
   <header class="flex min-h-14 items-center justify-between gap-3 border-b px-4">
     <div class="flex items-center gap-2">
       <div class="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">PDF</div>
@@ -213,3 +242,11 @@
     </aside>
   </div>
 </div>
+
+<style>
+  :global(.pdf-component-node.pdf-editor-node-ctrl-parent) {
+    outline: 1.5px solid var(--primary) !important;
+    outline-offset: 2px;
+    z-index: 3;
+  }
+</style>
