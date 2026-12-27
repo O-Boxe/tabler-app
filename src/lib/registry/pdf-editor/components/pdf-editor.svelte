@@ -6,7 +6,14 @@
 	import PdfComponentRenderer from './pdf-component-renderer.svelte';
 	import * as ContextMenu from '#lib/components/ui/context-menu';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
-	import { ChevronDown, Eye, File } from '@lucide/svelte';
+	import * as Tabs from '#lib/components/ui/tabs';
+	import * as Dialog from '#lib/components/ui/dialog';
+	import * as Button from '#lib/components/ui/button';
+	import VariableStructure from '../variables/variable-structure.svelte';
+	import VariableInjectionForm from '../variables/variable-injection-form.svelte';
+	import type { PdfVariableStructureItem } from '../variables/variable-structure.svelte';
+	import type { PdfVariableInjectionField } from '../variables/variable-injection-form.svelte';
+	import { ChevronDown, Eye, File, Layers3, Variable, Database } from '@lucide/svelte';
 	import { post } from '#lib/api.js';
 	import { toast } from 'svelte-sonner';
 	
@@ -20,35 +27,51 @@
 	let editorRoot: HTMLDivElement;
 	let contextMenuOpen = $state(false);
 	let contextTargetId = $state<number | null>(null);
+	let leftPanelTab = $state('layers');
+	let injectionDialogOpen = $state(false);
+	let injectionValues = $state<Record<string, string>>({});
 
-	async function previewPdf() {
-		// Open the tab synchronously from the menu interaction to avoid popup blockers.
+	async function openPdfPreview(document: ReturnType<typeof submit>) {
 		const previewWindow = window.open('about:blank', '_blank');
 		if (!previewWindow) {
 			toast.error('Le navigateur a bloqué la fenêtre d’aperçu PDF.');
 			return;
 		}
-
 		previewWindow.opener = null;
-
 		try {
-			const document = submit();
 			const blob = await post('/pdf', { document }, { responseType: 'blob' });
-			const pdfBlob = blob instanceof Blob
-				? blob
-				: new Blob([blob], { type: 'application/pdf' });
+			const pdfBlob = blob instanceof Blob ? blob : new Blob([blob], { type: 'application/pdf' });
 			const url = URL.createObjectURL(pdfBlob);
-
 			previewWindow.location.href = url;
-			// Keep the URL alive long enough for the browser PDF viewer to load it.
 			window.setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
 		} catch (error) {
 			previewWindow.close();
 			console.error('PDF preview generation failed:', error);
-			toast.error(
-				error instanceof Error ? error.message : 'Impossible de générer l’aperçu PDF.'
-			);
+			toast.error(error instanceof Error ? error.message : 'Impossible de générer l’aperçu PDF.');
 		}
+	}
+
+	function previewPdf() {
+		void openPdfPreview(submit());
+	}
+
+	function previewPdfWithData() {
+		const document = submit();
+		const inject = (node: typeof document): typeof document => {
+			const props = { ...node.props };
+			if (Array.isArray(props.textSegments)) {
+				props.textSegments = props.textSegments.map((raw) => {
+					if (!raw || typeof raw !== 'object') return raw;
+					const segment = raw as Record<string, unknown>;
+					if (segment.type !== 'variable' || typeof segment.variableId !== 'string') return segment;
+					const value = injectionValues[segment.variableId];
+					return value === undefined ? segment : { ...segment, content: value };
+				});
+			}
+			return { ...node, props, children: node.children.map(inject) };
+		};
+		void openPdfPreview(inject(document));
+		injectionDialogOpen = false;
 	}
 
 	function clearCtrlHover() {
@@ -155,6 +178,41 @@
 	const selectedDefinition = $derived(
 		selectedComponent ? pdfComponentTypeRegistry.get(selectedComponent.type) : undefined
 	);
+	const variableItems = $derived.by(() => {
+		treeVersion;
+		const items: PdfVariableStructureItem[] = [];
+		const contextNames = new Map<string, string>();
+		const visitContexts = (id: number) => {
+			const component = editor.get(id);
+			if (!component) return;
+			if (component.type === 'box') {
+				const repetition = component.props.repetition as { id?: string; contextName?: string } | undefined;
+				if (repetition?.id) contextNames.set(repetition.id, repetition.contextName || 'Répétition sans nom');
+			}
+			component.children.forEach(visitContexts);
+		};
+		visitContexts(pageId);
+		const visitVariables = (id: number) => {
+			const component = editor.get(id);
+			if (!component) return;
+			const name = pdfComponentTypeRegistry.get(component.type)?.name ?? component.type;
+			for (const variable of component.variables ?? []) items.push({
+				variable, componentId: id, componentName: name,
+				contextName: variable.contextId ? contextNames.get(variable.contextId) ?? 'Contexte de répétition' : 'Données globales'
+			});
+			component.children.forEach(visitVariables);
+		};
+		visitVariables(pageId);
+		return items;
+	});
+	const injectionFields = $derived.by(() => {
+		const unique = new Map<string, PdfVariableInjectionField>();
+		for (const item of variableItems) if (!unique.has(item.variable.id)) unique.set(item.variable.id, {
+			variable: item.variable, componentName: item.componentName, contextName: item.contextName
+		});
+		return [...unique.values()];
+	});
+
 	const treeItems = $derived.by(() => {
 		treeVersion;
 		const result: { id: number; depth: number; type: string; name: string; repeating: boolean }[] =
@@ -264,10 +322,12 @@
 						<ChevronDown class="size-3.5 text-muted-foreground" />
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Content align="start" class="w-52">
-						<DropdownMenu.Item onSelect={() => void previewPdf()}>
-							<Eye class="mr-2 size-4" />
-							Aperçu PDF
-					</DropdownMenu.Item>
+						<DropdownMenu.Item onSelect={() => previewPdf()}>
+							<Eye class="mr-2 size-4" />Aperçu PDF
+						</DropdownMenu.Item>
+						<DropdownMenu.Item onSelect={() => { injectionValues = {}; injectionDialogOpen = true; }}>
+							<Database class="mr-2 size-4" />Aperçu PDF avec données
+						</DropdownMenu.Item>
 					</DropdownMenu.Content>
 				</DropdownMenu.Root>
 				<div class="mx-1 h-5 w-px bg-border"></div>
@@ -296,37 +356,27 @@
 
 			<div class="grid min-h-0 flex-1 grid-cols-[220px_minmax(0,1fr)_260px]">
 				<aside class="min-h-0 overflow-y-auto border-r bg-muted/20 p-3">
-					<section>
-						<h2
-							class="mb-2 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-						>
-							Structure
-						</h2>
-						<div class="space-y-0.5">
-							{#each treeItems as item (item.id)}
-								<button
-									class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent"
-									class:bg-accent={selectedId === item.id}
-									data-pdf-layer-id={item.id}
-									style:padding-left={`${8 + item.depth * 14}px`}
-									onclick={() => selectComponent(item.id)}
-								>
-									<span class="w-3 text-center text-muted-foreground"
-										>{item.type === 'page' ? '▤' : item.type === 'box' ? '□' : 'T'}</span
-									>
-									<span class="truncate">{item.name}</span>
-									{#if item.repeating}
-										<span
-											class="size-1.5 rounded-full bg-pink-500"
-											title="Répétition"
-											aria-label="Répétition"
-										></span>
-									{/if}
-									<span class="ml-auto text-[10px] text-muted-foreground">#{item.id}</span>
-								</button>
-							{/each}
-						</div>
-					</section>
+					<Tabs.Root bind:value={leftPanelTab} class="flex min-h-full flex-col gap-3">
+						<Tabs.List class="grid w-full grid-cols-2">
+							<Tabs.Trigger value="layers" class="gap-1.5 text-xs"><Layers3 class="size-3.5" />Calques</Tabs.Trigger>
+							<Tabs.Trigger value="variables" class="gap-1.5 text-xs"><Variable class="size-3.5" />Variables</Tabs.Trigger>
+						</Tabs.List>
+						<Tabs.Content value="layers" class="mt-0">
+							<div class="space-y-0.5">
+								{#each treeItems as item (item.id)}
+									<button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent" class:bg-accent={selectedId === item.id} data-pdf-layer-id={item.id} style:padding-left={`${8 + item.depth * 14}px`} onclick={() => selectComponent(item.id)}>
+										<span class="w-3 text-center text-muted-foreground">{item.type === 'page' ? '▤' : item.type === 'box' ? '□' : 'T'}</span>
+										<span class="truncate">{item.name}</span>
+										{#if item.repeating}<span class="size-1.5 rounded-full bg-pink-500" title="Répétition" aria-label="Répétition"></span>{/if}
+										<span class="ml-auto text-[10px] text-muted-foreground">#{item.id}</span>
+									</button>
+								{/each}
+							</div>
+						</Tabs.Content>
+						<Tabs.Content value="variables" class="mt-0">
+							<VariableStructure items={variableItems} onSelect={(id) => { selectComponent(id); leftPanelTab = 'layers'; }} />
+						</Tabs.Content>
+					</Tabs.Root>
 				</aside>
 
 				<main class="min-h-0 overflow-auto bg-muted/50 p-8">
@@ -442,6 +492,20 @@
 		</ContextMenu.Item>
 	</ContextMenu.Content>
 </ContextMenu.Root>
+
+<Dialog.Root bind:open={injectionDialogOpen}>
+	<Dialog.Content class="max-w-xl">
+		<Dialog.Header>
+			<Dialog.Title>Aperçu PDF avec données</Dialog.Title>
+			<Dialog.Description>Renseignez les variables déclarées dans le document pour générer un aperçu personnalisé.</Dialog.Description>
+		</Dialog.Header>
+		<VariableInjectionForm fields={injectionFields} bind:values={injectionValues} />
+		<Dialog.Footer>
+			<Dialog.Close><Button.Root variant="outline">Annuler</Button.Root></Dialog.Close>
+			<Button.Root onclick={previewPdfWithData} disabled={injectionFields.length === 0}><Eye class="mr-2 size-4" />Générer l’aperçu</Button.Root>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
 
 <style>
 	:global(.pdf-component-node.pdf-editor-node-ctrl-parent) {
