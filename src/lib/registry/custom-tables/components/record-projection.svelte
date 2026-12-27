@@ -7,7 +7,6 @@
 	import RecordProjectionField from './record-projection-field.svelte';
 	import {
 		createProjectionId,
-		isProjectionRelation,
 		parseProjection,
 		serializeProjection,
 		type ProjectionNode
@@ -42,7 +41,6 @@
 		lastInputSignature = nextSignature;
 	});
 
-	const configuration = $derived(serializeProjection(nodes, fields));
 	const configurationJson = $derived(JSON.stringify(configuration, null, 2));
 
 	function emit(nextNodes: ProjectionNode[]) {
