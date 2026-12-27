@@ -15,6 +15,21 @@ export function createPdfEditorRepository(
 ) {
   let paddingPreviewId = $state<number | null>(null);
   let contextVersion = $state(0);
+  let dragDisabledIds = $state<Set<number>>(new Set());
+
+  function disableDrag(id: number) {
+    dragDisabledIds = new Set(dragDisabledIds).add(id);
+  }
+
+  function enableDrag(id: number) {
+    const next = new Set(dragDisabledIds);
+    next.delete(id);
+    dragDisabledIds = next;
+  }
+
+  function isDragEnabled(id: number): boolean {
+    return !dragDisabledIds.has(id);
+  }
 
   function create(type: string, props: Record<string, unknown> = {}): number {
     if (!pdfComponentTypeRegistry.has(type)) {
@@ -239,6 +254,9 @@ export function createPdfEditorRepository(
     get paddingPreviewId() { return paddingPreviewId; },
     get contextVersion() { return contextVersion; },
     setPaddingPreview(id: number | null) { paddingPreviewId = id; },
+    disableDrag,
+    enableDrag,
+    isDragEnabled,
     create,
     loadDocument,
     updateProps,
