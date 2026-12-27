@@ -38,6 +38,10 @@
     return String(component?.props[`${key}Unit`] ?? 'px');
   }
 
+  function px(value: number): string {
+    return `calc(${value} * var(--px) * 1px)`;
+  }
+
   function dimension(key: string): string {
     const unit = dimensionUnit(key);
     if (unit === 'max-content') return 'max-content';
@@ -45,7 +49,7 @@
 
     const value = dimensionValue(key);
     if (value === 0) return 'auto';
-    return `${value}${unit}`;
+    return unit === 'px' ? px(value) : `${value}${unit}`;
   }
 
   const widthFill = $derived(dimensionUnit('width') === 'fill');
@@ -93,22 +97,22 @@
     style:flex-direction={direction}
     style:align-items={alignItems}
     style:justify-content={justifyContent}
-    style:gap={`${gap}px`}
-    style:padding-block-start={`${paddingBlockStart}px`}
-    style:padding-block-end={`${paddingBlockEnd}px`}
-    style:padding-inline-start={`${paddingInlineStart}px`}
-    style:padding-inline-end={`${paddingInlineEnd}px`}
+    style:gap={px(gap)}
+    style:padding-block-start={px(paddingBlockStart)}
+    style:padding-block-end={px(paddingBlockEnd)}
+    style:padding-inline-start={px(paddingInlineStart)}
+    style:padding-inline-end={px(paddingInlineEnd)}
     style:background-color={background}
-    style:border-block-start-width={`${borderBlockStartWidth}px`}
-    style:border-block-end-width={`${borderBlockEndWidth}px`}
-    style:border-inline-start-width={`${borderInlineStartWidth}px`}
-    style:border-inline-end-width={`${borderInlineEndWidth}px`}
+    style:border-block-start-width={px(borderBlockStartWidth)}
+    style:border-block-end-width={px(borderBlockEndWidth)}
+    style:border-inline-start-width={px(borderInlineStartWidth)}
+    style:border-inline-end-width={px(borderInlineEndWidth)}
     style:border-style={borderStyle}
     style:border-color={borderColor}
-    style:border-start-start-radius={`${borderStartStartRadius}px`}
-    style:border-start-end-radius={`${borderStartEndRadius}px`}
-    style:border-end-start-radius={`${borderEndStartRadius}px`}
-    style:border-end-end-radius={`${borderEndEndRadius}px`}
+    style:border-start-start-radius={px(borderStartStartRadius)}
+    style:border-start-end-radius={px(borderStartEndRadius)}
+    style:border-end-start-radius={px(borderEndStartRadius)}
+    style:border-end-end-radius={px(borderEndEndRadius)}
   >
     {@render children?.()}
   </div>

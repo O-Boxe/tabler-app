@@ -9,6 +9,7 @@
 
   let pageElement = $state<HTMLElement | undefined>();
   let pageHeight = $state(1123);
+  let pixelScale = $state(1);
   let contentHeight = $state(0);
 
   const format = $derived(String(component?.props.format ?? 'A4'));
@@ -35,6 +36,16 @@
     return orientation === 'landscape' ? 210 / 297 : 297 / 210;
   });
 
+  const referenceWidth = $derived.by(() => {
+    if (format === 'A5') return orientation === 'landscape' ? 793.7008 : 559.3701;
+    if (format === 'Letter') return orientation === 'landscape' ? 1056 : 816;
+    return orientation === 'landscape' ? 1122.5197 : 793.7008;
+  });
+
+  function px(value: number): string {
+    return `calc(${value} * var(--px) * 1px)`;
+  }
+
   // The first page only reserves its bottom padding because content starts
   // after the top padding. Every following page reserves both vertical paddings.
   const firstPageContentHeight = $derived(Math.max(1, pageHeight - paddingBlockEnd));
@@ -52,10 +63,20 @@
   $effect(() => {
     const element = pageElement;
     const ratio = pageRatio;
+    const reference = referenceWidth;
     if (!element) return;
 
-    const width = element.getBoundingClientRect().width;
-    if (width > 0) pageHeight = width * ratio;
+    const updateScale = () => {
+      const width = element.getBoundingClientRect().width;
+      if (width > 0) {
+        pixelScale = width / reference;
+        pageHeight = width * ratio;
+      }
+    };
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(element);
+    return () => observer.disconnect();
   });
 
   // Padding changes affect the usable height even when the page's outer size
@@ -101,22 +122,23 @@
     data-format={format}
     data-orientation={orientation}
     style:--page-height={`${pageHeight}px`}
+    style:--px={pixelScale}
     style:min-height={`${pageHeight}px`}
-    style:padding-block-start={`${paddingBlockStart}px`}
-    style:padding-block-end={`${paddingBlockEnd}px`}
-    style:padding-inline-start={`${paddingInlineStart}px`}
-    style:padding-inline-end={`${paddingInlineEnd}px`}
+    style:padding-block-start={px(paddingBlockStart)}
+    style:padding-block-end={px(paddingBlockEnd)}
+    style:padding-inline-start={px(paddingInlineStart)}
+    style:padding-inline-end={px(paddingInlineEnd)}
     style:background-color={background}
-    style:border-block-start-width={`${borderBlockStartWidth}px`}
-    style:border-block-end-width={`${borderBlockEndWidth}px`}
-    style:border-inline-start-width={`${borderInlineStartWidth}px`}
-    style:border-inline-end-width={`${borderInlineEndWidth}px`}
+    style:border-block-start-width={px(borderBlockStartWidth)}
+    style:border-block-end-width={px(borderBlockEndWidth)}
+    style:border-inline-start-width={px(borderInlineStartWidth)}
+    style:border-inline-end-width={px(borderInlineEndWidth)}
     style:border-style={borderStyle}
     style:border-color={borderColor}
-    style:border-start-start-radius={`${borderStartStartRadius}px`}
-    style:border-start-end-radius={`${borderStartEndRadius}px`}
-    style:border-end-start-radius={`${borderEndStartRadius}px`}
-    style:border-end-end-radius={`${borderEndEndRadius}px`}
+    style:border-start-start-radius={px(borderStartStartRadius)}
+    style:border-start-end-radius={px(borderStartEndRadius)}
+    style:border-end-start-radius={px(borderEndStartRadius)}
+    style:border-end-end-radius={px(borderEndEndRadius)}
   >
     {@render children?.()}
   </section>

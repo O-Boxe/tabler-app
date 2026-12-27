@@ -139,10 +139,10 @@
   const restProps = $derived({
     style: repository.paddingPreviewId === componentId
       ? [
-          `--pdf-padding-preview-block-start: ${Number($componentStore?.props.paddingBlockStart ?? $componentStore?.props.padding ?? 0)}px`,
-          `--pdf-padding-preview-block-end: ${Number($componentStore?.props.paddingBlockEnd ?? $componentStore?.props.padding ?? 0)}px`,
-          `--pdf-padding-preview-inline-start: ${Number($componentStore?.props.paddingInlineStart ?? $componentStore?.props.padding ?? 0)}px`,
-          `--pdf-padding-preview-inline-end: ${Number($componentStore?.props.paddingInlineEnd ?? $componentStore?.props.padding ?? 0)}px`
+          `--pdf-padding-preview-block-start: calc(${Number($componentStore?.props.paddingBlockStart ?? $componentStore?.props.padding ?? 0)} * var(--px) * 1px)`,
+          `--pdf-padding-preview-block-end: calc(${Number($componentStore?.props.paddingBlockEnd ?? $componentStore?.props.padding ?? 0)} * var(--px) * 1px)`,
+          `--pdf-padding-preview-inline-start: calc(${Number($componentStore?.props.paddingInlineStart ?? $componentStore?.props.padding ?? 0)} * var(--px) * 1px)`,
+          `--pdf-padding-preview-inline-end: calc(${Number($componentStore?.props.paddingInlineEnd ?? $componentStore?.props.padding ?? 0)} * var(--px) * 1px)`
         ].join('; ')
       : undefined,
     class: [

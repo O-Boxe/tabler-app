@@ -24,29 +24,32 @@
   const borderStartEndRadius = $derived(Number(component?.props.borderStartEndRadius ?? component?.props.borderRadius ?? 0));
   const borderEndStartRadius = $derived(Number(component?.props.borderEndStartRadius ?? component?.props.borderRadius ?? 0));
   const borderEndEndRadius = $derived(Number(component?.props.borderEndEndRadius ?? component?.props.borderRadius ?? 0));
+  function px(value: number): string {
+    return `calc(${value} * var(--px) * 1px)`;
+  }
 </script>
 
 {#if component}
   <p
     {...restProps}
-    style:font-size={`${fontSize}px`}
+    style:font-size={px(fontSize)}
     style:text-align={textAlign}
     style:color={color}
-    style:padding-block-start={`${paddingBlockStart}px`}
-    style:padding-block-end={`${paddingBlockEnd}px`}
-    style:padding-inline-start={`${paddingInlineStart}px`}
-    style:padding-inline-end={`${paddingInlineEnd}px`}
+    style:padding-block-start={px(paddingBlockStart)}
+    style:padding-block-end={px(paddingBlockEnd)}
+    style:padding-inline-start={px(paddingInlineStart)}
+    style:padding-inline-end={px(paddingInlineEnd)}
     style:background-color={background}
-    style:border-block-start-width={`${borderBlockStartWidth}px`}
-    style:border-block-end-width={`${borderBlockEndWidth}px`}
-    style:border-inline-start-width={`${borderInlineStartWidth}px`}
-    style:border-inline-end-width={`${borderInlineEndWidth}px`}
+    style:border-block-start-width={px(borderBlockStartWidth)}
+    style:border-block-end-width={px(borderBlockEndWidth)}
+    style:border-inline-start-width={px(borderInlineStartWidth)}
+    style:border-inline-end-width={px(borderInlineEndWidth)}
     style:border-style={borderStyle}
     style:border-color={borderColor}
-    style:border-start-start-radius={`${borderStartStartRadius}px`}
-    style:border-start-end-radius={`${borderStartEndRadius}px`}
-    style:border-end-start-radius={`${borderEndStartRadius}px`}
-    style:border-end-end-radius={`${borderEndEndRadius}px`}
+    style:border-start-start-radius={px(borderStartStartRadius)}
+    style:border-start-end-radius={px(borderStartEndRadius)}
+    style:border-end-start-radius={px(borderEndStartRadius)}
+    style:border-end-end-radius={px(borderEndEndRadius)}
   >
     {content}
   </p>
