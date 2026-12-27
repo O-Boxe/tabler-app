@@ -2,6 +2,9 @@
   import {
     Bold, Italic, Underline, Strikethrough, Highlighter, Link2, RemoveFormatting
   } from '@lucide/svelte';
+  import * as Button from '#lib/components/ui/button';
+  import * as Select from '#lib/components/ui/select';
+  import { Input } from '#lib/components/ui/input';
   import {
     applyPdfTextStyle,
     expandPdfTextSelectionToVariables,
@@ -261,27 +264,39 @@
 
 <div class="overflow-hidden rounded-md border bg-background">
   <div role="toolbar" aria-label="Mise en forme du texte" class="flex flex-wrap items-center gap-1 border-b bg-muted/40 p-1.5" onmousedown={onToolbarMouseDown}>
-    <button type="button" class="tool-button" aria-label="Gras" title="Gras" onclick={() => toggleMark('fontWeight', 'bold')}><Bold size={15} /></button>
-    <button type="button" class="tool-button" aria-label="Italique" title="Italique" onclick={() => toggleMark('fontStyle', 'italic')}><Italic size={15} /></button>
-    <button type="button" class="tool-button" aria-label="Souligné" title="Souligné" onclick={() => toggleMark('textDecoration', 'underline')}><Underline size={15} /></button>
-    <button type="button" class="tool-button" aria-label="Barré" title="Barré" onclick={() => toggleMark('textDecoration', 'line-through')}><Strikethrough size={15} /></button>
+    <Button.Root type="button" variant="ghost" size="icon" class="size-7" aria-label="Gras" title="Gras" onclick={() => toggleMark('fontWeight', 'bold')}><Bold size={15} /></Button.Root>
+    <Button.Root type="button" variant="ghost" size="icon" class="size-7" aria-label="Italique" title="Italique" onclick={() => toggleMark('fontStyle', 'italic')}><Italic size={15} /></Button.Root>
+    <Button.Root type="button" variant="ghost" size="icon" class="size-7" aria-label="Souligné" title="Souligné" onclick={() => toggleMark('textDecoration', 'underline')}><Underline size={15} /></Button.Root>
+    <Button.Root type="button" variant="ghost" size="icon" class="size-7" aria-label="Barré" title="Barré" onclick={() => toggleMark('textDecoration', 'line-through')}><Strikethrough size={15} /></Button.Root>
     <span class="mx-1 h-5 w-px bg-border"></span>
-    <select class="tool-select w-[74px]" aria-label="Taille de police" value={fontSize} onchange={(event) => setFontSize(event.currentTarget.value)}>
-      {#each ['8','9','10','11','12','13','14','16','18','20','24','28','32','36','48','64'] as size}<option value={size}>{size} px</option>{/each}
-    </select>
-    <select class="tool-select min-w-0 flex-1" aria-label="Police" value={fontFamily} onchange={(event) => setFontFamily(event.currentTarget.value)}>
-      {#each fontFamilies as font}<option value={font.value}>{font.label}</option>{/each}
-    </select>
-    <label class="tool-button relative" title="Couleur du texte" aria-label="Couleur du texte">
-      <span class="text-xs font-bold">A</span><input class="absolute inset-0 h-full w-full cursor-pointer opacity-0" type="color" value={textColor} onchange={(event) => setTextColor(event.currentTarget.value)} />
+    <Select.Root type="single" value={fontSize} onValueChange={(next) => next && setFontSize(next)}>
+      <Select.Trigger size="sm" class="h-7 w-[76px] text-xs"><Select.Value /></Select.Trigger>
+      <Select.Content>
+        {#each ['8','9','10','11','12','13','14','16','18','20','24','28','32','36','48','64'] as size}
+          <Select.Item value={size} label={size + ' px'} class="text-xs">{size} px</Select.Item>
+        {/each}
+      </Select.Content>
+    </Select.Root>
+    <Select.Root type="single" value={fontFamily} onValueChange={(next) => next && setFontFamily(next)}>
+      <Select.Trigger size="sm" class="h-7 min-w-0 flex-1 text-xs"><Select.Value /></Select.Trigger>
+      <Select.Content>
+        {#each fontFamilies as font}
+          <Select.Item value={font.value} label={font.label} class="text-xs">{font.label}</Select.Item>
+        {/each}
+      </Select.Content>
+    </Select.Root>
+    <label class="relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border bg-background" title="Couleur du texte" aria-label="Couleur du texte">
+      <span class="text-xs font-bold">A</span>
+      <Input type="color" value={textColor} class="absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setTextColor(event.currentTarget.value)} />
       <span class="absolute bottom-1 left-1 right-1 h-1 rounded" style:background={textColor}></span>
     </label>
-    <label class="tool-button relative" title="Surlignage" aria-label="Surlignage">
-      <Highlighter size={15} /><input class="absolute inset-0 h-full w-full cursor-pointer opacity-0" type="color" value={highlightColor} onchange={(event) => setHighlight(event.currentTarget.value)} />
+    <label class="relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border bg-background" title="Surlignage" aria-label="Surlignage">
+      <Highlighter size={15} />
+      <Input type="color" value={highlightColor} class="absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setHighlight(event.currentTarget.value)} />
     </label>
     <span class="mx-1 h-5 w-px bg-border"></span>
-    <button type="button" class="tool-button" aria-label="Lien" title="Ajouter un lien" onclick={applyLink}><Link2 size={15} /></button>
-    <button type="button" class="tool-button" aria-label="Effacer le formatage" title="Effacer le formatage" onclick={clearFormatting}><RemoveFormatting size={15} /></button>
+    <Button.Root type="button" variant="ghost" size="icon" class="size-7" aria-label="Lien" title="Ajouter un lien" onclick={applyLink}><Link2 size={15} /></Button.Root>
+    <Button.Root type="button" variant="ghost" size="icon" class="size-7" aria-label="Effacer le formatage" title="Effacer le formatage" onclick={clearFormatting}><RemoveFormatting size={15} /></Button.Root>
   </div>
 
   <div
@@ -303,9 +318,6 @@
 </div>
 
 <style>
-  .tool-button { display: inline-flex; height: 28px; width: 28px; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 5px; color: hsl(var(--foreground)); }
-  .tool-button:hover { background: hsl(var(--accent)); }
-  .tool-select { height: 28px; border: 1px solid hsl(var(--border)); border-radius: 5px; background: hsl(var(--background)); padding: 0 5px; font-size: 11px; outline: none; }
   .rich-text-input :global(span) { white-space: pre-wrap; }
   .rich-text-input :global([data-pdf-caret-tail]) { display: inline-block; min-width: 0.5em; }
   .rich-text-input :global(.pdf-variable-token) {
