@@ -93,7 +93,7 @@
   }
 
   function handleWindowKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape') {\n      contextMenuOpen = false;\n      contextTargetId = null;\n    }\n    if (event.key === 'Control' && !isCtrlPressed) {
+    if (event.key === 'Escape') {contextMenuOpen = false;      contextTargetId = null;   }   if (event.key === 'Control' && !isCtrlPressed) {
       isCtrlPressed = true;
       requestAnimationFrame(updateCtrlHover);
     }
@@ -251,7 +251,10 @@
               class:bg-accent={selectedId === item.id}
               data-pdf-layer-id={item.id}
               style:padding-left={`${8 + item.depth * 14}px`}
-              onclick={() => selectComponent(item.id)}\n            >
+              onclick={() => selectComponent(item.id)}              oncontextmenu={(event) => openContextMenu(event, item.id)}
+            >
+              onclick={() => selectComponent(item.id)}              oncontextmenu={(event) => openContextMenu(event, item.id)}
+            >
               <span class="w-3 text-center text-muted-foreground">{item.type === 'page' ? '▤' : item.type === 'box' ? '□' : 'T'}</span>
               <span class="truncate">{item.name}</span>
               <span class="ml-auto text-[10px] text-muted-foreground">#{item.id}</span>

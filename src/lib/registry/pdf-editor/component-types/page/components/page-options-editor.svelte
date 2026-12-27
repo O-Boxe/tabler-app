@@ -1,6 +1,6 @@
 <script lang="ts">
-  import NumericExpressionInput from '../../../components/numeric-expression-input.svelte';
   import * as Select from '#lib/components/ui/select';
+	import NumericExpressionInput from '#lib/registry/pdf-editor/components/numeric-expression-input.svelte';
   import type { PdfEditorMenuRuntimeProps } from '../../../pdf-editor-types';
 
   let { componentId, repository, onUpdate }: PdfEditorMenuRuntimeProps = $props();
