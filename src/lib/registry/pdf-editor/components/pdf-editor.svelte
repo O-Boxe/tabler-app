@@ -459,7 +459,7 @@
 		selectComponent(pageId);
 		initialDocumentSnapshot = getDocumentSnapshot();
 		comparisonSnapshot = initialDocumentSnapshot;
-		toast.success('Document restauré à son état initial');
+		toast.success('Version enregistrée restaurée');
 	}
 
 	initialDocumentSnapshot = getDocumentSnapshot();
