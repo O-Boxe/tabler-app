@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Braces, ChevronDown, ChevronRight, ListTree } from '@lucide/svelte';
+	import RecordProjectionMapperNode from './record-projection-mapper-node.svelte';
 
 	type ProjectionConfig = Record<string, unknown> | unknown[];
 	type FieldOption = { value: string; label: string };
@@ -77,7 +78,7 @@
 						{#if !isArray}
 							<p class="px-1 text-xs font-semibold text-foreground">{key}</p>
 						{/if}
-						<svelte:self
+						<RecordProjectionMapperNode
 							value={child}
 							{options}
 							depth={depth + 1}
