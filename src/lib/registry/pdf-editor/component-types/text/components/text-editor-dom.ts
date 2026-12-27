@@ -31,7 +31,7 @@ export function renderPdfTextEditorHtml(segments: readonly PdfRichTextSegment[])
     if (segment.type === 'variable') {
       return `<span data-pdf-variable-id="${escapeHtml(segment.variableId)}" data-pdf-style="${style}" contenteditable="false" class="pdf-variable-token" style="${escapeHtml(css)}">${escapeHtml(segment.content)}</span>`;
     }
-    return `<span data-pdf-style="${style}" style="${escapeHtml(css)}">${escapeHtml(segment.content).replaceAll('\\n', '<br>')}</span>`;
+    return `<span data-pdf-style="${style}" style="${escapeHtml(css)}">${escapeHtml(segment.content).replaceAll('\n', '<br>')}</span>`;
   }).join('');
   return html + (normalized.at(-1)?.type === 'variable' ? '<span data-pdf-caret-tail><br></span>' : '');
 }
@@ -52,7 +52,7 @@ export function collectPdfTextEditorSegments(root: Node): PdfRichTextSegment[] {
       return;
     }
     if (element.tagName === 'BR') {
-      result.push(createPdfTextSegment('\\n', inherited));
+      result.push(createPdfTextSegment('\n', inherited));
       return;
     }
     let style = inherited;
@@ -69,7 +69,7 @@ export function collectPdfTextEditorSegments(root: Node): PdfRichTextSegment[] {
   };
   root.childNodes.forEach((node, index) => {
     if (index > 0 && node instanceof HTMLElement && ['DIV', 'P'].includes(node.tagName)) {
-      result.push(createPdfTextSegment('\\n'));
+      result.push(createPdfTextSegment('\n'));
     }
     walk(node);
   });
