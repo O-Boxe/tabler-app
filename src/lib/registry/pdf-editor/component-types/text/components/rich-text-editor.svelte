@@ -29,6 +29,7 @@
   }
 
   onMount(() => {
+    updateSelectionState();
     const handleSelection = (event: Event) => {
       const customEvent = event as CustomEvent<{ componentId: number }>;
       if (customEvent.detail?.componentId === componentId) updateSelectionState();
@@ -54,6 +55,11 @@
     fontWeight: null, fontStyle: null, textDecoration: null,
     fontSize: '24', fontFamily: 'Arial, Helvetica, sans-serif',
     color: '#111827', backgroundColor: '#fff2a8'
+  });
+
+  $effect(() => {
+    value;
+    if (getEditor()) updateSelectionState();
   });
 
   const fontFamilies = [
