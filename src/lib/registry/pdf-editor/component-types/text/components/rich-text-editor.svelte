@@ -33,6 +33,20 @@
     });
     return unsubscribe;
   });
+
+  $effect(() => {
+    if (!editor) return;
+    editor.addEventListener('input', handleInput);
+    editor.addEventListener('keyup', updateSelectionState);
+    editor.addEventListener('mouseup', updateSelectionState);
+    editor.addEventListener('focus', updateSelectionState);
+    return () => {
+      editor.removeEventListener('input', handleInput);
+      editor.removeEventListener('keyup', updateSelectionState);
+      editor.removeEventListener('mouseup', updateSelectionState);
+      editor.removeEventListener('focus', updateSelectionState);
+    };
+  });
   let selection: { start: number; end: number } | null = $state(null);
   let fontSize = $state('24');
   let fontFamily = $state('Arial, Helvetica, sans-serif');
