@@ -1,6 +1,6 @@
 import TextComponent from './components/text.svelte';
 import TextOptionsEditor from './components/text-options-editor.svelte';
-import { Type } from 'lucide-svelte';
+import { Heading, AlignLeft, AlignCenter } from '@lucide/svelte';
 import type { PdfComponentTypeRegistrar } from '../../pdf-editor-types';
 
 export function register(registry: PdfComponentTypeRegistrar) {

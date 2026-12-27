@@ -6,7 +6,7 @@
 	import PdfComponentRenderer from './pdf-component-renderer.svelte';
 	import * as ContextMenu from '#lib/components/ui/context-menu';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
-	import { ChevronDown } from 'lucide-svelte';
+	import { ChevronDown, Plus } from '@lucide/svelte';
 
 	const editor = createPdfEditorRepository();
 	const pageId = editor.create('page', { format: 'A4', orientation: 'portrait', padding: 40 });
