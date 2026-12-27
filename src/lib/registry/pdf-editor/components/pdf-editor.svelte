@@ -5,6 +5,7 @@
 	import type { PdfEditorComponent } from '../pdf-editor-types';
 	import PdfComponentRenderer from './pdf-component-renderer.svelte';
 	import * as ContextMenu from '#lib/components/ui/context-menu';
+	import * as AlertDialog from '#lib/components/ui/alert-dialog';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 	import * as Tabs from '#lib/components/ui/tabs';
 	import VariableStructure from '../variables/variable-structure.svelte';
@@ -43,6 +44,9 @@
 	let injectionRepeatRows = $state<PdfVariableRepeatRows>({});
 	let initialDocumentSnapshot = $state('');
 	let comparisonSnapshot = $state('');
+	let unsavedDialogOpen = $state(false);
+	let pendingNavigationUrl = $state<string | null>(null);
+	let bypassUnsavedNavigationGuard = false;
 	const hasUnsavedChanges = $derived(comparisonSnapshot !== initialDocumentSnapshot);
 
 	async function openPdfPreview(document: ReturnType<typeof submit>) {
@@ -400,21 +404,32 @@
 		return () => window.clearTimeout(timeout);
 	});
 
-	function confirmLeaveIfNeeded() {
-		// Navigation checks use a fresh snapshot so the debounce cannot hide a very recent edit.
-		if (getDocumentSnapshot() === initialDocumentSnapshot) return true;
-		return window.confirm('Ce document contient des modifications non enregistrées. Voulez-vous vraiment quitter sans enregistrer ?');
-	}
-
 	function handleBeforeUnload(event: BeforeUnloadEvent) {
 		if (getDocumentSnapshot() === initialDocumentSnapshot) return;
 		event.preventDefault();
 		event.returnValue = '';
 	}
 
-	beforeNavigate(({ cancel }) => {
-		if (!confirmLeaveIfNeeded()) cancel();
+	beforeNavigate(({ cancel, to }) => {
+		if (bypassUnsavedNavigationGuard || getDocumentSnapshot() === initialDocumentSnapshot) return;
+		// External navigations and tab closing remain protected by the browser's native beforeunload prompt.
+		if (!to?.url) return;
+
+		cancel();
+		pendingNavigationUrl = to.url.href;
+		unsavedDialogOpen = true;
 	});
+
+	function leaveWithoutSaving() {
+		if (!pendingNavigationUrl) return;
+		const destination = pendingNavigationUrl;
+		pendingNavigationUrl = null;
+		unsavedDialogOpen = false;
+		bypassUnsavedNavigationGuard = true;
+		void goto(destination).finally(() => {
+			bypassUnsavedNavigationGuard = false;
+		});
+	}
 
 	initialDocumentSnapshot = getDocumentSnapshot();
 	comparisonSnapshot = initialDocumentSnapshot;
@@ -680,6 +695,32 @@
 </ContextMenu.Root>
 
 <VariableInjectionDialog bind:open={injectionDialogOpen} fields={injectionFields} contexts={injectionContexts} bind:values={injectionValues} bind:repeatRows={injectionRepeatRows} onGenerate={previewPdfWithData} />
+
+<AlertDialog.Root bind:open={unsavedDialogOpen}>
+	<AlertDialog.Content class="sm:max-w-md">
+		<AlertDialog.Header>
+			<AlertDialog.Media>
+				<CircleAlert class="size-5 text-amber-600" />
+			</AlertDialog.Media>
+			<AlertDialog.Title>Modifications non enregistrées</AlertDialog.Title>
+			<AlertDialog.Description>
+				Vous avez apporté des modifications à ce document qui n’ont pas été enregistrées.
+				Si vous quittez maintenant, elles seront définitivement perdues.
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel onclick={() => { pendingNavigationUrl = null; }}>
+				Continuer l’édition
+			</AlertDialog.Cancel>
+			<AlertDialog.Action
+				class="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+				onclick={leaveWithoutSaving}
+			>
+				Quitter sans enregistrer
+			</AlertDialog.Action>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>
 
 <style>
 	:global(.pdf-component-node.pdf-editor-node-ctrl-parent) {
