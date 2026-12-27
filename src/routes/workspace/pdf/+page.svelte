@@ -29,8 +29,8 @@
 	}
 </script>
 
-<button onclick={generatePdf}>
+<!-- <button onclick={generatePdf}>
 	Récupérer le document
-</button>
+</button> -->
 
 <PdfEditor bind:this={pdfEditor} />
