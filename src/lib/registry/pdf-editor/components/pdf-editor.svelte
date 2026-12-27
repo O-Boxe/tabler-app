@@ -8,12 +8,14 @@
 	import * as AlertDialog from '#lib/components/ui/alert-dialog';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 	import * as Tabs from '#lib/components/ui/tabs';
+	import * as ButtonGroup from '#lib/components/ui/button-group';
+	import { Popover } from 'bits-ui';
 	import VariableStructure from '../variables/variable-structure.svelte';
 	import VariableInjectionDialog from '../variables/variable-injection-dialog.svelte';
 	import type { PdfVariableStructureItem } from '../variables/variable-structure.svelte';
 	import type { PdfVariableInjectionField, PdfVariableRepeatRows, PdfVariableRepeatRow } from '../variables/variable-injection-form.svelte';
 	import type { PdfVariableRepeatContext } from '../variables/variable-injection-context.svelte';
-	import { ChevronDown, Eye, File, Layers3, Variable, Database, Save, ArrowLeft, CircleAlert, Check, LoaderCircle } from '@lucide/svelte';
+	import { ChevronDown, Eye, File, Layers3, Variable, Database, ArrowLeft, CircleAlert, Check, CheckCheck, RotateCcw, LoaderCircle } from '@lucide/svelte';
 	import { post, put } from '#lib/api.js';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -44,6 +46,8 @@
 	let injectionRepeatRows = $state<PdfVariableRepeatRows>({});
 	let initialDocumentSnapshot = $state('');
 	let comparisonSnapshot = $state('');
+	let originalDocumentSnapshot = $state<SerializedPdfNode | null>(null);
+	let originalDocumentName = $state(initialName);
 	let unsavedDialogOpen = $state(false);
 	let pendingNavigationUrl = $state<string | null>(null);
 	let bypassUnsavedNavigationGuard = false;
@@ -431,8 +435,35 @@
 		});
 	}
 
+	function restoreOriginalDocument() {
+		if (!originalDocumentSnapshot) return;
+
+		const root = editor.get(pageId);
+		if (!root) return;
+
+		for (const childId of [...root.children]) {
+			editor.removeChild(pageId, childId);
+			editor.removeTree(childId);
+		}
+
+		editor.replaceProps(pageId, originalDocumentSnapshot.props ?? {});
+		editor.updateVariables(pageId, originalDocumentSnapshot.variables ?? []);
+
+		for (const child of originalDocumentSnapshot.children ?? []) {
+			editor.addChild(pageId, editor.loadDocument(child));
+		}
+
+		documentName = originalDocumentName;
+		selectComponent(pageId);
+		initialDocumentSnapshot = getDocumentSnapshot();
+		comparisonSnapshot = initialDocumentSnapshot;
+		toast.success('Document restauré à son état initial');
+	}
+
 	initialDocumentSnapshot = getDocumentSnapshot();
 	comparisonSnapshot = initialDocumentSnapshot;
+	originalDocumentSnapshot = structuredClone(submit());
+	originalDocumentName = documentName;
 
 	function refresh(id = selectedId) {
 		selectedComponent = editor.get(id);
@@ -538,10 +569,32 @@
 				</div>
 				<div class="flex shrink-0 items-center gap-1.5">
 					{#if hasUnsavedChanges}
-						<Button variant="ghost" size="sm" class="h-8 gap-1.5 px-2 text-amber-600 hover:text-amber-700" onclick={saveDocument} disabled={savingDocument} title="Modifications non enregistrées">
-							{#if savingDocument}<LoaderCircle class="size-3.5 animate-spin" />{:else}<CircleAlert class="size-3.5" />{/if}
-							<span class="hidden text-[11px] sm:inline">Non enregistré</span>
-						</Button>
+						<ButtonGroup.Root>
+							<Popover.Root>
+								<Popover.Trigger class="inline-flex h-8 items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 text-[11px] font-medium text-amber-700 transition-colors hover:bg-amber-500/15 dark:text-amber-400">
+									<CircleAlert class="size-3.5" />
+									<span>Non enregistré</span>
+								</Popover.Trigger>
+								<Popover.Content align="end" sideOffset={8} class="z-50 w-80 rounded-lg border bg-popover p-4 text-popover-foreground shadow-md">
+									<div class="flex items-start gap-2.5">
+										<CircleAlert class="mt-0.5 size-4 shrink-0 text-amber-600" />
+										<div class="space-y-1">
+											<p class="text-sm font-medium">Modifications non enregistrées</p>
+											<p class="text-xs leading-relaxed text-muted-foreground">Les changements effectués dans cet éditeur ne sont pas encore enregistrés. Si vous quittez ou fermez la page, ils risquent d’être perdus.</p>
+										</div>
+									</div>
+									<div class="mt-3 border-t pt-3">
+										<Button variant="destructive" size="sm" class="w-full gap-2" onclick={restoreOriginalDocument}>
+											<RotateCcw class="size-3.5" />
+											Restaurer la version enregistrée
+										</Button>
+									</div>
+								</Popover.Content>
+							</Popover.Root>
+							<Button variant="outline" size="icon" class="size-8" onclick={saveDocument} disabled={savingDocument} title="Enregistrer les modifications" aria-label="Enregistrer les modifications">
+								{#if savingDocument}<LoaderCircle class="size-4 animate-spin" />{:else}<CheckCheck class="size-4" />{/if}
+							</Button>
+						</ButtonGroup.Root>
 					{:else}
 						<div class="flex h-8 items-center gap-1.5 px-2 text-[11px] text-muted-foreground">
 							<Check class="size-3.5 text-emerald-600" />
