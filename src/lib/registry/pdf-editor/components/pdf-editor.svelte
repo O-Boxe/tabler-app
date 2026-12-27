@@ -14,7 +14,7 @@
 	import type { PdfVariableRepeatContext } from '../variables/variable-injection-context.svelte';
 	import { ChevronDown, Eye, File, Layers3, Variable, Database, Save, ArrowLeft } from '@lucide/svelte';
 	import { post, put } from '#lib/api.js';
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { toast } from 'svelte-sonner';
@@ -41,6 +41,8 @@
 	let injectionDialogOpen = $state(false);
 	let injectionValues = $state<Record<string, string>>({});
 	let injectionRepeatRows = $state<PdfVariableRepeatRows>({});
+	let initialDocumentSnapshot = $state('');
+	const hasUnsavedChanges = $derived(getDocumentSnapshot() !== initialDocumentSnapshot);
 
 	async function openPdfPreview(document: ReturnType<typeof submit>) {
 		const previewWindow = window.open('about:blank', '_blank');
@@ -79,6 +81,7 @@
 				: await post('/pdf/documents', payload);
 			currentDocumentId = saved.uuid;
 			documentName = saved.name;
+			initialDocumentSnapshot = getDocumentSnapshot();
 			toast.success('Document enregistré');
 			if (!documentId) await goto(`/workspace/pdf/${saved.uuid}`, { replaceState: true });
 		} catch (error: any) {
@@ -364,6 +367,28 @@
 		return serialize(pageId);
 	}
 
+	function getDocumentSnapshot() {
+		treeVersion;
+		return JSON.stringify({ name: documentName.trim(), content: submit() });
+	}
+
+	function confirmLeaveIfNeeded() {
+		if (!hasUnsavedChanges) return true;
+		return window.confirm('Ce document contient des modifications non enregistrées. Voulez-vous vraiment quitter sans enregistrer ?');
+	}
+
+	function handleBeforeUnload(event: BeforeUnloadEvent) {
+		if (!hasUnsavedChanges) return;
+		event.preventDefault();
+		event.returnValue = '';
+	}
+
+	beforeNavigate(({ cancel }) => {
+		if (!confirmLeaveIfNeeded()) cancel();
+	});
+
+	initialDocumentSnapshot = getDocumentSnapshot();
+
 	function refresh(id = selectedId) {
 		selectedComponent = editor.get(id);
 		treeVersion += 1;
@@ -408,6 +433,7 @@
 </script>
 
 <svelte:window
+	onbeforeunload={handleBeforeUnload}
 	onkeydown={handleWindowKeydown}
 	onkeyup={handleWindowKeyup}
 	onblur={handleWindowBlur}
@@ -422,7 +448,7 @@
 			class:pdf-editor-ctrl-hover={isCtrlPressed}
 		>
 			<header class="flex flex-wrap items-center gap-2 border-b p-2">
-				<Button variant="ghost" size="icon" onclick={() => goto('/workspace/pdf')} aria-label="Retour aux documents">
+				<Button variant="ghost" size="icon" onclick={() => { if (confirmLeaveIfNeeded()) void goto('/workspace/pdf'); }} aria-label="Retour aux documents">
 					<ArrowLeft class="size-4" />
 				</Button>
 				<div class="w-px h-6 bg-border"></div>
