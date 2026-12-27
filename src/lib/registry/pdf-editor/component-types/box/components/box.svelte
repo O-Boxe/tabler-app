@@ -24,12 +24,66 @@
   const borderStartEndRadius = $derived(Number(component?.props.borderStartEndRadius ?? component?.props.borderRadius ?? 0));
   const borderEndStartRadius = $derived(Number(component?.props.borderEndStartRadius ?? component?.props.borderRadius ?? 0));
   const borderEndEndRadius = $derived(Number(component?.props.borderEndEndRadius ?? component?.props.borderRadius ?? 0));
+
+  const parentId = $derived(repository.findParentId(id));
+  const parentStore = $derived(parentId === undefined ? null : repository.select(parentId));
+  const parent = $derived(parentStore ? $parentStore : undefined);
+  const parentDirection = $derived(String(parent?.props.direction ?? 'column'));
+
+  function dimensionValue(key: string): number {
+    return Number(component?.props[key] ?? 0);
+  }
+
+  function dimensionUnit(key: string): string {
+    return String(component?.props[`${key}Unit`] ?? 'px');
+  }
+
+  function dimension(key: string): string {
+    const value = dimensionValue(key);
+    if (value === 0) return 'auto';
+
+    const unit = dimensionUnit(key);
+    if (unit === 'fr') return 'auto';
+    return `${value}${unit}`;
+  }
+
+  const width = $derived(dimension('width'));
+  const height = $derived(dimension('height'));
+  const minWidth = $derived(
+    dimensionUnit('minWidth') === 'fr' ? '0px' : dimensionValue('minWidth') === 0 ? '0px' : dimension('minWidth')
+  );
+  const maxWidth = $derived(
+    dimensionUnit('maxWidth') === 'fr' ? 'none' : dimensionValue('maxWidth') === 0 ? 'none' : dimension('maxWidth')
+  );
+  const minHeight = $derived(
+    dimensionUnit('minHeight') === 'fr' ? '0px' : dimensionValue('minHeight') === 0 ? '0px' : dimension('minHeight')
+  );
+  const maxHeight = $derived(
+    dimensionUnit('maxHeight') === 'fr' ? 'none' : dimensionValue('maxHeight') === 0 ? 'none' : dimension('maxHeight')
+  );
+
+  // A fraction is represented by flex-grow on the parent's main axis.
+  const widthUsesFraction = $derived(dimensionValue('width') > 0 && dimensionUnit('width') === 'fr' && parentDirection === 'row');
+  const heightUsesFraction = $derived(dimensionValue('height') > 0 && dimensionUnit('height') === 'fr' && parentDirection === 'column');
+  const flexGrow = $derived(
+    widthUsesFraction ? dimensionValue('width') : heightUsesFraction ? dimensionValue('height') : 0
+  );
+  const usesFraction = $derived(widthUsesFraction || heightUsesFraction);
 </script>
 
 {#if component}
   <div
     {...restProps}
     style:display="flex"
+    style:box-sizing="border-box"
+    style:width={width}
+    style:height={height}
+    style:min-width={minWidth}
+    style:max-width={maxWidth}
+    style:min-height={minHeight}
+    style:max-height={maxHeight}
+    style:flex-grow={flexGrow || undefined}
+    style:flex-basis={usesFraction ? '0px' : undefined}
     style:flex-direction={direction}
     style:align-items={alignItems}
     style:justify-content={justifyContent}
