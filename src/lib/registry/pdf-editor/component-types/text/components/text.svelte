@@ -16,19 +16,16 @@
 	let isEditing = $state(false);
 	let interactionsDisabled = false;
 
-	function disableEditorDrag() {
-		if (disabledDragIds.length > 0) return;
-		let currentId: number | undefined = id;
-		while (currentId !== undefined) {
-			repository.disableDrag(currentId);
-			disabledDragIds.push(currentId);
-			currentId = repository.findParentId(currentId);
-		}
+	function disableEditorInteractions() {
+		if (interactionsDisabled) return;
+		repository.disableInteractions();
+		interactionsDisabled = true;
 	}
 
-	function enableEditorDrag() {
-		for (const componentId of disabledDragIds) repository.enableDrag(componentId);
-		disabledDragIds = [];
+	function enableEditorInteractions() {
+		if (!interactionsDisabled) return;
+		repository.enableInteractions();
+		interactionsDisabled = false;
 	}
 
 	function stopEditing() {
@@ -113,12 +110,7 @@
 	}
 
 	function handleOutsidePointerDown(event: PointerEvent) {
-		if (!editor || editor.contains(event.target as Node)) {
-            if (isEditing) {
-    		    event.stopPropagation();
-                return
-            }
-        };
+		if (!editor || editor.contains(event.target as Node)) return;
 
 		const target = event.target;
 		const canvas = document.querySelector('main[data-pdf-editor-canvas]');
@@ -130,7 +122,7 @@
 		// Si le texte a encore le focus, le clic dans le canvas termine l'édition.
 		if (document.activeElement === editor) {
 			stopEditing();
-    		    event.stopPropagation();
+			event.stopPropagation();
 			return;
 		}
 
