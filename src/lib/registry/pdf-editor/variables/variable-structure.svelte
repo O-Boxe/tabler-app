@@ -85,14 +85,14 @@
           }
           return depth;
         })()}
-        <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent" style:padding-left={8 + depth * 14} onclick={() => group.componentId !== undefined && onSelect?.(group.componentId)}>
+        <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent" style:padding-left={`${8 + depth * 14}px`} onclick={() => group.componentId !== undefined && onSelect?.(group.componentId)}>
           <Repeat2 class="size-3.5 shrink-0 text-muted-foreground" />
           <span class="min-w-0 flex-1 truncate font-medium">{group.name}</span>
           <span class="text-[10px] text-muted-foreground">{group.items.length}</span>
           {#if group.componentId !== undefined}<span class="text-[10px] text-muted-foreground">#{group.componentId}</span>{/if}
         </button>
         {#each group.items as item (item.componentId + '-' + item.variable.id)}
-          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent" style:padding-left={22 + depth * 14} onclick={() => onSelect?.(item.componentId)}>
+          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent" style:padding-left={`${22 + depth * 14}px`} onclick={() => onSelect?.(item.componentId)}>
             <Variable class="size-3.5 shrink-0 text-muted-foreground" />
             <span class="min-w-0 flex-1 truncate">{item.variable.name}</span>
             <span class="text-[10px] text-muted-foreground">#{item.componentId}</span>
