@@ -1,15 +1,22 @@
 <script lang="ts">
   import type { PdfComponentRuntimeProps, PdfComponentVariable } from '../../../pdf-editor-types';
   import { renderVariablePreview } from '../../../variables/variable-helpers';
+  import { createPdfTextSegment, normalizePdfTextSegments, type PdfTextSegment } from '../text-content';
 
   let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
-
   const componentStore = repository.select(id);
   const component = $derived($componentStore);
   const variables = $derived((component?.variables ?? []) as PdfComponentVariable[]);
-  const content = $derived(
-    renderVariablePreview(String(component?.props.content ?? 'Texte'), variables)
-  );
+  const textSegments = $derived.by(() => {
+    const stored = component?.props.textSegments;
+    const segments = Array.isArray(stored)
+      ? normalizePdfTextSegments(stored as PdfTextSegment[])
+      : [createPdfTextSegment(String(component?.props.content ?? 'Texte'))];
+    return segments.map((segment) => ({
+      ...segment,
+      content: renderVariablePreview(segment.content, variables)
+    }));
+  });
   const fontSize = $derived(Number(component?.props.fontSize ?? 14));
   const textAlign = $derived(String(component?.props.textAlign ?? 'left'));
   const color = $derived(String(component?.props.color ?? '#111827'));
@@ -30,7 +37,19 @@
   const borderEndEndRadius = $derived(Number(component?.props.borderEndEndRadius ?? component?.props.borderRadius ?? 0));
 
   function px(value: number): string {
-    return `calc(${value} * var(--px) * 1px)`;
+    return 'calc(' + value + ' * var(--px) * 1px)';
+  }
+
+  function inlineStyle(style: PdfTextSegment['style']): string {
+    const declarations: string[] = [];
+    if (style.fontWeight) declarations.push('font-weight: ' + (style.fontWeight === 'bold' ? '700' : style.fontWeight));
+    if (style.fontStyle) declarations.push('font-style: ' + style.fontStyle);
+    if (style.textDecoration) declarations.push('text-decoration: ' + style.textDecoration);
+    if (style.fontSize) declarations.push('font-size: ' + px(Number(style.fontSize)));
+    if (style.fontFamily) declarations.push('font-family: ' + style.fontFamily);
+    if (style.color) declarations.push('color: ' + style.color);
+    if (style.backgroundColor) declarations.push('background-color: ' + style.backgroundColor);
+    return declarations.join('; ');
   }
 </script>
 
@@ -47,6 +66,7 @@
     style:text-align={textAlign}
     style:color={color}
     style:font-synthesis="none"
+    style:white-space="pre-wrap"
     style:padding-block-start={px(paddingBlockStart)}
     style:padding-block-end={px(paddingBlockEnd)}
     style:padding-inline-start={px(paddingInlineStart)}
@@ -63,6 +83,14 @@
     style:border-end-start-radius={px(borderEndStartRadius)}
     style:border-end-end-radius={px(borderEndEndRadius)}
   >
-    {content}
+    {#each textSegments as segment, index (index + '-' + segment.content)}
+      {#if segment.style.link}
+        <a href={String(segment.style.link)} style={inlineStyle(segment.style)}>{segment.content}</a>
+      {:else if Object.keys(segment.style).length > 0}
+        <span style={inlineStyle(segment.style)}>{segment.content}</span>
+      {:else}
+        {segment.content}
+      {/if}
+    {/each}
   </p>
 {/if}

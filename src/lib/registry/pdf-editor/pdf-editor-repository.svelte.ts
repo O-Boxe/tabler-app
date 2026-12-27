@@ -173,6 +173,13 @@ export function createPdfEditorRepository(
         props.content = remapVariableTokens(props.content, variableIds);
       }
 
+      if (Array.isArray(props.textSegments)) {
+        props.textSegments = (props.textSegments as Array<{ content: string; [key: string]: unknown }>).map((segment) => ({
+          ...segment,
+          content: remapVariableTokens(segment.content, variableIds)
+        }));
+      }
+
       const duplicateId = create(original.type, props);
       const variables = (original.variables ?? []).map((variable) => ({
         ...structuredClone(variable),

@@ -1,0 +1,278 @@
+<script lang="ts">
+  import {
+    Bold, Italic, Underline, Strikethrough, Highlighter, Link2, RemoveFormatting
+  } from '@lucide/svelte';
+  import {
+    applyPdfTextStyle,
+    createPdfTextSegment,
+    getPdfTextContent,
+    normalizePdfTextSegments,
+    type PdfTextSegment,
+    type PdfTextStyle,
+    type PdfTextStylePatch
+  } from '../text-content';
+
+  interface Props {
+    value: PdfTextSegment[];
+    onChange: (value: PdfTextSegment[]) => void;
+  }
+
+  let { value, onChange }: Props = $props();
+  let editor: HTMLDivElement;
+  let selection: { start: number; end: number } | null = $state(null);
+  let fontSize = $state('14');
+  let fontFamily = $state('Arial, Helvetica, sans-serif');
+  let textColor = $state('#111827');
+  let highlightColor = $state('#fff2a8');
+
+  const fontFamilies = [
+    { label: 'Arial', value: 'Arial, Helvetica, sans-serif' },
+    { label: 'Inter', value: 'Inter, Arial, sans-serif' },
+    { label: 'Georgia', value: 'Georgia, serif' },
+    { label: 'Times New Roman', value: '"Times New Roman", serif' },
+    { label: 'Courier New', value: '"Courier New", monospace' },
+    { label: 'Verdana', value: 'Verdana, sans-serif' }
+  ];
+
+  function escapeHtml(value: string): string {
+    return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+  }
+
+  function styleToCss(style: PdfTextStyle): string {
+    const entries: string[] = [];
+    if (style.fontWeight) entries.push(`font-weight:${style.fontWeight === 'bold' ? '700' : style.fontWeight}`);
+    if (style.fontStyle) entries.push(`font-style:${style.fontStyle}`);
+    if (style.textDecoration) entries.push(`text-decoration:${style.textDecoration}`);
+    if (style.fontSize) entries.push(`font-size:${style.fontSize}px`);
+    if (style.fontFamily) entries.push(`font-family:${style.fontFamily}`);
+    if (style.color) entries.push(`color:${style.color}`);
+    if (style.backgroundColor) entries.push(`background-color:${style.backgroundColor}`);
+    return entries.join(';');
+  }
+
+  function renderHtml(segments: readonly PdfTextSegment[]): string {
+    return normalizePdfTextSegments(segments).map((segment) => {
+      const style = escapeHtml(JSON.stringify(segment.style));
+      const css = styleToCss(segment.style);
+      return `<span data-pdf-style="${style}" style="${escapeHtml(css)}">${escapeHtml(segment.content).replaceAll('\n', '<br>')}</span>`;
+    }).join('');
+  }
+
+  function collectSegments(root: Node): PdfTextSegment[] {
+    const result: PdfTextSegment[] = [];
+    const walk = (node: Node, inherited: PdfTextStyle = {}) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const text = node.textContent ?? '';
+        if (text) result.push(createPdfTextSegment(text, inherited));
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node as HTMLElement;
+      if (element.tagName === 'BR') {
+        result.push(createPdfTextSegment('\n', inherited));
+        return;
+      }
+      let style = inherited;
+      const rawStyle = element.dataset.pdfStyle;
+      if (rawStyle) {
+        try { style = { ...inherited, ...JSON.parse(rawStyle) as PdfTextStyle }; } catch { /* ignore malformed editor metadata */ }
+      }
+      element.childNodes.forEach((child) => walk(child, style));
+    };
+    root.childNodes.forEach((node, index) => {
+      if (index > 0 && node instanceof HTMLElement && ['DIV', 'P'].includes(node.tagName)) {
+        result.push(createPdfTextSegment('\\n'));
+      }
+      walk(node);
+    });
+    return normalizePdfTextSegments(result);
+  }
+
+  function getSelectionOffsets(): { start: number; end: number } | null {
+    if (!editor) return null;
+    const active = window.getSelection();
+    if (!active || active.rangeCount === 0 || !editor.contains(active.anchorNode)) return null;
+    const range = active.getRangeAt(0);
+    const before = range.cloneRange();
+    before.selectNodeContents(editor);
+    before.setEnd(range.startContainer, range.startOffset);
+    const selected = range.toString();
+    const start = before.toString().length;
+    return { start, end: start + selected.length };
+  }
+
+  function restoreSelection(start: number, end: number) {
+    if (!editor) return;
+    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+    let node: Node | null;
+    let cursor = 0;
+    let startNode: Node | null = null;
+    let endNode: Node | null = null;
+    let startOffset = 0;
+    let endOffset = 0;
+
+    while ((node = walker.nextNode())) {
+      const length = node.textContent?.length ?? 0;
+      if (!startNode && start <= cursor + length) {
+        startNode = node;
+        startOffset = Math.max(0, start - cursor);
+      }
+      if (end <= cursor + length) {
+        endNode = node;
+        endOffset = Math.max(0, end - cursor);
+        break;
+      }
+      cursor += length;
+    }
+
+    if (!startNode || !endNode) return;
+    const range = document.createRange();
+    range.setStart(startNode, Math.min(startOffset, startNode.textContent?.length ?? 0));
+    range.setEnd(endNode, Math.min(endOffset, endNode.textContent?.length ?? 0));
+    const active = window.getSelection();
+    active?.removeAllRanges();
+    active?.addRange(range);
+    updateSelectionState();
+  }
+
+  function updateSelectionState() {
+    selection = getSelectionOffsets();
+  }
+
+  function syncExternalValue(segments: readonly PdfTextSegment[]) {
+    if (!editor) return;
+    const html = renderHtml(segments);
+    if (editor.innerHTML !== html) editor.innerHTML = html;
+  }
+
+  $effect(() => {
+    const next = value;
+    if (editor) syncExternalValue(next);
+  });
+
+  function handleInput() {
+    if (!editor) return;
+    onChange(collectSegments(editor));
+    updateSelectionState();
+  }
+
+  function applyStyle(patch: PdfTextStylePatch) {
+    const range = getSelectionOffsets() ?? selection;
+    if (!range || range.start === range.end) return;
+    const next = applyPdfTextStyle(collectSegments(editor), range.start, range.end, patch);
+    onChange(next);
+    editor.innerHTML = renderHtml(next);
+    requestAnimationFrame(() => restoreSelection(range.start, range.end));
+  }
+
+  function toggleMark(property: string, value: string, defaultValue?: string) {
+    const range = getSelectionOffsets() ?? selection;
+    if (!range || range.start === range.end) return;
+    const segments = collectSegments(editor);
+    const allActive = segments.every((segment, index, array) => {
+      const segmentStart = array.slice(0, index).reduce((sum, item) => sum + item.content.length, 0);
+      const segmentEnd = segmentStart + segment.content.length;
+      return segmentEnd <= range.start || segmentStart >= range.end || segment.style[property] === value;
+    });
+    applyStyle({ [property]: allActive ? null : (defaultValue ?? value) });
+  }
+
+  function applyLink() {
+    const url = window.prompt('Adresse du lien (https://…)');
+    if (!url) return;
+    if (!/^(https?:\\/\\/|mailto:)/i.test(url)) {
+      window.alert('Utilise une adresse http, https ou mailto.');
+      return;
+    }
+    applyStyle({ link: url, color: '#2563eb', textDecoration: 'underline' });
+  }
+
+  function clearFormatting() {
+    const range = getSelectionOffsets() ?? selection;
+    if (!range || range.start === range.end) return;
+    const segments = collectSegments(editor);
+    const next = applyPdfTextStyle(segments, range.start, range.end, {
+      fontWeight: null, fontStyle: null, textDecoration: null, fontSize: null,
+      fontFamily: null, color: null, backgroundColor: null, link: null
+    });
+    onChange(next);
+    editor.innerHTML = renderHtml(next);
+    requestAnimationFrame(() => restoreSelection(range.start, range.end));
+  }
+
+  function onToolbarMouseDown(event: MouseEvent) {
+    updateSelectionState();
+    if ((event.target as HTMLElement).closest('button')) event.preventDefault();
+  }
+
+  function setFontSize(value: string) {
+    fontSize = value;
+    applyStyle({ fontSize: Number(value) });
+  }
+
+  function setFontFamily(value: string) {
+    fontFamily = value;
+    applyStyle({ fontFamily: value });
+  }
+
+  function setTextColor(value: string) {
+    textColor = value;
+    applyStyle({ color: value });
+  }
+
+  function setHighlight(value: string) {
+    highlightColor = value;
+    applyStyle({ backgroundColor: value });
+  }
+</script>
+
+<div class="overflow-hidden rounded-md border bg-background">
+  <div role="toolbar" aria-label="Mise en forme du texte" class="flex flex-wrap items-center gap-1 border-b bg-muted/40 p-1.5" onmousedown={onToolbarMouseDown}>
+    <button type="button" class="tool-button" aria-label="Gras" title="Gras" onclick={() => toggleMark('fontWeight', 'bold')}><Bold size={15} /></button>
+    <button type="button" class="tool-button" aria-label="Italique" title="Italique" onclick={() => toggleMark('fontStyle', 'italic')}><Italic size={15} /></button>
+    <button type="button" class="tool-button" aria-label="Souligné" title="Souligné" onclick={() => toggleMark('textDecoration', 'underline')}><Underline size={15} /></button>
+    <button type="button" class="tool-button" aria-label="Barré" title="Barré" onclick={() => toggleMark('textDecoration', 'line-through')}><Strikethrough size={15} /></button>
+    <span class="mx-1 h-5 w-px bg-border"></span>
+    <select class="tool-select w-[74px]" aria-label="Taille de police" value={fontSize} onchange={(event) => setFontSize(event.currentTarget.value)}>
+      {#each ['8','9','10','11','12','13','14','16','18','20','24','28','32','36','48','64'] as size}<option value={size}>{size} px</option>{/each}
+    </select>
+    <select class="tool-select min-w-0 flex-1" aria-label="Police" value={fontFamily} onchange={(event) => setFontFamily(event.currentTarget.value)}>
+      {#each fontFamilies as font}<option value={font.value}>{font.label}</option>{/each}
+    </select>
+    <label class="tool-button relative" title="Couleur du texte" aria-label="Couleur du texte">
+      <span class="text-xs font-bold">A</span><input class="absolute inset-0 h-full w-full cursor-pointer opacity-0" type="color" value={textColor} onchange={(event) => setTextColor(event.currentTarget.value)} />
+      <span class="absolute bottom-1 left-1 right-1 h-1 rounded" style:background={textColor}></span>
+    </label>
+    <label class="tool-button relative" title="Surlignage" aria-label="Surlignage">
+      <Highlighter size={15} /><input class="absolute inset-0 h-full w-full cursor-pointer opacity-0" type="color" value={highlightColor} onchange={(event) => setHighlight(event.currentTarget.value)} />
+    </label>
+    <span class="mx-1 h-5 w-px bg-border"></span>
+    <button type="button" class="tool-button" aria-label="Lien" title="Ajouter un lien" onclick={applyLink}><Link2 size={15} /></button>
+    <button type="button" class="tool-button" aria-label="Effacer le formatage" title="Effacer le formatage" onclick={clearFormatting}><RemoveFormatting size={15} /></button>
+  </div>
+
+  <div
+    bind:this={editor}
+    class="rich-text-input min-h-28 max-h-72 overflow-y-auto px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    contenteditable="true"
+    role="textbox"
+    aria-label="Éditeur de texte enrichi"
+    aria-multiline="true"
+    oninput={handleInput}
+    onkeyup={updateSelectionState}
+    onmouseup={updateSelectionState}
+    onfocus={updateSelectionState}
+  ></div>
+  <div class="flex items-center justify-between border-t bg-muted/30 px-2 py-1 text-[10px] text-muted-foreground">
+    <span>Sélectionne un passage pour appliquer un style.</span>
+    <span>{getPdfTextContent(value).length} caractères</span>
+  </div>
+</div>
+
+<style>
+  .tool-button { display: inline-flex; height: 28px; width: 28px; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 5px; color: hsl(var(--foreground)); }
+  .tool-button:hover { background: hsl(var(--accent)); }
+  .tool-select { height: 28px; border: 1px solid hsl(var(--border)); border-radius: 5px; background: hsl(var(--background)); padding: 0 5px; font-size: 11px; outline: none; }
+  .rich-text-input :global(span) { white-space: pre-wrap; }
+</style>
