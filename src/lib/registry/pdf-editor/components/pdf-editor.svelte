@@ -165,9 +165,19 @@
 		refresh(selectedComponent.id);
 	}
 
-	function moveComponent(componentId: number, targetParentId: number) {
+	function moveComponent(
+		componentId: number,
+		targetId: number,
+		position: 'inside' | 'before' | 'after'
+	) {
 		if (componentId === pageId) return;
-		editor.moveComponent(componentId, targetParentId);
+
+		if (position === 'inside') {
+			editor.moveComponent(componentId, targetId);
+		} else {
+			editor.moveComponentRelative(componentId, targetId, position);
+		}
+
 		selectComponent(componentId);
 	}
 

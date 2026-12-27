@@ -80,13 +80,22 @@
   function handleDrop(event: DragEvent) {
     event.preventDefault();
     event.stopPropagation();
-    const position = dropPosition;
-    dropPosition = null;
 
+    const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const position = canAcceptChildren
+      ? 'inside'
+      : event.clientY < bounds.top + bounds.height / 2
+        ? 'before'
+        : 'after';
     const sourceId = Number(event.dataTransfer?.getData('text/plain'));
-    if (position && Number.isSafeInteger(sourceId) && sourceId > 0 && sourceId !== componentId) {
+
+    // Keep the insertion marker aligned with the actual release position.
+    dropPosition = position;
+    if (Number.isSafeInteger(sourceId) && sourceId > 0 && sourceId !== componentId) {
       onMove?.(sourceId, componentId, position);
     }
+
+    dropPosition = null;
   }
 
   function handleDragEnd() {
