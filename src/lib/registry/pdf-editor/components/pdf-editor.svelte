@@ -401,12 +401,13 @@
 	});
 
 	function confirmLeaveIfNeeded() {
-		if (!hasUnsavedChanges) return true;
+		// Navigation checks use a fresh snapshot so the debounce cannot hide a very recent edit.
+		if (getDocumentSnapshot() === initialDocumentSnapshot) return true;
 		return window.confirm('Ce document contient des modifications non enregistrées. Voulez-vous vraiment quitter sans enregistrer ?');
 	}
 
 	function handleBeforeUnload(event: BeforeUnloadEvent) {
-		if (!hasUnsavedChanges) return;
+		if (getDocumentSnapshot() === initialDocumentSnapshot) return;
 		event.preventDefault();
 		event.returnValue = '';
 	}
