@@ -2,6 +2,7 @@
   import * as Button from '#lib/components/ui/button';
   import { Input } from '#lib/components/ui/input';
   import { Plus, Trash2, Repeat2, ChevronRight } from '@lucide/svelte';
+  import VariableInjectionContext from './variable-injection-context.svelte';
   import type { PdfVariableInjectionField, PdfVariableRepeatRow } from './variable-injection-form.svelte';
 
   export interface PdfVariableRepeatContext {
@@ -90,7 +91,7 @@
                 <div class="flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
                   <ChevronRight class="size-3" />Sous-répétition de « {context.name} »
                 </div>
-                <svelte:self
+                <VariableInjectionContext
                   context={child}
                   {contexts}
                   {fields}
