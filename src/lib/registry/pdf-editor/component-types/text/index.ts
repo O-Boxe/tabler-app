@@ -19,3 +19,5 @@ export function register(registry: PdfComponentTypeRegistrar) {
     ]
   });
 }
+
+export * from './text-content';
