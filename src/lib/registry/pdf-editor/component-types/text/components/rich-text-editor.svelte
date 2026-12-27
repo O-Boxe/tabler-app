@@ -181,7 +181,7 @@
   function applyLink() {
     const url = window.prompt('Adresse du lien (https://…)');
     if (!url) return;
-    if (!/^(https?:\\/\\/|mailto:)/i.test(url)) {
+    if (!(url.startsWith('https://') || url.startsWith('http://') || url.startsWith('mailto:'))) {
       window.alert('Utilise une adresse http, https ou mailto.');
       return;
     }
