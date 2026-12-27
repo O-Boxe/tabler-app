@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PdfComponentRuntimeProps, PdfComponentVariable } from '../../../pdf-editor-types';
-  import { createPdfTextSegment, createPdfTextSegmentsFromContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
+  import { createPdfTextSegmentsFromContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
 
   let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
   const componentStore = repository.select(id);
@@ -36,7 +36,7 @@
     return 'calc(' + value + ' * var(--px) * 1px)';
   }
 
-  function inlineStyle(style: PdfTextSegment['style']): string {
+  function inlineStyle(style: PdfRichTextSegment['style']): string {
     const declarations: string[] = [];
     if (style.fontWeight) declarations.push('font-weight: ' + (style.fontWeight === 'bold' ? '700' : style.fontWeight));
     if (style.fontStyle) declarations.push('font-style: ' + style.fontStyle);
