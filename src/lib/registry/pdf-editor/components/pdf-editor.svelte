@@ -694,11 +694,11 @@
 
 <AlertDialog.Root bind:open={unsavedDialogOpen}>
 	<AlertDialog.Content class="sm:max-w-md">
-		<AlertDialog.Header>
-			<AlertDialog.Media>
-				<CircleAlert class="size-5 text-amber-600" />
-			</AlertDialog.Media>
-			<AlertDialog.Title>Modifications non enregistrées</AlertDialog.Title>
+		<AlertDialog.Header class="gap-2">
+			<AlertDialog.Title class="flex items-center gap-2">
+				<CircleAlert class="size-5 shrink-0 text-amber-600" />
+				Modifications non enregistrées
+			</AlertDialog.Title>
 			<AlertDialog.Description>
 				Vous avez apporté des modifications à ce document qui n’ont pas été enregistrées.
 				Si vous quittez maintenant, elles seront définitivement perdues.
@@ -708,10 +708,7 @@
 			<AlertDialog.Cancel onclick={() => { pendingNavigationUrl = null; }}>
 				Continuer l’édition
 			</AlertDialog.Cancel>
-			<AlertDialog.Action
-				class="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-				onclick={leaveWithoutSaving}
-			>
+			<AlertDialog.Action variant="destructive" onclick={leaveWithoutSaving}>
 				Quitter sans enregistrer
 			</AlertDialog.Action>
 		</AlertDialog.Footer>
