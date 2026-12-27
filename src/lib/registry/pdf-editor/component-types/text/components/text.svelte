@@ -14,18 +14,6 @@
     return registerPdfTextEditor(id, target);
   });
 
-  $effect(() => {
-    const target = editor;
-    const segments = textSegments;
-    if (!target) return;
-    if (skipNextExternalSync) {
-      skipNextExternalSync = false;
-      return;
-    }
-    const html = renderPdfTextEditorHtml(segments);
-    if (target.innerHTML !== html) target.innerHTML = html;
-  });
-
   function handleInput() {
     if (!editor) return;
     const next = collectPdfTextEditorSegments(editor);
@@ -49,6 +37,18 @@
       : createPdfTextSegmentsFromContent(String(component?.props.content ?? 'Texte'), variables);
     return resolvePdfVariablePreview(segments, variables);
   });
+  $effect(() => {
+    const target = editor;
+    const segments = textSegments;
+    if (!target) return;
+    if (skipNextExternalSync) {
+      skipNextExternalSync = false;
+      return;
+    }
+    const html = renderPdfTextEditorHtml(segments);
+    if (target.innerHTML !== html) target.innerHTML = html;
+  });
+
   const fontSize = $derived.by(() => {
     const segmentSizes = textSegments
       .map((segment) => Number(segment.style.fontSize))
