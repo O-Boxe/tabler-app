@@ -46,16 +46,20 @@
     return `calc(${value} * var(--px) * 1px)`;
   }
 
-  // contentHeight is measured without either vertical padding, so every page
-  // (including the first one) has the same usable content height.
-  const pageContentCapacity = $derived(
+  // The first page starts after the top padding but may use the space down
+  // to the page's bottom edge. Following pages reserve both vertical paddings.
+  const firstPageContentCapacity = $derived(
+    Math.max(1, pageHeight - paddingBlockStart * pixelScale)
+  );
+  const followingPageContentCapacity = $derived(
     Math.max(1, pageHeight - (paddingBlockStart + paddingBlockEnd) * pixelScale)
   );
-  const pageBreaks = $derived(
-    contentHeight > pageContentCapacity
-      ? Math.ceil((contentHeight - pageContentCapacity) / pageContentCapacity)
-      : 0
-  );
+  const pageBreaks = $derived.by(() => {
+    if (contentHeight <= firstPageContentCapacity) return 0;
+
+    const remainingContent = contentHeight - firstPageContentCapacity;
+    return 1 + Math.ceil(remainingContent / followingPageContentCapacity);
+  });
 
   // Keep the page geometry and content measurement in the same CSS-pixel scale.
   $effect(() => {
