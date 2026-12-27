@@ -1,5 +1,5 @@
 import BoxComponent from './components/box.svelte';
-import { Columns2, Rows2, PanelsTopLeft } from '@lucide/svelte';
+import { Box } from '@lucide/svelte';
 import type { PdfComponentTypeRegistrar } from '../../pdf-editor-types';
 
 export function register(registry: PdfComponentTypeRegistrar) {
