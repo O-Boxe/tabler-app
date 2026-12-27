@@ -1,5 +1,8 @@
 <script lang="ts">
   import { getAncestorRepetitionContexts } from '../../variables/variable-context';
+  import * as Button from '#lib/components/ui/button';
+  import * as Select from '#lib/components/ui/select';
+  import { Input } from '#lib/components/ui/input';
   import type { PdfEditorMenuRuntimeProps, PdfIteration } from '../../pdf-editor-types';
 
   let { componentId, repository, onUpdate }: PdfEditorMenuRuntimeProps = $props();
@@ -37,19 +40,15 @@
           Ce Box crée un contexte logique pour chaque élément répété.
         </p>
       </div>
-      <button
-        type="button"
-        class="rounded-md border px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
-        onclick={() => onUpdate({ repetition: undefined })}
-      >
+      <Button.Root type="button" variant="outline" size="sm" class="h-7 px-2 text-[11px]" onclick={() => onUpdate({ repetition: undefined })}>
         Désactiver
-      </button>
+      </Button.Root>
     </div>
 
     <label class="block space-y-1.5">
       <span class="text-xs font-medium">Nom du contexte</span>
-      <input
-        class="h-8 w-full rounded-md border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      <Input
+        class="h-8 w-full px-2 text-xs"
         value={repetition.contextName}
         placeholder="Ex. Ligne de facture"
         oninput={(event) => updateRepetition({ contextName: event.currentTarget.value })}
@@ -58,18 +57,17 @@
 
     <label class="block space-y-1.5">
       <span class="text-xs font-medium">Contexte parent</span>
-      <select
-        class="h-8 w-full rounded-md border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        value={repetition.parentContextId ?? ''}
-        onchange={(event) => setParentContext(event.currentTarget.value)}
-      >
-        {#if repetition.parentContextId && !contexts.some((context) => context.id === repetition.parentContextId)}
-          <option value={repetition.parentContextId} disabled>Contexte indisponible</option>
-        {/if}
-        {#each contexts as context (context.id ?? 'global')}
-          <option value={context.id ?? ''}>{context.name}</option>
-        {/each}
-      </select>
+      <Select.Root type="single" value={repetition.parentContextId ?? ''} onValueChange={(next) => setParentContext(next ?? '')}>
+        <Select.Trigger size="sm" class="h-8 w-full text-xs"><Select.Value placeholder="Contexte global" /></Select.Trigger>
+        <Select.Content>
+          {#if repetition.parentContextId && !contexts.some((context) => context.id === repetition.parentContextId)}
+            <Select.Item value={repetition.parentContextId} label="Contexte indisponible" disabled>Contexte indisponible</Select.Item>
+          {/if}
+          {#each contexts as context (context.id ?? 'global')}
+            <Select.Item value={context.id ?? ''} label={context.name} class="text-xs">{context.name}</Select.Item>
+          {/each}
+        </Select.Content>
+      </Select.Root>
       {#if repetition.parentContextId && !contexts.some((context) => context.id === repetition.parentContextId)}
         <span class="block text-[10px] text-destructive">Le contexte parent n'est plus accessible depuis cet emplacement. La référence est conservée.</span>
       {/if}
@@ -82,13 +80,9 @@
       <p class="text-xs text-muted-foreground">
         Ce conteneur est actuellement statique. Active la répétition pour déclarer un nouveau contexte.
       </p>
-      <button
-        type="button"
-        class="flex h-8 w-full items-center justify-center rounded-md border border-dashed text-xs font-medium hover:bg-muted"
-        onclick={createRepetition}
-      >
+      <Button.Root type="button" variant="outline" class="h-8 w-full border-dashed text-xs" onclick={createRepetition}>
         Activer la répétition
-      </button>
+      </Button.Root>
     </div>
   {/if}
 </section>
