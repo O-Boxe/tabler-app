@@ -105,14 +105,13 @@
     if (!editor || editor.contains(event.target as Node)) return;
 
     const target = event.target;
-    const clickedInsideMain = target instanceof Element && target.closest('main[data-pdf-editor]');
+    const canvas = document.querySelector('main[data-pdf-editor-canvas]');
+    const clickedInsideCanvas = target instanceof Node && canvas?.contains(target);
 
-    // Les clics dans les options (hors du main) ne terminent pas l'édition :
-    // le drag reste désactivé pendant qu'on modifie les propriétés du texte.
-    if (!clickedInsideMain) return;
+    // Les interactions dans les panneaux et les options restent natives.
+    if (!clickedInsideCanvas) return;
 
-    // Un clic dans le canvas/main alors que le texte a perdu le focus
-    // doit simplement remettre le focus sur l'éditeur.
+    // Dans le canvas, un clic hors du texte remet le focus sur celui-ci.
     event.preventDefault();
     requestAnimationFrame(() => {
       editor?.focus();
