@@ -157,6 +157,13 @@
     z-index: 1;
   }
 
+  /* Ctrl + hover selects the immediate parent as a drop/selection target. */
+  :global(.pdf-editor-ctrl-hover .pdf-component-node:has(> .pdf-component-node:hover):not(:has(> .pdf-component-node:has(> .pdf-component-node:hover)))) {
+    outline: 1.5px solid var(--primary);
+    outline-offset: 2px;
+    z-index: 3;
+  }
+
   :global(.pdf-component-node.pdf-editor-node-drop-target) {
     outline: 1px dashed var(--primary);
     z-index: 2;

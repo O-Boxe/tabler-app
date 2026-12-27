@@ -11,6 +11,19 @@
   let selectedId = $state<number>(pageId);
   let selectedComponent = $state<PdfEditorComponent | undefined>(editor.get(pageId));
   let treeVersion = $state(0);
+  let isCtrlPressed = $state(false);
+
+  function handleWindowKeydown(event: KeyboardEvent) {
+    if (event.key === 'Control') isCtrlPressed = true;
+  }
+
+  function handleWindowKeyup(event: KeyboardEvent) {
+    if (event.key === 'Control') isCtrlPressed = false;
+  }
+
+  function handleWindowBlur() {
+    isCtrlPressed = false;
+  }
 
   const definitions = pdfComponentTypeRegistry.selectAll();
   const selectedDefinition = $derived(
@@ -94,7 +107,9 @@
   }
 </script>
 
-<div class="flex h-[calc(100vh-4rem)] min-h-[620px] flex-col overflow-hidden rounded-lg border bg-background text-foreground">
+<svelte:window onkeydown={handleWindowKeydown} onkeyup={handleWindowKeyup} onblur={handleWindowBlur} />
+
+<div class="pdf-editor-root flex h-[calc(100vh-4rem)] min-h-[620px] flex-col overflow-hidden rounded-lg border bg-background text-foreground" class:pdf-editor-ctrl-hover={isCtrlPressed}>
   <header class="flex min-h-14 items-center justify-between gap-3 border-b px-4">
     <div class="flex items-center gap-2">
       <div class="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">PDF</div>
