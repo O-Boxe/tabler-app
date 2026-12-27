@@ -4,6 +4,7 @@ import {
   createPdfTextSegment,
   createPdfVariableTextSegment,
   createPdfTextSegmentsFromContent,
+  expandPdfTextSelectionToVariables,
   getPdfTextContent,
   normalizePdfTextSegments,
   removePdfTextStyle,
@@ -218,5 +219,18 @@ describe('PDF rich text segments', () => {
       createPdfVariableTextSegment('abc-123', '{{customer_name}}'),
       createPdfTextSegment('!')
     ]);
+  });
+
+  it('expands a partial selection to the complete variable boundaries', () => {
+    const segments = [
+      createPdfTextSegment('Hello '),
+      createPdfVariableTextSegment('customer-id', '{{customer_name}}'),
+      createPdfTextSegment('!')
+    ];
+
+    expect(expandPdfTextSelectionToVariables(segments, 9, 12)).toEqual({
+      start: 6,
+      end: 23
+    });
   });
 });
