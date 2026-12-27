@@ -448,7 +448,7 @@
 			class:pdf-editor-ctrl-hover={isCtrlPressed}
 		>
 			<header class="flex flex-wrap items-center gap-2 border-b p-2">
-				<Button variant="ghost" size="icon" onclick={() => { if (confirmLeaveIfNeeded()) void goto('/workspace/pdf'); }} aria-label="Retour aux documents">
+				<Button variant="ghost" size="icon" onclick={() => void goto('/workspace/pdf')} aria-label="Retour aux documents">
 					<ArrowLeft class="size-4" />
 				</Button>
 				<div class="w-px h-6 bg-border"></div>
