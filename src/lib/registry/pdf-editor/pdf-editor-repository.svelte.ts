@@ -45,7 +45,8 @@ export function createPdfEditorRepository(
     }
     return id;
   }
-\n  function updateProps(id: number, props: Record<string, unknown>) {
+
+  function updateProps(id: number, props: Record<string, unknown>) {
     const component = components.get(id);
     if (!component) return;
     components.update(id, { props: { ...component.props, ...props } });
