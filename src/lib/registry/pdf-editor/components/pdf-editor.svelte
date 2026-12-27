@@ -6,11 +6,9 @@
 	import PdfComponentRenderer from './pdf-component-renderer.svelte';
 	import * as ContextMenu from '#lib/components/ui/context-menu';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
-	import { ChevronDown, File } from '@lucide/svelte';
+	import { ChevronDown, Eye, File } from '@lucide/svelte';
 	import { post } from '#lib/api.js';
-	import { Button } from '#lib/components/ui/button/index.ts';
-	import { Separator } from '#lib/components/ui/separator/index.ts';
-
+	
 	const editor = createPdfEditorRepository();
 	const pageId = editor.create('page', { format: 'A4', orientation: 'portrait', padding: 40 });
 
@@ -22,22 +20,30 @@
 	let contextMenuOpen = $state(false);
 	let contextTargetId = $state<number | null>(null);
 
-	async function generatePdf() {
-		const document = submit();
+	async function previewPdf() {
+		// Open the tab synchronously from the menu interaction to avoid popup blockers.
+		const previewWindow = window.open('about:blank', '_blank');
+		if (!previewWindow) {
+			throw new Error('Le navigateur a bloqué la fenêtre d’aperçu PDF.');
+		}
 
-		const blob = await post('/pdf', { document }, { responseType: 'blob' });
+		previewWindow.opener = null;
 
-		const url = URL.createObjectURL(blob);
+		try {
+			const document = submit();
+			const blob = await post('/pdf', { document }, { responseType: 'blob' });
+			const pdfBlob = blob instanceof Blob
+				? blob
+				: new Blob([blob], { type: 'application/pdf' });
+			const url = URL.createObjectURL(pdfBlob);
 
-		const link = window.document.createElement('a');
-		link.href = url;
-		link.download = 'document.pdf';
-
-		window.document.body.appendChild(link);
-		link.click();
-		link.remove();
-
-		setTimeout(() => URL.revokeObjectURL(url), 1000);
+			previewWindow.location.href = url;
+			// Keep the URL alive long enough for the browser PDF viewer to load it.
+			window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+		} catch (error) {
+			previewWindow.close();
+			throw error;
+		}
 	}
 
 	function clearCtrlHover() {
@@ -247,10 +253,20 @@
 			class:pdf-editor-ctrl-hover={isCtrlPressed}
 		>
 			<header class="flex items-center gap-1 border-b p-1">
-                <Button variant="ghost" size="icon-xs">
-                    <File></File>
-                </Button>
-                <Separator orientation="vertical" class=""></Separator>
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger class="inline-flex h-8 items-center gap-2 rounded-md px-2.5 text-xs font-medium hover:bg-muted">
+						<File class="size-4" />
+						<span>Fichier</span>
+						<ChevronDown class="size-3.5 text-muted-foreground" />
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="start" class="w-52">
+						<DropdownMenu.Item onSelect={() => void previewPdf()}>
+							<Eye class="mr-2 size-4" />
+							Aperçu PDF
+					</DropdownMenu.Item>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+				<div class="mx-1 h-5 w-px bg-border"></div>
 				{#each $definitions.filter((definition) => definition.presets.length > 0) as definition (definition.type)}
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger
