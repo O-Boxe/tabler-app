@@ -22,7 +22,7 @@
 	} = $props();
 
 	const componentStore = $derived(repository.select(componentId));
-	const dragEnabled = $derived(repository.isDragEnabled(componentId));
+	const interactionsEnabled = $derived(repository.areInteractionsEnabled());
 	let dropPosition = $state<'inside' | 'before' | 'after' | null>(null);
 	let dropAxis = $state<'vertical' | 'horizontal'>('vertical');
 
@@ -38,6 +38,8 @@
 	function handleClick(event: MouseEvent) {
 		event.stopPropagation();
 
+		if (!interactionsEnabled) return;
+
 		if (event.ctrlKey) {
 			const parentId = repository.findParentId(componentId);
 			onSelect?.(parentId ?? componentId);
@@ -48,7 +50,7 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
-		if (event.key !== 'Enter' && event.key !== ' ') return;
+		if (!interactionsEnabled || (event.key !== 'Enter' && event.key !== ' ')) return;
 		event.preventDefault();
 		event.stopPropagation();
 		onSelect?.(componentId);
@@ -56,7 +58,7 @@
 
 	function handleDragStart(event: DragEvent) {
 		event.stopPropagation();
-		if (!dragEnabled || (event.target as HTMLElement).closest('[contenteditable="true"]')) {
+		if (!interactionsEnabled || (event.target as HTMLElement).closest('[contenteditable="true"]')) {
 			event.preventDefault();
 			return;
 		}
@@ -95,6 +97,7 @@
 	}
 
 	function handleDragOver(event: DragEvent) {
+		if (!interactionsEnabled) return;
 		event.preventDefault();
 		event.stopPropagation();
 		const drop = getDropPosition(event);
@@ -109,6 +112,7 @@
 	}
 
 	function handleDrop(event: DragEvent) {
+		if (!interactionsEnabled) return;
 		event.preventDefault();
 		event.stopPropagation();
 
@@ -171,7 +175,7 @@
 		ondragleave: handleDragLeave,
 		ondrop: handleDrop,
 		ondragend: handleDragEnd,
-		draggable: dragEnabled,
+		draggable: interactionsEnabled,
 		tabindex: 0,
 		role: 'group',
 		'aria-label': 'Sélectionner le composant'
