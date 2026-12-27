@@ -9,7 +9,7 @@
 	import * as Tabs from '#lib/components/ui/tabs';
 	import VariableStructure from '../variables/variable-structure.svelte';
 	import VariableInjectionDialog from '../variables/variable-injection-dialog.svelte';
-	import type { PdfVariableStructureItem } from '../variables/variable-structure.svelte';
+	import type { PdfVariableStructureItem, PdfVariableStructureContext } from '../variables/variable-structure.svelte';
 	import type { PdfVariableInjectionField, PdfVariableRepeatRows, PdfVariableRepeatRow } from '../variables/variable-injection-form.svelte';
 	import type { PdfVariableRepeatContext } from '../variables/variable-injection-context.svelte';
 	import { ChevronDown, Eye, File, Layers3, Variable, Database } from '@lucide/svelte';
@@ -267,7 +267,8 @@
 				if (repetition?.id) contexts.push({
 					id: repetition.id,
 					name: repetition.contextName || 'Répétition sans nom',
-					parentContextId: repetition.parentContextId ?? null
+					parentContextId: repetition.parentContextId ?? null,
+					componentId: component.id
 				});
 			}
 			component.children.forEach(visit);
@@ -444,7 +445,7 @@
 							</div>
 						</Tabs.Content>
 						<Tabs.Content value="variables" class="mt-0">
-							<VariableStructure items={variableItems} onSelect={(id) => { selectComponent(id); leftPanelTab = 'layers'; }} />
+							<VariableStructure items={variableItems} contexts={injectionContexts} onSelect={(id) => { selectComponent(id); leftPanelTab = 'layers'; }} />
 						</Tabs.Content>
 					</Tabs.Root>
 				</aside>
