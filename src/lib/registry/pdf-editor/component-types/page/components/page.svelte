@@ -46,20 +46,18 @@
     return `calc(${value} * var(--px) * 1px)`;
   }
 
-  // The first page only reserves its bottom padding because content starts
-  // after the top padding. Every following page reserves both vertical paddings.
-  const firstPageContentHeight = $derived(Math.max(1, pageHeight - paddingBlockEnd * pixelScale));
-  const nextPageContentHeight = $derived(
+  // contentHeight is measured without either vertical padding, so every page
+  // (including the first one) has the same usable content height.
+  const pageContentCapacity = $derived(
     Math.max(1, pageHeight - (paddingBlockStart + paddingBlockEnd) * pixelScale)
   );
   const pageBreaks = $derived(
-    contentHeight > firstPageContentHeight
-      ? Math.ceil((contentHeight - firstPageContentHeight) / nextPageContentHeight)
+    contentHeight > pageContentCapacity
+      ? Math.ceil((contentHeight - pageContentCapacity) / pageContentCapacity)
       : 0
   );
 
-  // Recalculate the page height whenever its format or orientation changes.
-  // ResizeObserver alone does not reliably fire when only the ratio changes.
+  // Keep the page geometry and content measurement in the same CSS-pixel scale.
   $effect(() => {
     const element = pageElement;
     const ratio = pageRatio;
@@ -73,44 +71,34 @@
         pageHeight = width * ratio;
       }
     };
+
     updateScale();
-    const observer = new ResizeObserver(updateScale);
-    observer.observe(element);
-    return () => observer.disconnect();
+    const pageObserver = new ResizeObserver(updateScale);
+    pageObserver.observe(element);
+
+    return () => pageObserver.disconnect();
   });
 
-  // Padding changes affect the usable height even when the page's outer size
-  // remains unchanged, so recalculate without relying on ResizeObserver.
+  // scrollHeight includes the rendered content and both paddings. Remove the
+  // scaled paddings once, then use that same measurement for all page breaks.
   $effect(() => {
-    paddingBlockStart;
-    paddingBlockEnd;
-    if (pageElement) {
-      contentHeight = Math.max(
-        0,
-        pageElement.scrollHeight - (paddingBlockStart + paddingBlockEnd) * pixelScale
-      );
-    }
-  });
-
-  onMount(() => {
-    if (!pageElement) return;
+    const element = pageElement;
+    const topPadding = paddingBlockStart * pixelScale;
+    const bottomPadding = paddingBlockEnd * pixelScale;
+    if (!element) return;
 
     const measureContent = () => {
-      if (!pageElement) return;
-
-      // scrollHeight includes the page paddings; keep only the rendered content
-      // height so the pagination calculation can apply the correct page capacity.
       contentHeight = Math.max(
         0,
-        pageElement.scrollHeight - paddingBlockStart - paddingBlockEnd
+        element.scrollHeight - topPadding - bottomPadding
       );
     };
 
-    const observer = new ResizeObserver(measureContent);
-    observer.observe(pageElement);
     measureContent();
+    const contentObserver = new ResizeObserver(measureContent);
+    contentObserver.observe(element);
 
-    return () => observer.disconnect();
+    return () => contentObserver.disconnect();
   });
 </script>
 
