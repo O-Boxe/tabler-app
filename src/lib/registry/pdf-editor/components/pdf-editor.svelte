@@ -93,7 +93,7 @@
   }
 
   function handleWindowKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape') closeContextMenu();\n    if (event.key === 'Control' && !isCtrlPressed) {
+    if (event.key === 'Escape') {\n      contextMenuOpen = false;\n      contextTargetId = null;\n    }\n    if (event.key === 'Control' && !isCtrlPressed) {
       isCtrlPressed = true;
       requestAnimationFrame(updateCtrlHover);
     }
@@ -199,7 +199,7 @@
 
 <svelte:window onkeydown={handleWindowKeydown} onkeyup={handleWindowKeyup} onblur={handleWindowBlur} />
 
-<ContextMenu.Root bind:open={contextMenuOpen} onOpenChange={handleContextMenuOpenChange}>
+<ContextMenu.Root bind:open={contextMenuOpen}>
   <ContextMenu.Trigger class="contents" oncontextmenucapture={handleWorkspaceContextMenu}>
     <div bind:this={editorRoot} onpointermove={handlePointerMove} class="pdf-editor-root flex h-[calc(100vh-4rem)] min-h-[620px] flex-col overflow-hidden rounded-lg border bg-background text-foreground" class:pdf-editor-ctrl-hover={isCtrlPressed}>
   <header class="flex min-h-14 items-center justify-between gap-3 border-b px-4">
@@ -268,7 +268,7 @@
           <span>Sélection : {selectedDefinition?.name ?? '—'}</span>
         </div>
         <div class="mx-auto w-full bg-white shadow-xl">
-          <PdfComponentRenderer componentId={pageId} {selectedId} onSelect={selectComponent} onMove={moveComponent} onContextMenu={openContextMenu} repository={editor} />
+          <PdfComponentRenderer componentId={pageId} {selectedId} onSelect={selectComponent} onMove={moveComponent} repository={editor} />
         </div>
       </div>
     </main>
