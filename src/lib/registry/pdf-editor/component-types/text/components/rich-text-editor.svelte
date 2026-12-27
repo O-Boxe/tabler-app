@@ -54,7 +54,7 @@
   }
 
   function renderHtml(segments: readonly PdfRichTextSegment[]): string {
-    return normalizePdfTextSegments(segments).map((segment) => {
+    const html = normalizePdfTextSegments(segments).map((segment) => {
       const style = escapeHtml(JSON.stringify(segment.style));
       const css = styleToCss(segment.style);
       if (segment.type === 'variable') {
@@ -62,6 +62,8 @@
       }
       return `<span data-pdf-style="${style}" style="${escapeHtml(css)}">${escapeHtml(segment.content).replaceAll('\n', '<br>')}</span>`;
     }).join('');
+    const last = normalizePdfTextSegments(segments).at(-1);
+    return html + (last?.type === 'variable' ? '<span data-pdf-caret-tail><br></span>' : '');
   }
 
   function collectSegments(root: Node): PdfRichTextSegment[] {
@@ -74,6 +76,11 @@
       }
       if (node.nodeType !== Node.ELEMENT_NODE) return;
       const element = node as HTMLElement;
+      if (element.hasAttribute('data-pdf-caret-tail')) {
+        const editableText = element.textContent?.replaceAll('\\u200b', '') ?? '';
+        if (editableText) result.push(createPdfTextSegment(editableText));
+        return;
+      }
       if (element.tagName === 'BR') {
         result.push(createPdfTextSegment('\n', inherited));
         return;
@@ -288,6 +295,7 @@
   .tool-button:hover { background: hsl(var(--accent)); }
   .tool-select { height: 28px; border: 1px solid hsl(var(--border)); border-radius: 5px; background: hsl(var(--background)); padding: 0 5px; font-size: 11px; outline: none; }
   .rich-text-input :global(span) { white-space: pre-wrap; }
+  .rich-text-input :global([data-pdf-caret-tail]) { display: inline-block; min-width: 0.5em; }
   .rich-text-input :global(.pdf-variable-token) {
     display: inline-block;
     border: 1px solid hsl(var(--primary) / .35);
