@@ -25,7 +25,7 @@
   let { value, onChange }: Props = $props();
   let editor: HTMLDivElement;
   let selection: { start: number; end: number } | null = $state(null);
-  let fontSize = $state('14');
+  let fontSize = $state('24');
   let fontFamily = $state('Arial, Helvetica, sans-serif');
   let textColor = $state('#111827');
   let highlightColor = $state('#fff2a8');
@@ -40,7 +40,7 @@
     backgroundColor: string | null;
   }>({
     fontWeight: null, fontStyle: null, textDecoration: null,
-    fontSize: '14', fontFamily: 'Arial, Helvetica, sans-serif',
+    fontSize: '24', fontFamily: 'Arial, Helvetica, sans-serif',
     color: '#111827', backgroundColor: '#fff2a8'
   });
   let skipNextExternalSync = false;
@@ -177,10 +177,10 @@
     if (!hasSelection) {
       toolbarStyles = {
         fontWeight: null, fontStyle: null, textDecoration: null,
-        fontSize: '14', fontFamily: 'Arial, Helvetica, sans-serif',
+        fontSize: '24', fontFamily: 'Arial, Helvetica, sans-serif',
         color: '#111827', backgroundColor: '#fff2a8'
       };
-      fontSize = '14';
+      fontSize = '24';
       fontFamily = 'Arial, Helvetica, sans-serif';
       textColor = '#111827';
       highlightColor = '#fff2a8';
@@ -207,13 +207,13 @@
       fontWeight: commonValue('fontWeight', 'normal'),
       fontStyle: commonValue('fontStyle', 'normal'),
       textDecoration: commonValue('textDecoration', 'none'),
-      fontSize: commonValue('fontSize', '14'),
+      fontSize: commonValue('fontSize', '24'),
       fontFamily: commonValue('fontFamily', 'Arial, Helvetica, sans-serif'),
       color: commonValue('color', '#111827'),
       backgroundColor: commonValue('backgroundColor', '#fff2a8')
     };
     toolbarStyles = next;
-    fontSize = next.fontSize ?? '14';
+    fontSize = next.fontSize ?? '24';
     fontFamily = next.fontFamily ?? 'Arial, Helvetica, sans-serif';
     textColor = next.color ?? '#111827';
     highlightColor = next.backgroundColor ?? '#fff2a8';
