@@ -90,7 +90,12 @@
 
   const restProps = $derived({
     style: repository.paddingPreviewId === componentId
-      ? `--pdf-padding-preview: ${Number($componentStore?.props.padding ?? 0)}px`
+      ? [
+          `--pdf-padding-preview-block-start: ${Number($componentStore?.props.paddingBlockStart ?? $componentStore?.props.padding ?? 0)}px`,
+          `--pdf-padding-preview-block-end: ${Number($componentStore?.props.paddingBlockEnd ?? $componentStore?.props.padding ?? 0)}px`,
+          `--pdf-padding-preview-inline-start: ${Number($componentStore?.props.paddingInlineStart ?? $componentStore?.props.padding ?? 0)}px`,
+          `--pdf-padding-preview-inline-end: ${Number($componentStore?.props.paddingInlineEnd ?? $componentStore?.props.padding ?? 0)}px`
+        ].join('; ')
       : undefined,
     class: [
       repository.paddingPreviewId === componentId ? 'pdf-padding-preview' : '',
@@ -154,7 +159,10 @@
     z-index: 5;
     inset: 0;
     box-sizing: border-box;
-    border: var(--pdf-padding-preview) solid var(--primary);
+    border-block-start: var(--pdf-padding-preview-block-start) solid var(--primary);
+    border-block-end: var(--pdf-padding-preview-block-end) solid var(--primary);
+    border-inline-start: var(--pdf-padding-preview-inline-start) solid var(--primary);
+    border-inline-end: var(--pdf-padding-preview-inline-end) solid var(--primary);
     opacity: 0.2;
     content: '';
     pointer-events: none;
