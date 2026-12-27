@@ -288,14 +288,14 @@
 	:global(
 		.pdf-component-node:hover:not(.pdf-editor-node-selected):not(.pdf-editor-node-repeating):not(
 				:has(.pdf-component-node:hover)
-			)
+			):not(:has(.rich-text-input:hover))
 	) {
 		outline: 1px dashed var(--primary);
 	}
     :global(
 		.pdf-component-node:hover:not(.pdf-editor-node-selected).pdf-editor-node-repeating:not(
 				:has(.pdf-component-node:hover)
-			)
+			):not(:has(.rich-text-input:hover))
 	) {
 		outline: 1px dashed var(--primary);
 		outline-offset: 0;
