@@ -21,7 +21,7 @@
   let editor: HTMLDivElement;
   let selection: { start: number; end: number } | null = $state(null);
   let fontSize = $state('14');
-  let fontFamily = $state('Arial');
+  let fontFamily = $state('Arial, Helvetica, sans-serif');
   let textColor = $state('#111827');
   let highlightColor = $state('#fff2a8');
 
