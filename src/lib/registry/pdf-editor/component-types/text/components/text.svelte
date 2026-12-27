@@ -25,7 +25,7 @@
       }
       if (node.nodeType !== Node.ELEMENT_NODE) return;
       const element = node as HTMLElement;
-      if (element.tagName === 'BR') { result.push({ type: 'text', content: '\\n', style: { ...inherited } }); return; }
+      if (element.tagName === 'BR') { result.push({ type: 'text', content: '\n', style: { ...inherited } }); return; }
       let style = inherited;
       if (element.dataset.pdfStyle) {
         try { style = { ...inherited, ...JSON.parse(element.dataset.pdfStyle) }; } catch { /* ignore invalid metadata */ }
@@ -38,7 +38,7 @@
     };
     root.childNodes.forEach((node, index) => {
       if (index > 0 && node instanceof HTMLElement && ['DIV', 'P'].includes(node.tagName)) {
-        result.push({ type: 'text', content: '\\n', style: {} });
+        result.push({ type: 'text', content: '\n', style: {} });
       }
       walk(node);
     });
