@@ -57,9 +57,7 @@
       <label class="block space-y-1.5">
         <span class="text-xs font-medium">Épaisseur</span>
         <ButtonGroup.Root class="w-full">
-          <div class="min-w-0 flex-1 [&_input]:border-0 [&_input]:shadow-none [&_input]:focus-visible:ring-0">
             <NumericExpressionInput value={numericValue('borderWidth')} min={0} max={30} onValueChange={(value) => onUpdate({ borderWidth: value })} />
-          </div>
           <Button variant="outline" size="icon" class="shrink-0" aria-label="Diminuer l'épaisseur" disabled={numericValue('borderWidth') <= 0} onclick={() => updateNumericValue('borderWidth', -1, 30)}>
             <Minus class="size-3.5" />
           </Button>
@@ -92,9 +90,7 @@
       <label class="block space-y-1.5">
         <span class="text-xs font-medium">Arrondi</span>
         <ButtonGroup.Root class="w-full">
-          <div class="min-w-0 flex-1 [&_input]:border-0 [&_input]:shadow-none [&_input]:focus-visible:ring-0">
             <NumericExpressionInput value={numericValue('borderRadius')} min={0} max={100} onValueChange={(value) => onUpdate({ borderRadius: value })} />
-          </div>
           <Button variant="outline" size="icon" class="shrink-0" aria-label="Diminuer l'arrondi" disabled={numericValue('borderRadius') <= 0} onclick={() => updateNumericValue('borderRadius', -1, 100)}>
             <Minus class="size-3.5" />
           </Button>
