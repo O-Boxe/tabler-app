@@ -2,7 +2,6 @@
 	import { Braces, Link2 } from '@lucide/svelte';
 	import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
 	import { customTables } from '../custom-tables-registry';
-	import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
 	import RecordProjectionMapperNode from './record-projection-mapper-node.svelte';
 
 	type ProjectionConfig = Record<string, unknown> | unknown[];
@@ -20,24 +19,6 @@
 	const tables = customTables.selectAll();
 	const table = $derived($tables.find((item) => item.uuid === tableUuid));
 	const fields = $derived(table?.custom_fields ?? []);
-
-	function buildOptions(sourceFields: CustomTableField[], prefix = '', depth = 0): { value: string; label: string }[] {
-		if (depth > 12) return [];
-		const result: { value: string; label: string }[] = [];
-		for (const field of sourceFields) {
-			const path = prefix ? `${prefix}.${field.normalized_name}` : field.normalized_name;
-			if (field.field_type !== 'relation' && field.field_type !== 'relation_multiple') {
-				result.push({ value: path, label: path });
-				continue;
-			}
-			const type = customTableFieldTypes.get(field.field_type);
-			const children = type?.getChildFields?.(field.props ?? type.defaultConfig()) ?? [];
-			result.push(...buildOptions(children, path, depth + 1));
-		}
-		return result;
-	}
-
-	const options = $derived(buildOptions(fields));
 
 	function handleChange(next: ProjectionConfig) {
 		onChange?.(next);
@@ -72,7 +53,7 @@
 			</div>
 			<RecordProjectionMapperNode
 				value={configuration}
-				{options}
+				fields={fields}
 				depth={0}
 				onChange={handleChange}
 			/>
