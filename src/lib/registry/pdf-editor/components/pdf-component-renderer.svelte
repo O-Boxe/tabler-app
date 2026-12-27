@@ -21,6 +21,7 @@
   // The component type only receives the resulting DOM attributes.
   const componentStore = repository.select(componentId);
   let dropPosition = $state<'inside' | 'before' | 'after' | null>(null);
+  let dropAxis = $state<'vertical' | 'horizontal'>('vertical');
 
   const canAcceptChildren = $derived(
     !!pdfComponentTypeRegistry.get($componentStore?.type ?? '')?.canHaveChildren
@@ -55,25 +56,48 @@
     event.dataTransfer.effectAllowed = 'move';
   }
 
-  function getDropPosition(event: DragEvent): 'inside' | 'before' | 'after' {
+  function getDropPosition(event: DragEvent): {
+    position: 'inside' | 'before' | 'after';
+    axis: 'vertical' | 'horizontal';
+  } {
     const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const component = $componentStore;
+    const parentId = repository.findParentId(componentId);
+    const parent = parentId === undefined ? undefined : repository.get(parentId);
+
+    // A container uses its own direction for drops inside it. A leaf follows
+    // the direction of its parent so the insertion marker matches its siblings.
+    const direction = String(
+      (canAcceptChildren ? component?.props.direction : parent?.props.direction) ?? 'column'
+    );
+    const axis = direction === 'row' ? 'horizontal' : 'vertical';
 
     if (!canAcceptChildren) {
-      return event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after';
+      const isBefore = axis === 'vertical'
+        ? event.clientY < bounds.top + bounds.height / 2
+        : event.clientX < bounds.left + bounds.width / 2;
+
+      return { position: isBefore ? 'before' : 'after', axis };
     }
 
-    // Containers accept drops inside, except in narrow zones at their edges.
-    // The edge zone scales with the element while staying capped on tall blocks.
-    const edgeSize = Math.min(24, bounds.height * 0.2);
-    if (event.clientY <= bounds.top + edgeSize) return 'before';
-    if (event.clientY >= bounds.bottom - edgeSize) return 'after';
-    return 'inside';
+    // The edge zone follows the layout axis and scales with the target size.
+    const size = axis === 'vertical' ? bounds.height : bounds.width;
+    const coordinate = axis === 'vertical' ? event.clientY : event.clientX;
+    const start = axis === 'vertical' ? bounds.top : bounds.left;
+    const end = axis === 'vertical' ? bounds.bottom : bounds.right;
+    const edgeSize = Math.min(24, size * 0.2);
+
+    if (coordinate <= start + edgeSize) return { position: 'before', axis };
+    if (coordinate >= end - edgeSize) return { position: 'after', axis };
+    return { position: 'inside', axis };
   }
 
   function handleDragOver(event: DragEvent) {
     event.preventDefault();
     event.stopPropagation();
-    dropPosition = getDropPosition(event);
+    const drop = getDropPosition(event);
+    dropPosition = drop.position;
+    dropAxis = drop.axis;
 
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
   }
@@ -87,7 +111,9 @@
     event.preventDefault();
     event.stopPropagation();
 
-    const position = getDropPosition(event);
+    const drop = getDropPosition(event);
+    const position = drop.position;
+    dropAxis = drop.axis;
     const sourceId = Number(event.dataTransfer?.getData('text/plain'));
 
     // Keep the insertion marker aligned with the actual release position.
@@ -128,7 +154,8 @@
       selectedId === componentId ? 'pdf-editor-node-selected' : '',
       dropPosition === 'inside' ? 'pdf-editor-node-drop-inside' : '',
       dropPosition === 'before' ? 'pdf-editor-node-drop-before' : '',
-      dropPosition === 'after' ? 'pdf-editor-node-drop-after' : ''
+      dropPosition === 'after' ? 'pdf-editor-node-drop-after' : '',
+      dropAxis === 'horizontal' ? 'pdf-editor-node-drop-horizontal' : ''
     ].filter(Boolean).join(' '),
     onclick: handleClick,
     'data-pdf-component-id': componentId,
@@ -223,6 +250,23 @@
 
   :global(.pdf-component-node.pdf-editor-node-drop-after::after) {
     bottom: -2px;
+  }
+
+  :global(.pdf-component-node.pdf-editor-node-drop-horizontal.pdf-editor-node-drop-before::before),
+  :global(.pdf-component-node.pdf-editor-node-drop-horizontal.pdf-editor-node-drop-after::after) {
+    inset-block: 0;
+    width: 3px;
+    height: auto;
+  }
+
+  :global(.pdf-component-node.pdf-editor-node-drop-horizontal.pdf-editor-node-drop-before::before) {
+    inset-inline: auto;
+    left: -2px;
+  }
+
+  :global(.pdf-component-node.pdf-editor-node-drop-horizontal.pdf-editor-node-drop-after::after) {
+    inset-inline: auto;
+    right: -2px;
   }
 
   :global(.pdf-component-node:hover:not(.pdf-editor-node-selected):not(:has(.pdf-component-node:hover))) {
