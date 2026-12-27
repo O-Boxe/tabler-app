@@ -3,6 +3,7 @@
     Bold, Italic, Underline, Strikethrough, Highlighter, Link2, RemoveFormatting
   } from '@lucide/svelte';
   import * as Button from '#lib/components/ui/button';
+  import { onMount } from 'svelte';
   import * as Select from '#lib/components/ui/select';
   import { Input } from '#lib/components/ui/input';
   import {
@@ -18,12 +19,13 @@
   } from '../text-content';
 
   interface Props {
+    componentId: number;
     value: PdfRichTextSegment[];
     onChange: (value: PdfRichTextSegment[]) => void;
   }
 
-  let { value, onChange }: Props = $props();
-  let editor: HTMLDivElement;
+  let { componentId, value, onChange }: Props = $props();
+  let editor: HTMLElement | undefined;
   let selection: { start: number; end: number } | null = $state(null);
   let fontSize = $state('24');
   let fontFamily = $state('Arial, Helvetica, sans-serif');
@@ -43,7 +45,28 @@
     fontSize: '24', fontFamily: 'Arial, Helvetica, sans-serif',
     color: '#111827', backgroundColor: '#fff2a8'
   });
-  let skipNextExternalSync = false;
+
+  onMount(() => {
+    const locate = () => {
+      editor = document.querySelector<HTMLElement>(`[data-pdf-component-id="${componentId}"] p`) ?? undefined;
+      if (editor) updateSelectionState();
+    };
+    locate();
+    const ready = (event: Event) => {
+      const detail = (event as CustomEvent<{ componentId: number; element: HTMLElement }>).detail;
+      if (detail?.componentId === componentId) { editor = detail.element; updateSelectionState(); }
+    };
+    const selectionChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ componentId: number }>).detail;
+      if (detail?.componentId === componentId) updateSelectionState();
+    };
+    window.addEventListener('pdf-text-editor-ready', ready);
+    window.addEventListener('pdf-text-selection', selectionChanged);
+    return () => {
+      window.removeEventListener('pdf-text-editor-ready', ready);
+      window.removeEventListener('pdf-text-selection', selectionChanged);
+    };
+  });
 
   const fontFamilies = [
     { label: 'Arial', value: 'Arial, Helvetica, sans-serif' },
@@ -64,7 +87,7 @@
     if (style.fontWeight) entries.push(`font-weight:${style.fontWeight === 'bold' ? '700' : style.fontWeight}`);
     if (style.fontStyle) entries.push(`font-style:${style.fontStyle}`);
     if (style.textDecoration) entries.push(`text-decoration:${style.textDecoration}`);
-    if (style.fontSize) entries.push(`font-size:${style.fontSize}px`);
+    if (style.fontSize) entries.push(`font-size:calc(${style.fontSize} * var(--px) * 1px)`);
     if (style.fontFamily) entries.push(`font-family:${style.fontFamily}`);
     if (style.color) entries.push(`color:${style.color}`);
     if (style.backgroundColor) entries.push(`background-color:${style.backgroundColor}`);
@@ -172,6 +195,7 @@
   }
 
   function updateSelectionState() {
+    if (!editor) return;
     selection = getSelectionOffsets();
     hasSelection = !!selection && selection.start !== selection.end;
     const segments = collectSegments(editor);
@@ -211,35 +235,8 @@
     highlightColor = next.backgroundColor ?? '#fff2a8';
   }
 
-  function syncExternalValue(segments: readonly PdfRichTextSegment[]) {
-    if (!editor) return;
-    const html = renderHtml(segments);
-    if (editor.innerHTML !== html) editor.innerHTML = html;
-  }
-
-  $effect(() => {
-    const next = value;
-    if (!editor) return;
-    // A local contenteditable input has already updated the DOM. Replacing innerHTML
-    // with the parent's echo would destroy the native caret/selection after each key.
-    if (skipNextExternalSync) {
-      skipNextExternalSync = false;
-      return;
-    }
-    syncExternalValue(next);
-  });
-
-  function handleInput() {
-    if (!editor) return;
-    const next = collectSegments(editor);
-    // Keep the browser's live DOM and caret for this local edit; the parent only
-    // echoes the serialized value back and must not re-render the contenteditable.
-    skipNextExternalSync = true;
-    onChange(next);
-    updateSelectionState();
-  }
-
   function applyStyle(patch: PdfTextStylePatch) {
+    if (!editor) return;
     const current = collectSegments(editor);
     const rawRange = getSelectionOffsets() ?? selection;
     let next: PdfRichTextSegment[];
@@ -270,6 +267,7 @@
   }
 
   function toggleMark(property: string, value: string, defaultValue?: string) {
+    if (!editor) return;
     const range = getSelectionOffsets() ?? selection;
     const segments = collectSegments(editor);
     const targets = range && range.start !== range.end
@@ -290,6 +288,7 @@
   }
 
   function applyLink() {
+    if (!editor) return;
     const url = window.prompt('Adresse du lien (https://…)');
     if (!url) return;
     if (!(url.startsWith('https://') || url.startsWith('http://') || url.startsWith('mailto:'))) {
@@ -307,7 +306,6 @@
   }
 
   function onToolbarMouseDown(event: MouseEvent) {
-    updateSelectionState();
     if ((event.target as HTMLElement).closest('button')) event.preventDefault();
   }
 
@@ -348,7 +346,7 @@
       </Select.Content>
     </Select.Root>
     <Select.Root type="single" value={fontFamily} onValueChange={(next) => next && setFontFamily(next)}>
-      <Select.Trigger size="sm" class="h-7 min-w-0 flex-1 text-xs" disabled={!hasSelection}><Select.Value /></Select.Trigger>
+      <Select.Trigger size="sm" class="h-7 min-w-0 flex-1 text-xs"><Select.Value /></Select.Trigger>
       <Select.Content>
         {#each fontFamilies as font}
           <Select.Item value={font.value} label={font.label} class="text-xs">{font.label}</Select.Item>
@@ -357,46 +355,22 @@
     </Select.Root>
     <label class="relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border bg-background" title="Couleur du texte" aria-label="Couleur du texte">
       <span class="text-xs font-bold">A</span>
-      <Input type="color" value={textColor} disabled={!hasSelection} class="hidden absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setTextColor(event.currentTarget.value)} />
+      <Input type="color" value={textColor} class="hidden absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setTextColor(event.currentTarget.value)} />
       <span class="absolute bottom-1 left-1 right-1 h-1 rounded" style:background={textColor}></span>
     </label>
     <label class="relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border bg-background" title="Surlignage" aria-label="Surlignage">
       <Highlighter size={15} />
-      <Input type="color" value={highlightColor} disabled={!hasSelection} class="hidden absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setHighlight(event.currentTarget.value)} />
+      <Input type="color" value={highlightColor} class="hidden absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setHighlight(event.currentTarget.value)} />
     </label>
     <span class="mx-1 h-5 w-px bg-border"></span>
     <Button.Root type="button" variant="ghost" size="icon" class="size-7" disabled={!hasSelection} aria-label="Lien" title="Ajouter un lien" onclick={applyLink}><Link2 size={15} /></Button.Root>
-    <Button.Root type="button" variant="ghost" size="icon" class="size-7" disabled={!hasSelection} aria-label="Effacer le formatage" title="Effacer le formatage" onclick={clearFormatting}><RemoveFormatting size={15} /></Button.Root>
+    <Button.Root type="button" variant="ghost" size="icon" class="size-7" aria-label="Effacer le formatage" title="Effacer le formatage" onclick={clearFormatting}><RemoveFormatting size={15} /></Button.Root>
   </div>
 
-  <div
-    bind:this={editor}
-    class="rich-text-input min-h-28 max-h-72 overflow-y-auto px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-    contenteditable="true"
-    role="textbox"
-    aria-label="Éditeur de texte enrichi"
-    aria-multiline="true"
-    oninput={handleInput}
-    onkeyup={updateSelectionState}
-    onmouseup={updateSelectionState}
-    onfocus={updateSelectionState}
-  ></div>
+
   <div class="flex items-center justify-between border-t bg-muted/30 px-2 py-1 text-[10px] text-muted-foreground">
-    <span>{hasSelection ? "Formatage de la sélection" : "Formatage de tout le texte"}</span>
+    <span>{hasSelection ? "Formatage de la sélection dans l’aperçu" : "Formatage de tout le bloc"}</span>
     <span>{getPdfTextContent(value).length} caractères</span>
   </div>
 </div>
 
-<style>
-  .rich-text-input :global(span) { white-space: pre-wrap; }
-  .rich-text-input :global([data-pdf-caret-tail]) { display: inline-block; min-width: 0.5em; }
-  .rich-text-input :global(.pdf-variable-token) {
-    display: inline-block;
-    border: 1px solid hsl(var(--primary) / .35);
-    border-radius: 4px;
-    background: hsl(var(--primary) / .08);
-    padding: 0 3px;
-    cursor: default;
-    user-select: all;
-  }
-</style>

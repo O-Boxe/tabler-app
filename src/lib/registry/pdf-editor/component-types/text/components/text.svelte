@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { PdfComponentRuntimeProps, PdfComponentVariable } from '../../../pdf-editor-types';
-  import RichTextEditor from './rich-text-editor.svelte';
-  import { createPdfTextSegmentsFromContent, getPdfTextContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
+  import { createPdfTextSegmentsFromContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
 
   let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
   const componentStore = repository.select(id);
@@ -14,12 +13,51 @@
       : createPdfTextSegmentsFromContent(String(component?.props.content ?? 'Texte'), variables);
     return resolvePdfVariablePreview(segments, variables);
   });
-  function saveTextSegments(next: PdfRichTextSegment[]) {
-    const normalized = normalizePdfTextSegments(next);
-    repository.updateProps(id, {
-      textSegments: normalized,
-      content: getPdfTextContent(normalized)
+  const isSelected = $derived(String(restProps.class ?? '').split(' ').includes('pdf-editor-node-selected'));
+
+  function collectSegments(root: HTMLElement): PdfRichTextSegment[] {
+    const result: PdfRichTextSegment[] = [];
+    const walk = (node: Node, inherited: PdfRichTextSegment['style'] = {}) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const content = node.textContent ?? '';
+        if (content) result.push({ type: 'text', content, style: { ...inherited } });
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node as HTMLElement;
+      if (element.tagName === 'BR') { result.push({ type: 'text', content: '\n', style: { ...inherited } }); return; }
+      let style = inherited;
+      if (element.dataset.pdfStyle) {
+        try { style = { ...inherited, ...JSON.parse(element.dataset.pdfStyle) }; } catch { /* ignore invalid metadata */ }
+      }
+      if (element.dataset.pdfVariableId) {
+        result.push({ type: 'variable', variableId: element.dataset.pdfVariableId, content: element.textContent ?? '', style: { ...style } });
+        return;
+      }
+      element.childNodes.forEach((child) => walk(child, style));
+    };
+    root.childNodes.forEach((node, index) => {
+      if (index > 0 && node instanceof HTMLElement && ['DIV', 'P'].includes(node.tagName)) {
+        result.push({ type: 'text', content: '\n', style: {} });
+      }
+      walk(node);
     });
+    return normalizePdfTextSegments(result);
+  }
+
+  function handleTextInput(event: Event) {
+    const element = event.currentTarget as HTMLElement;
+    const next = collectSegments(element);
+    repository.updateProps(id, { textSegments: next, content: next.map((segment) => segment.content).join('') });
+  }
+
+  function announceEditor(event: FocusEvent) {
+    const element = event.currentTarget as HTMLElement;
+    window.dispatchEvent(new CustomEvent('pdf-text-editor-ready', { detail: { componentId: id, element } }));
+  }
+
+  function announceSelection() {
+    window.dispatchEvent(new CustomEvent('pdf-text-selection', { detail: { componentId: id } }));
   }
 
   const fontSize = $derived.by(() => {
@@ -64,8 +102,16 @@
 </script>
 
 {#if component}
-  <div
+  <p
     {...restProps}
+    contenteditable={isSelected ? 'true' : 'false'}
+    role={isSelected ? 'textbox' : undefined}
+    aria-label={isSelected ? 'Modifier le texte directement dans l’aperçu' : undefined}
+    oninput={handleTextInput}
+    onfocus={announceEditor}
+    onmouseup={announceSelection}
+    onkeyup={announceSelection}
+    onkeydown={(event) => event.stopPropagation()}
     style:font-family="Arial, Helvetica, sans-serif"
     style:font-size={px(fontSize)}
     style:font-weight="400"
@@ -93,6 +139,22 @@
     style:border-end-start-radius={px(borderEndStartRadius)}
     style:border-end-end-radius={px(borderEndEndRadius)}
   >
-    <RichTextEditor value={textSegments} onChange={saveTextSegments} />
-  </div>
+    {#each textSegments as segment, index (index)}
+      {#if segment.type === 'variable'}
+        <span data-pdf-variable-id={segment.variableId} data-pdf-style={JSON.stringify(segment.style)} class="pdf-variable-token" contenteditable="false" style={inlineStyle(segment.style)}>{segment.content}</span>
+      {:else if segment.style.link}
+        <a href={String(segment.style.link)} data-pdf-style={JSON.stringify(segment.style)} style={inlineStyle(segment.style)} contenteditable="false">{segment.content}</a>
+      {:else if Object.keys(segment.style).length > 0}
+        <span data-pdf-style={JSON.stringify(segment.style)} style={inlineStyle(segment.style)}>{segment.content}</span>
+      {:else}
+        <span data-pdf-style>{segment.content}</span>
+      {/if}
+    {/each}
+  </p>
 {/if}
+
+<style>
+  :global(.pdf-text[contenteditable="true"]) { cursor: text; user-select: text; }
+  :global(.pdf-text[contenteditable="true"]:focus) { outline: none; }
+  :global(.pdf-text .pdf-variable-token) { display: inline-block; border: 1px solid hsl(var(--primary) / .35); border-radius: 4px; background: hsl(var(--primary) / .08); padding: 0 3px; user-select: all; }
+</style>
