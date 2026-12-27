@@ -29,7 +29,7 @@ describe('PDF rich text segments', () => {
       createPdfTextSegment(' world', { fontSize: 12 })
     ];
 
-    const result = applyPdfTextStyle(source, 3, 15, { fontWeight: 'bold' });
+    const result = applyPdfTextStyle(source, 3, 16, { fontWeight: 'bold' });
 
     expect(result).toEqual([
       createPdfTextSegment('Hel', { fontSize: 12 }),
