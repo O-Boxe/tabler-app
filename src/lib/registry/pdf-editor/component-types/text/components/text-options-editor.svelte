@@ -90,7 +90,7 @@
   }
 
   function updateVariableContext(variableId: string, value: string) {
-    updateVariable(variableId, { contextId: value || null });
+    updateVariable(variableId, { contextId: value === '__global__' ? null : value || null });
   }
 </script>
 
@@ -133,11 +133,11 @@
               </div>
               <label class="block space-y-1">
                 <span class="text-[10px] font-medium text-muted-foreground">Contexte de la variable</span>
-                <Select.Root type="single" value={variable.contextId ?? ''} onValueChange={(next) => updateVariableContext(variable.id, next ?? '')}>
+                <Select.Root type="single" value={variable.contextId ?? '__global__'} onValueChange={(next) => updateVariableContext(variable.id, next ?? '')}>
                   <Select.Trigger size="sm" class="h-7 w-full text-xs"><Select.Value placeholder="Contexte global" /></Select.Trigger>
                   <Select.Content>
                     {#each contexts as context (context.id ?? 'global')}
-                      <Select.Item value={context.id ?? ''} label={context.name} class="text-xs">{context.name}</Select.Item>
+                      <Select.Item value={context.id ?? '__global__'} label={context.name} class="text-xs">{context.name}</Select.Item>
                     {/each}
                   </Select.Content>
                 </Select.Root>
