@@ -26,6 +26,7 @@
   let fontFamily = $state('Arial, Helvetica, sans-serif');
   let textColor = $state('#111827');
   let highlightColor = $state('#fff2a8');
+  let skipNextExternalSync = false;
 
   const fontFamilies = [
     { label: 'Arial', value: 'Arial, Helvetica, sans-serif' },
@@ -165,12 +166,23 @@
 
   $effect(() => {
     const next = value;
-    if (editor) syncExternalValue(next);
+    if (!editor) return;
+    // A local contenteditable input has already updated the DOM. Replacing innerHTML
+    // with the parent's echo would destroy the native caret/selection after each key.
+    if (skipNextExternalSync) {
+      skipNextExternalSync = false;
+      return;
+    }
+    syncExternalValue(next);
   });
 
   function handleInput() {
     if (!editor) return;
-    onChange(collectSegments(editor));
+    const next = collectSegments(editor);
+    // Keep the browser's live DOM and caret for this local edit; the parent only
+    // echoes the serialized value back and must not re-render the contenteditable.
+    skipNextExternalSync = true;
+    onChange(next);
     updateSelectionState();
   }
 
