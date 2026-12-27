@@ -39,10 +39,11 @@
   }
 
   function dimension(key: string): string {
+    const unit = dimensionUnit(key);
+    if (unit === 'max-content') return 'max-content';
+
     const value = dimensionValue(key);
     if (value === 0) return 'auto';
-
-    const unit = dimensionUnit(key);
     if (unit === 'fr') return 'auto';
     return `${value}${unit}`;
   }
@@ -50,16 +51,16 @@
   const width = $derived(dimension('width'));
   const height = $derived(dimension('height'));
   const minWidth = $derived(
-    dimensionUnit('minWidth') === 'fr' ? '0px' : dimensionValue('minWidth') === 0 ? '0px' : dimension('minWidth')
+    dimensionUnit('minWidth') === 'fr' ? '0px' : dimensionUnit('minWidth') === 'max-content' ? 'max-content' : dimensionValue('minWidth') === 0 ? '0px' : dimension('minWidth')
   );
   const maxWidth = $derived(
-    dimensionUnit('maxWidth') === 'fr' ? 'none' : dimensionValue('maxWidth') === 0 ? 'none' : dimension('maxWidth')
+    dimensionUnit('maxWidth') === 'fr' ? 'none' : dimensionUnit('maxWidth') === 'max-content' ? 'max-content' : dimensionValue('maxWidth') === 0 ? 'none' : dimension('maxWidth')
   );
   const minHeight = $derived(
-    dimensionUnit('minHeight') === 'fr' ? '0px' : dimensionValue('minHeight') === 0 ? '0px' : dimension('minHeight')
+    dimensionUnit('minHeight') === 'fr' ? '0px' : dimensionUnit('minHeight') === 'max-content' ? 'max-content' : dimensionValue('minHeight') === 0 ? '0px' : dimension('minHeight')
   );
   const maxHeight = $derived(
-    dimensionUnit('maxHeight') === 'fr' ? 'none' : dimensionValue('maxHeight') === 0 ? 'none' : dimension('maxHeight')
+    dimensionUnit('maxHeight') === 'fr' ? 'none' : dimensionUnit('maxHeight') === 'max-content' ? 'max-content' : dimensionValue('maxHeight') === 0 ? 'none' : dimension('maxHeight')
   );
 
   // A fraction is represented by flex-grow on the parent's main axis.

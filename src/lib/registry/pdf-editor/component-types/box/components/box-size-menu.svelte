@@ -13,7 +13,8 @@
   const units = [
     { value: 'px', label: 'px' },
     { value: '%', label: '%' },
-    { value: 'fr', label: 'fr' }
+    { value: 'fr', label: 'fr' },
+    { value: 'max-content', label: 'max-content' }
   ];
   const baseFields = [
     { key: 'width', label: 'Largeur' },
@@ -39,6 +40,10 @@
 
   function fieldUnit(key: string): string {
     return String(component?.props[`${key}Unit`] ?? 'px');
+  }
+
+  function isContentSize(key: string): boolean {
+    return fieldUnit(key) === 'max-content';
   }
 
   function updateValue(key: string, value: number) {
@@ -90,26 +95,32 @@
           <span class="text-xs font-medium">{field.label}</span>
           <ButtonGroup.Root class="w-full">
             <NumericExpressionInput
-              value={fieldValue(field.key)}
-              min={0}
-              max={10000}
-              placeholder="Auto"
-              class="min-w-0 flex-1"
-              onValueChange={(value) => updateValue(field.key, value)}
-            />
+              {#if isContentSize(field.key)}
+                <span class="flex min-w-0 flex-1 items-center px-3 text-xs text-muted-foreground">max-content</span>
+              {:else}
+                <NumericExpressionInput
+                  value={fieldValue(field.key)}
+                  min={0}
+                  max={10000}
+                  placeholder="Auto"
+                  class="min-w-0 flex-1"
+                  onValueChange={(value) => updateValue(field.key, value)}
+                />
+              {/if}
             <Select.Root
               type="single"
               value={fieldUnit(field.key)}
-              items={units}
               onValueChange={(unit) => unit && updateUnit(field.key, unit)}
             >
-              <Select.Trigger size="sm" class="w-14 shrink-0 rounded-l-none px-1.5 text-xs">
+              <Select.Trigger size="sm" class="w-auto min-w-14 shrink-0 rounded-l-none px-2 text-xs">
                 <Select.Value />
               </Select.Trigger>
               <Select.Content align="end" class="min-w-14">
-                {#each units as unit}
+                {#each units.slice(0, 3) as unit}
                   <Select.Item value={unit.value} label={unit.label} class="text-xs">{unit.label}</Select.Item>
                 {/each}
+                <Select.Separator />
+                <Select.Item value="max-content" label="max-content" class="text-xs">max-content</Select.Item>
               </Select.Content>
             </Select.Root>
           </ButtonGroup.Root>
@@ -134,27 +145,32 @@
               </button>
             </span>
             <ButtonGroup.Root class="w-full">
-              <NumericExpressionInput
-                value={fieldValue(field.key)}
-                min={0}
-                max={10000}
-                placeholder="Aucune limite"
-                class="min-w-0 flex-1"
-                onValueChange={(value) => updateValue(field.key, value)}
-              />
+              {#if isContentSize(field.key)}
+                <span class="flex min-w-0 flex-1 items-center px-3 text-xs text-muted-foreground">max-content</span>
+              {:else}
+                <NumericExpressionInput
+                  value={fieldValue(field.key)}
+                  min={0}
+                  max={10000}
+                  placeholder="Aucune limite"
+                  class="min-w-0 flex-1"
+                  onValueChange={(value) => updateValue(field.key, value)}
+                />
+              {/if}
               <Select.Root
                 type="single"
                 value={fieldUnit(field.key)}
-                items={units}
                 onValueChange={(unit) => unit && updateUnit(field.key, unit)}
               >
                 <Select.Trigger size="sm" class="w-14 shrink-0 rounded-l-none px-1.5 text-xs">
                   <Select.Value />
                 </Select.Trigger>
                 <Select.Content align="end" class="min-w-14">
-                  {#each units as unit}
+                  {#each units.slice(0, 3) as unit}
                     <Select.Item value={unit.value} label={unit.label} class="text-xs">{unit.label}</Select.Item>
                   {/each}
+                  <Select.Separator />
+                  <Select.Item value="max-content" label="max-content" class="text-xs">max-content</Select.Item>
                 </Select.Content>
               </Select.Root>
             </ButtonGroup.Root>
