@@ -1,11 +1,14 @@
-<script lang="ts">
+  function removeVariable(variableId: string) {
+    repository.updateVariables(componentId, variables.filter((variable) => variable.id !== variableId));
+    saveTextSegments(textSegments.filter((segment) => segment.type !== 'variable' || segment.variableId !== variableId));
+  }<script lang="ts">
   import NumericExpressionInput from '../../../components/numeric-expression-input.svelte';
   import * as Select from '#lib/components/ui/select';
   import ColorPicker from '../../../components/color-picker/color-picker.svelte';
   import RichTextEditor from './rich-text-editor.svelte';
   import { Plus, Trash2 } from '@lucide/svelte';
   import { getAncestorRepetitionContexts } from '../../../variables/variable-context';
-  import { createPdfTextSegment, getPdfTextContent, normalizePdfTextSegments, type PdfTextSegment } from '../text-content';
+  import { createPdfTextSegment, createPdfVariableTextSegment, createPdfTextSegmentsFromContent, getPdfTextContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
   import type { PdfComponentVariable, PdfEditorMenuRuntimeProps } from '../../../pdf-editor-types';
 
   let { componentId, repository, onUpdate }: PdfEditorMenuRuntimeProps = $props();
@@ -16,8 +19,10 @@
   const contexts = $derived(getAncestorRepetitionContexts(repository, componentId));
   const textSegments = $derived.by(() => {
     const stored = component?.props.textSegments;
-    if (Array.isArray(stored)) return normalizePdfTextSegments(stored as PdfTextSegment[]);
-    return [createPdfTextSegment(String(component?.props.content ?? ''))];
+    const segments = Array.isArray(stored)
+      ? normalizePdfTextSegments(stored as PdfRichTextSegment[])
+      : createPdfTextSegmentsFromContent(String(component?.props.content ?? ''), variables);
+    return resolvePdfVariablePreview(segments, variables);
   });
 
   const alignmentItems = [
@@ -27,7 +32,7 @@
     { value: 'justify', label: 'Justifié' }
   ];
 
-  function saveTextSegments(next: PdfTextSegment[]) {
+  function saveTextSegments(next: PdfRichTextSegment[]) {
     const normalized = normalizePdfTextSegments(next);
     onUpdate({ textSegments: normalized, content: getPdfTextContent(normalized) });
   }
@@ -48,8 +53,12 @@
     repository.updateVariables(componentId, [...variables, variable]);
     const next = [...textSegments];
     const last = next.at(-1);
-    if (last) next[next.length - 1] = createPdfTextSegment(`${last.content}${last.content ? ' ' : ''}{{${variable.id}}}`, last.style);
-    else next.push(createPdfTextSegment(`{{${variable.id}}}`));
+    if (last?.type === 'text' && last.content.length > 0) {
+      next[next.length - 1] = createPdfTextSegment(`${last.content} `, last.style);
+    } else if (last?.type === 'variable') {
+      next.push(createPdfTextSegment(' '));
+    }
+    next.push(createPdfVariableTextSegment(variable.id, `{{${variable.name}}}`));
     saveTextSegments(next);
   }
 
