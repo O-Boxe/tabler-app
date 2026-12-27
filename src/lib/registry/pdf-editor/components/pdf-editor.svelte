@@ -180,6 +180,7 @@
 	);
 	const variableItems = $derived.by(() => {
 		treeVersion;
+		editor.contextVersion;
 		const items: PdfVariableStructureItem[] = [];
 		const contextNames = new Map<string, string>();
 		const visitContexts = (id: number) => {
