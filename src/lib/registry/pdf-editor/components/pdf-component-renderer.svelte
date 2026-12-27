@@ -259,7 +259,7 @@
     right: -2px;
   }
 
-  :global(.pdf-component-node:hover:not(.pdf-editor-node-selected):not(:has(.pdf-component-node:hover))) {
+  :global(.pdf-component-node:hover:not(.pdf-editor-node-selected):not(.pdf-editor-node-repeating):not(:has(.pdf-component-node:hover))) {
     outline: 1px dashed var(--primary);
   }
 </style>
