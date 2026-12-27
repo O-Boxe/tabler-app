@@ -13,6 +13,7 @@
   let treeVersion = $state(0);
   let isCtrlPressed = $state(false);
   let editorRoot: HTMLDivElement;
+  let contextMenu = $state<{ componentId: number; x: number; y: number } | null>(null);
 
   function clearCtrlHover() {
     editorRoot?.querySelectorAll('.pdf-editor-node-ctrl-parent').forEach(node => {
@@ -31,8 +32,61 @@
     parentNode?.classList.add('pdf-editor-node-ctrl-parent');
   }
 
+  function openContextMenu(event: MouseEvent, componentId: number) {
+    event.preventDefault();
+    event.stopPropagation();
+    selectComponent(componentId);
+
+    const menuWidth = 196;
+    const menuHeight = 184;
+    contextMenu = {
+      componentId,
+      x: Math.max(8, Math.min(event.clientX, window.innerWidth - menuWidth - 8)),
+      y: Math.max(8, Math.min(event.clientY, window.innerHeight - menuHeight - 8))
+    };
+  }
+
+  function closeContextMenu() {
+    contextMenu = null;
+  }
+
+  function removeComponent(componentId: number) {
+    if (componentId === pageId) return;
+    const parentId = editor.findParentId(componentId);
+    if (parentId !== undefined) editor.removeChild(parentId, componentId);
+    editor.removeTree(componentId);
+    closeContextMenu();
+    selectComponent(parentId ?? pageId);
+  }
+
+  function duplicateComponent(componentId: number) {
+    if (componentId === pageId) return;
+    const parentId = editor.findParentId(componentId);
+    if (parentId === undefined) return;
+    const duplicateId = editor.duplicateTree(componentId);
+    if (duplicateId !== undefined) {
+      const parent = editor.get(parentId);
+      const index = parent?.children.indexOf(componentId) ?? -1;
+      editor.addChild(parentId, duplicateId, index + 1);
+      closeContextMenu();
+      selectComponent(duplicateId);
+    }
+  }
+
+  function moveComponentToEdge(componentId: number, edge: 'first' | 'last') {
+    if (componentId === pageId) return;
+    const parentId = editor.findParentId(componentId);
+    if (parentId === undefined) return;
+    const parent = editor.get(parentId);
+    if (!parent) return;
+    const targetIndex = edge === 'first' ? 0 : parent.children.length - 1;
+    editor.moveChild(parentId, componentId, targetIndex);
+    closeContextMenu();
+    selectComponent(componentId);
+  }
+
   function handleWindowKeydown(event: KeyboardEvent) {
-    if (event.key === 'Control' && !isCtrlPressed) {
+    if (event.key === 'Escape') closeContextMenu();\n    if (event.key === 'Control' && !isCtrlPressed) {
       isCtrlPressed = true;
       requestAnimationFrame(updateCtrlHover);
     }
@@ -187,7 +241,7 @@
               class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent"
               class:bg-accent={selectedId === item.id}
               style:padding-left={`${8 + item.depth * 14}px`}
-              onclick={() => selectComponent(item.id)}
+              onclick={() => selectComponent(item.id)}\n              oncontextmenu={(event) => openContextMenu(event, item.id)}
             >
               <span class="w-3 text-center text-muted-foreground">{item.type === 'page' ? '▤' : item.type === 'box' ? '□' : 'T'}</span>
               <span class="truncate">{item.name}</span>
@@ -205,7 +259,7 @@
           <span>Sélection : {selectedDefinition?.name ?? '—'}</span>
         </div>
         <div class="mx-auto w-full bg-white shadow-xl">
-          <PdfComponentRenderer componentId={pageId} {selectedId} onSelect={selectComponent} onMove={moveComponent} repository={editor} />
+          <PdfComponentRenderer componentId={pageId} {selectedId} onSelect={selectComponent} onMove={moveComponent} onContextMenu={openContextMenu} repository={editor} />
         </div>
       </div>
     </main>
@@ -241,6 +295,30 @@
       {/if}
     </aside>
   </div>
+
+  {#if contextMenu}
+    <button
+      type="button"
+      class="fixed inset-0 z-40 cursor-default"
+      aria-label="Fermer le menu contextuel"
+      onclick={closeContextMenu}
+      oncontextmenu={(event) => event.preventDefault()}
+    ></button>
+    <div
+      class="fixed z-50 min-w-48 rounded-md border bg-popover p-1 text-popover-foreground shadow-lg"
+      style:left={`${contextMenu.x}px`}
+      style:top={`${contextMenu.y}px`}
+      role="menu"
+      aria-label="Actions du composant"
+      onclick={(event) => event.stopPropagation()}
+    >
+      <button class="flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent disabled:pointer-events-none disabled:opacity-40" role="menuitem" disabled={contextMenu.componentId === pageId} onclick={() => duplicateComponent(contextMenu!.componentId)}>Dupliquer</button>
+      <button class="flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent disabled:pointer-events-none disabled:opacity-40" role="menuitem" disabled={contextMenu.componentId === pageId} onclick={() => removeComponent(contextMenu!.componentId)}>Supprimer</button>
+      <div class="my-1 h-px bg-border"></div>
+      <button class="flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent disabled:pointer-events-none disabled:opacity-40" role="menuitem" disabled={contextMenu.componentId === pageId || editor.findParentId(contextMenu.componentId) === undefined || editor.get(editor.findParentId(contextMenu.componentId)!)?.children[0] === contextMenu.componentId} onclick={() => moveComponentToEdge(contextMenu!.componentId, 'first')}>Remonter en premier</button>
+      <button class="flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent disabled:pointer-events-none disabled:opacity-40" role="menuitem" disabled={contextMenu.componentId === pageId || editor.findParentId(contextMenu.componentId) === undefined || editor.get(editor.findParentId(contextMenu.componentId)!)?.children.at(-1) === contextMenu.componentId} onclick={() => moveComponentToEdge(contextMenu!.componentId, 'last')}>Descendre en dernier</button>
+    </div>
+  {/if}
 </div>
 
 <style>

@@ -34,6 +34,12 @@
     onSelect?.(componentId);
   }
 
+  function handleContextMenu(event: MouseEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    onContextMenu?.(event, componentId);
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     if (event.key !== 'Enter' && event.key !== ' ') return;
 
