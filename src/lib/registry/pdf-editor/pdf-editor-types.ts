@@ -6,6 +6,7 @@ export type PdfComponentType = 'page' | 'box' | 'text';
 export interface PdfComponentPreset {
   name: string;
   description: string;
+  icon?: Component;
   props: Record<string, unknown>;
 }
 
