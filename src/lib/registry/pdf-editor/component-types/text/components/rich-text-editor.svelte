@@ -1,7 +1,6 @@
 <script lang="ts">
   import {
-    Bold, Italic, Underline, Strikethrough, Highlighter, AlignLeft,
-    AlignCenter, AlignRight, AlignJustify, Link2, RemoveFormatting
+    Bold, Italic, Underline, Strikethrough, Highlighter, Link2, RemoveFormatting
   } from '@lucide/svelte';
   import {
     applyPdfTextStyle,
@@ -21,7 +20,6 @@
   let { value, onChange }: Props = $props();
   let editor: HTMLDivElement;
   let selection: { start: number; end: number } | null = $state(null);
-  let currentText = $state('');
   let fontSize = $state('14');
   let fontFamily = $state('Arial');
   let textColor = $state('#111827');
@@ -82,7 +80,12 @@
       }
       element.childNodes.forEach((child) => walk(child, style));
     };
-    root.childNodes.forEach((node) => walk(node));
+    root.childNodes.forEach((node, index) => {
+      if (index > 0 && node instanceof HTMLElement && ['DIV', 'P'].includes(node.tagName)) {
+        result.push(createPdfTextSegment('\\n'));
+      }
+      walk(node);
+    });
     return normalizePdfTextSegments(result);
   }
 
@@ -135,7 +138,7 @@
 
   function updateSelectionState() {
     selection = getSelectionOffsets();
-    currentText = selection ? getPdfTextContent(collectSegments(editor)) : '';
+    selection = getSelectionOffsets();
   }
 
   function syncExternalValue(segments: readonly PdfTextSegment[]) {
@@ -180,6 +183,10 @@
   function applyLink() {
     const url = window.prompt('Adresse du lien (https://…)');
     if (!url) return;
+    if (!/^(https?:\\/\\/|mailto:)/i.test(url)) {
+      window.alert('Utilise une adresse http, https ou mailto.');
+      return;
+    }
     applyStyle({ link: url, color: '#2563eb', textDecoration: 'underline' });
   }
 
@@ -197,8 +204,8 @@
   }
 
   function onToolbarMouseDown(event: MouseEvent) {
-    event.preventDefault();
     updateSelectionState();
+    if ((event.target as HTMLElement).closest('button')) event.preventDefault();
   }
 
   function setFontSize(value: string) {
