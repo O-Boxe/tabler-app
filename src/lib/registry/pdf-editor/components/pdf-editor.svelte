@@ -28,6 +28,7 @@
 	let leftPanelTab = $state('layers');
 	let injectionDialogOpen = $state(false);
 	let injectionValues = $state<Record<string, string>>({});
+	let injectionRepeatRows = $state<Record<string, Array<Record<string, string>>>>({});
 
 	async function openPdfPreview(document: ReturnType<typeof submit>) {
 		const previewWindow = window.open('about:blank', '_blank');
@@ -53,22 +54,60 @@
 		void openPdfPreview(submit());
 	}
 
+	function openInjectionDialog() {
+		injectionValues = {};
+		injectionRepeatRows = {};
+		for (const item of variableItems) {
+			const contextId = item.variable.contextId;
+			if (contextId && !injectionRepeatRows[contextId]) injectionRepeatRows[contextId] = [{}];
+		}
+		injectionDialogOpen = true;
+	}
+
 	function previewPdfWithData() {
 		const document = submit();
-		const inject = (node: typeof document): typeof document => {
+		type DocumentNode = typeof document;
+		type ActiveRows = Record<string, Record<string, string>>;
+
+		const injectNode = (node: DocumentNode, activeRows: ActiveRows): DocumentNode[] => {
+			const repetition = node.type === 'box'
+				? node.props.repetition as { id?: string } | undefined
+				: undefined;
+
+			if (repetition?.id) {
+				const rows = injectionRepeatRows[repetition.id] ?? [{}];
+				return rows.map((row) => ({
+					...node,
+					children: node.children.flatMap((child) =>
+						injectNode(child, { ...activeRows, [repetition.id!]: row })
+					)
+				}));
+			}
+
 			const props = { ...node.props };
 			if (Array.isArray(props.textSegments)) {
+				const variables = node.variables ?? [];
 				props.textSegments = props.textSegments.map((raw) => {
 					if (!raw || typeof raw !== 'object') return raw;
 					const segment = raw as Record<string, unknown>;
 					if (segment.type !== 'variable' || typeof segment.variableId !== 'string') return segment;
-					const value = injectionValues[segment.variableId];
+					const variable = variables.find((item) => item.id === segment.variableId);
+					const contextId = variable?.contextId;
+					const value = contextId
+						? activeRows[contextId]?.[segment.variableId]
+						: injectionValues[segment.variableId];
 					return value === undefined ? segment : { ...segment, content: value };
 				});
 			}
-			return { ...node, props, children: node.children.map(inject) };
+			return [{
+				...node,
+				props,
+				children: node.children.flatMap((child) => injectNode(child, activeRows))
+			}];
 		};
-		void openPdfPreview(inject(document));
+
+		const expandedDocument = injectNode(document, {})[0] ?? document;
+		void openPdfPreview(expandedDocument);
 		injectionDialogOpen = false;
 	}
 
@@ -324,7 +363,7 @@
 						<DropdownMenu.Item onSelect={() => previewPdf()}>
 							<Eye class="mr-2 size-4" />Aperçu PDF
 						</DropdownMenu.Item>
-						<DropdownMenu.Item onSelect={() => { injectionValues = {}; injectionDialogOpen = true; }}>
+						<DropdownMenu.Item onSelect={openInjectionDialog}>
 							<Database class="mr-2 size-4" />Aperçu PDF avec données
 						</DropdownMenu.Item>
 					</DropdownMenu.Content>
@@ -492,7 +531,7 @@
 	</ContextMenu.Content>
 </ContextMenu.Root>
 
-<VariableInjectionDialog bind:open={injectionDialogOpen} fields={injectionFields} bind:values={injectionValues} onGenerate={previewPdfWithData} />
+<VariableInjectionDialog bind:open={injectionDialogOpen} fields={injectionFields} bind:values={injectionValues} bind:repeatRows={injectionRepeatRows} onGenerate={previewPdfWithData} />
 
 <style>
 	:global(.pdf-component-node.pdf-editor-node-ctrl-parent) {
