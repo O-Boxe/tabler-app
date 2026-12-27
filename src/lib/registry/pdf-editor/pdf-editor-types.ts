@@ -36,7 +36,6 @@ export interface PdfEditorComponent {
 
 export interface PdfComponentRuntimeProps {
   id: number;
-  class?: string;
   repository: PdfEditorRepository;
   restProps: Record<string, unknown>;
   children?: Snippet;
