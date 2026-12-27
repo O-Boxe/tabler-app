@@ -13,14 +13,18 @@
     componentId: number;
     selectedId?: number | null;
     onSelect?: (id: number) => void;
-    onMove?: (componentId: number, targetParentId: number) => void;
+    onMove?: (componentId: number, targetId: number, position: 'inside' | 'before' | 'after') => void;
     repository: PdfEditorRepository;
   } = $props();
 
   // The renderer resolves the instance and owns every editor interaction.
   // The component type only receives the resulting DOM attributes.
   const componentStore = repository.select(componentId);
-  let isDropTarget = $state(false);
+  let dropPosition = $state<'inside' | 'before' | 'after' | null>(null);
+
+  const canAcceptChildren = $derived(
+    !!pdfComponentTypeRegistry.get($componentStore?.type ?? '')?.canHaveChildren
+  );
 
   function handleClick(event: MouseEvent) {
     event.stopPropagation();
@@ -54,29 +58,39 @@
   function handleDragOver(event: DragEvent) {
     event.preventDefault();
     event.stopPropagation();
-    isDropTarget = true;
+    const target = event.currentTarget as HTMLElement;
+    const bounds = target.getBoundingClientRect();
+
+    if (canAcceptChildren) {
+      dropPosition = 'inside';
+    } else {
+      // Non-container components become insertion anchors. Use their midpoint
+      // so tall and short elements both get an intuitive before/after zone.
+      dropPosition = event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after';
+    }
 
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
   }
 
   function handleDragLeave(event: DragEvent) {
     event.stopPropagation();
-    isDropTarget = false;
+    dropPosition = null;
   }
 
   function handleDrop(event: DragEvent) {
     event.preventDefault();
     event.stopPropagation();
-    isDropTarget = false;
+    const position = dropPosition;
+    dropPosition = null;
 
     const sourceId = Number(event.dataTransfer?.getData('text/plain'));
-    if (Number.isSafeInteger(sourceId) && sourceId > 0 && sourceId !== componentId) {
-      onMove?.(sourceId, componentId);
+    if (position && Number.isSafeInteger(sourceId) && sourceId > 0 && sourceId !== componentId) {
+      onMove?.(sourceId, componentId, position);
     }
   }
 
   function handleDragEnd() {
-    isDropTarget = false;
+    dropPosition = null;
   }
 
   const componentClass = $derived.by(() => {
@@ -102,7 +116,9 @@
       'pdf-component-node',
       componentClass,
       selectedId === componentId ? 'pdf-editor-node-selected' : '',
-      isDropTarget ? 'pdf-editor-node-drop-target' : ''
+      dropPosition === 'inside' ? 'pdf-editor-node-drop-inside' : '',
+      dropPosition === 'before' ? 'pdf-editor-node-drop-before' : '',
+      dropPosition === 'after' ? 'pdf-editor-node-drop-after' : ''
     ].filter(Boolean).join(' '),
     onclick: handleClick,
     'data-pdf-component-id': componentId,
@@ -173,9 +189,30 @@
     z-index: 1;
   }
 
-  :global(.pdf-component-node.pdf-editor-node-drop-target) {
-    outline: 1px dashed var(--primary);
+  :global(.pdf-component-node.pdf-editor-node-drop-inside) {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
     z-index: 2;
+  }
+
+  :global(.pdf-component-node.pdf-editor-node-drop-before::before),
+  :global(.pdf-component-node.pdf-editor-node-drop-after::after) {
+    position: absolute;
+    z-index: 10;
+    inset-inline: 0;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--primary);
+    content: '';
+    pointer-events: none;
+  }
+
+  :global(.pdf-component-node.pdf-editor-node-drop-before::before) {
+    top: -2px;
+  }
+
+  :global(.pdf-component-node.pdf-editor-node-drop-after::after) {
+    bottom: -2px;
   }
 
   :global(.pdf-component-node:hover:not(.pdf-editor-node-selected):not(:has(.pdf-component-node:hover))) {

@@ -71,10 +71,35 @@ export function createPdfEditorRepository(
     const target = components.get(targetParentId);
     if (!target || !pdfComponentTypeRegistry.get(target.type)?.canHaveChildren) return;
     const currentParentId = findParentId(componentId);
-    if (currentParentId === undefined) return;
-    if (currentParentId === targetParentId) return;
+    if (currentParentId === undefined || currentParentId === targetParentId) return;
     removeChild(currentParentId, componentId);
     addChild(targetParentId, componentId);
+  }
+
+  function moveComponentRelative(
+    componentId: number,
+    targetId: number,
+    position: 'before' | 'after'
+  ) {
+    if (componentId === targetId || containsComponent(componentId, targetId)) return;
+
+    const targetParentId = findParentId(targetId);
+    const currentParentId = findParentId(componentId);
+    if (targetParentId === undefined || currentParentId === undefined) return;
+
+    const targetParent = components.get(targetParentId);
+    if (!targetParent || !pdfComponentTypeRegistry.get(targetParent.type)?.canHaveChildren) return;
+
+    // Remove first, then resolve the target index from the updated sibling list.
+    // This keeps the insertion correct when source and target share a parent.
+    removeChild(currentParentId, componentId);
+    const updatedParent = components.get(targetParentId);
+    if (!updatedParent) return;
+
+    const targetIndex = updatedParent.children.indexOf(targetId);
+    if (targetIndex < 0) return;
+
+    addChild(targetParentId, componentId, targetIndex + (position === 'after' ? 1 : 0));
   }
 
   function removeTree(id: number) {
@@ -106,6 +131,7 @@ export function createPdfEditorRepository(
     moveChild,
     findParentId,
     moveComponent,
+    moveComponentRelative,
     removeTree,
     duplicateTree
   };
