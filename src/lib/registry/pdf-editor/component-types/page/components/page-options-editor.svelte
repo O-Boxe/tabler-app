@@ -56,9 +56,5 @@
       </Select.Content>
     </Select.Root>
   </label>
-  <label class="block space-y-1.5">
-    <span class="text-xs font-medium">Marge de page</span>
-    <NumericExpressionInput value={Number(component?.props.padding ?? 40)} min={0} max={200} onValueChange={(padding) => onUpdate({ padding })} onFocusChange={(focused) => repository.setPaddingPreview(focused ? componentId : null)} />
-  </label>
   </div>
 </section>
