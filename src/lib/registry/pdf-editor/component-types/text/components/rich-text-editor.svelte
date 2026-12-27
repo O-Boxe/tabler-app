@@ -138,7 +138,6 @@
 
   function updateSelectionState() {
     selection = getSelectionOffsets();
-    selection = getSelectionOffsets();
   }
 
   function syncExternalValue(segments: readonly PdfTextSegment[]) {
@@ -171,7 +170,6 @@
     const range = getSelectionOffsets() ?? selection;
     if (!range || range.start === range.end) return;
     const segments = collectSegments(editor);
-    const selected = getPdfTextContent(segments).slice(range.start, range.end);
     const allActive = segments.every((segment, index, array) => {
       const segmentStart = array.slice(0, index).reduce((sum, item) => sum + item.content.length, 0);
       const segmentEnd = segmentStart + segment.content.length;
@@ -230,7 +228,7 @@
 </script>
 
 <div class="overflow-hidden rounded-md border bg-background">
-  <div class="flex flex-wrap items-center gap-1 border-b bg-muted/40 p-1.5" onmousedown={onToolbarMouseDown}>
+  <div role="toolbar" aria-label="Mise en forme du texte" class="flex flex-wrap items-center gap-1 border-b bg-muted/40 p-1.5" onmousedown={onToolbarMouseDown}>
     <button type="button" class="tool-button" aria-label="Gras" title="Gras" onclick={() => toggleMark('fontWeight', 'bold')}><Bold size={15} /></button>
     <button type="button" class="tool-button" aria-label="Italique" title="Italique" onclick={() => toggleMark('fontStyle', 'italic')}><Italic size={15} /></button>
     <button type="button" class="tool-button" aria-label="Souligné" title="Souligné" onclick={() => toggleMark('textDecoration', 'underline')}><Underline size={15} /></button>
