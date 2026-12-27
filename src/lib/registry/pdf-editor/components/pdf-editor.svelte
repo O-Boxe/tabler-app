@@ -12,7 +12,7 @@
 	import type { PdfVariableStructureItem } from '../variables/variable-structure.svelte';
 	import type { PdfVariableInjectionField, PdfVariableRepeatRows, PdfVariableRepeatRow } from '../variables/variable-injection-form.svelte';
 	import type { PdfVariableRepeatContext } from '../variables/variable-injection-context.svelte';
-	import { ChevronDown, Eye, File, Layers3, Variable, Database, Save, ArrowLeft } from '@lucide/svelte';
+	import { ChevronDown, Eye, File, Layers3, Variable, Database, Save, ArrowLeft, CircleAlert, Check, LoaderCircle } from '@lucide/svelte';
 	import { post, put } from '#lib/api.js';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -42,7 +42,8 @@
 	let injectionValues = $state<Record<string, string>>({});
 	let injectionRepeatRows = $state<PdfVariableRepeatRows>({});
 	let initialDocumentSnapshot = $state('');
-	const hasUnsavedChanges = $derived(getDocumentSnapshot() !== initialDocumentSnapshot);
+	let comparisonSnapshot = $state('');
+	const hasUnsavedChanges = $derived(comparisonSnapshot !== initialDocumentSnapshot);
 
 	async function openPdfPreview(document: ReturnType<typeof submit>) {
 		const previewWindow = window.open('about:blank', '_blank');
@@ -81,7 +82,8 @@
 				: await post('/pdf/documents', payload);
 			currentDocumentId = saved.uuid;
 			documentName = saved.name;
-			initialDocumentSnapshot = getDocumentSnapshot();
+			initialDocumentSnapshot = stableStringify({ name: payload.name, content: payload.content });
+			comparisonSnapshot = getDocumentSnapshot();
 			toast.success('Document enregistré');
 			if (!documentId) await goto(`/workspace/pdf/${saved.uuid}`, { replaceState: true });
 		} catch (error: any) {
@@ -385,9 +387,18 @@
 	}
 
 	function getDocumentSnapshot() {
-		treeVersion;
 		return stableStringify({ name: documentName.trim(), content: submit() });
 	}
+
+	// Build the comparison snapshot only after editing has paused briefly.
+	$effect(() => {
+		treeVersion;
+		documentName;
+		const timeout = window.setTimeout(() => {
+			comparisonSnapshot = getDocumentSnapshot();
+		}, 450);
+		return () => window.clearTimeout(timeout);
+	});
 
 	function confirmLeaveIfNeeded() {
 		if (!hasUnsavedChanges) return true;
@@ -405,6 +416,7 @@
 	});
 
 	initialDocumentSnapshot = getDocumentSnapshot();
+	comparisonSnapshot = initialDocumentSnapshot;
 
 	function refresh(id = selectedId) {
 		selectedComponent = editor.get(id);
@@ -464,52 +476,77 @@
 			class="pdf-editor-root flex h-[calc(100vh-4rem)] min-h-[620px] flex-col overflow-hidden bg-background text-foreground"
 			class:pdf-editor-ctrl-hover={isCtrlPressed}
 		>
-			<header class="flex flex-wrap items-center gap-2 border-b p-2">
-				<Button variant="ghost" size="icon" onclick={() => void goto('/workspace/pdf')} aria-label="Retour aux documents">
-					<ArrowLeft class="size-4" />
-				</Button>
-				<div class="w-px h-6 bg-border"></div>
-				<Input class="h-8 w-56 text-sm" bind:value={documentName} aria-label="Nom du document" placeholder="Nom du document" />
-				<Button size="sm" onclick={saveDocument} disabled={savingDocument}>
-					<Save class="mr-2 size-4" />{savingDocument ? 'Enregistrement…' : 'Enregistrer'}
-				</Button>
-				<div class="w-px h-6 bg-border"></div>
-				<DropdownMenu.Root>
-					<DropdownMenu.Trigger class="inline-flex items-center gap-2 rounded-md py-1 px-2 text-xs font-medium hover:bg-muted">
-						<File class="size-4" />
-						<ChevronDown class="size-3.5 text-muted-foreground" />
-					</DropdownMenu.Trigger>
-					<DropdownMenu.Content align="start" class="w-52">
-						<DropdownMenu.Item onSelect={() => previewPdf()}>
-							<Eye class="mr-2 size-4" />Aperçu PDF
-						</DropdownMenu.Item>
-						<DropdownMenu.Item onSelect={openInjectionDialog}>
-							<Database class="mr-2 size-4" />Aperçu PDF avec données
-						</DropdownMenu.Item>
-					</DropdownMenu.Content>
-				</DropdownMenu.Root>
-				<div class="mx-1 h-5 w-px bg-border"></div>
-				{#each $definitions.filter((definition) => definition.presets.length > 0) as definition (definition.type)}
-					<DropdownMenu.Root>
-						<DropdownMenu.Trigger
-							class="inline-flex h-full px-2 items-center gap-1.5 rounded-md py-0 text-xs font-medium hover:bg-muted"
-						>
-							<svelte:component this={definition.icon} class="size-4" />
-							<span>{definition.name}</span>
-							<ChevronDown class="size-3.5 text-muted-foreground" />
-						</DropdownMenu.Trigger>
-						<DropdownMenu.Content align="start" class="w-64">
-							{#each definition.presets as preset}
-								<DropdownMenu.Item onSelect={() => addPreset(definition.type, preset.props)}>
-									<span class="flex min-w-0 flex-col gap-0.5">
-										<span class="text-xs font-medium">{preset.name}</span>
-										<span class="text-[10px] text-muted-foreground">{preset.description}</span>
-									</span>
-								</DropdownMenu.Item>
-							{/each}
-						</DropdownMenu.Content>
-					</DropdownMenu.Root>
-				{/each}
+			<header class="shrink-0 border-b bg-background">
+				<div class="flex min-h-14 items-center justify-between gap-3 px-3">
+					<div class="flex min-w-0 items-center gap-2">
+						<Button variant="ghost" size="icon" class="size-9 shrink-0" onclick={() => void goto('/workspace/pdf')} aria-label="Retour aux documents">
+							<ArrowLeft class="size-4" />
+						</Button>
+						<div class="h-6 w-px shrink-0 bg-border"></div>
+						{#if hasUnsavedChanges}
+							<Button variant="ghost" size="sm" class="h-9 shrink-0 gap-2 px-2 text-amber-600 hover:text-amber-700" onclick={saveDocument} disabled={savingDocument} title="Cliquer pour enregistrer les modifications">
+								{#if savingDocument}<LoaderCircle class="size-4 animate-spin" />{:else}<CircleAlert class="size-4" />{/if}
+								<span class="hidden text-xs sm:inline">Modifications non enregistrées</span>
+							</Button>
+						{:else}
+							<div class="flex h-9 shrink-0 items-center gap-2 px-2 text-xs text-muted-foreground">
+								<Check class="size-4 text-emerald-600" />
+								<span class="hidden sm:inline">Enregistré</span>
+							</div>
+						{/if}
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger class="inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors hover:bg-muted">
+								<File class="size-4" />Fichier<ChevronDown class="size-3.5 text-muted-foreground" />
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="w-72 p-0">
+								<div class="space-y-2 border-b p-3">
+									<div class="text-xs font-semibold">Document</div>
+									<label for="pdf-document-name" class="text-xs text-muted-foreground">Nom du document</label>
+									<Input id="pdf-document-name" class="h-8" bind:value={documentName} placeholder="Nom du document" />
+								</div>
+								<div class="p-1">
+									<DropdownMenu.Item onSelect={() => previewPdf()}><Eye class="mr-2 size-4" />Aperçu PDF</DropdownMenu.Item>
+									<DropdownMenu.Item onSelect={openInjectionDialog}><Database class="mr-2 size-4" />Aperçu PDF avec données</DropdownMenu.Item>
+								</div>
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+						<div class="ml-1 min-w-0 border-l pl-3">
+							<div class="truncate text-sm font-medium">{documentName || 'Document sans titre'}</div>
+							<div class="text-[11px] text-muted-foreground">Éditeur PDF</div>
+						</div>
+					</div>
+					<div class="flex shrink-0 items-center gap-2">
+						<Button variant="outline" size="sm" class="h-9" onclick={() => previewPdf()}>
+							<Eye class="mr-2 size-4" /><span class="hidden sm:inline">Aperçu</span>
+						</Button>
+						<Button size="sm" class="h-9 min-w-28" onclick={saveDocument} disabled={savingDocument || !hasUnsavedChanges}>
+							{#if savingDocument}<LoaderCircle class="mr-2 size-4 animate-spin" />{:else}<Save class="mr-2 size-4" />{/if}
+							{savingDocument ? 'Enregistrement…' : 'Enregistrer'}
+						</Button>
+					</div>
+				</div>
+				<div class="flex min-h-10 items-center gap-1 overflow-x-auto border-t bg-muted/20 px-3 py-1">
+					<span class="mr-2 shrink-0 text-[11px] font-medium text-muted-foreground">INSÉRER</span>
+					{#each $definitions.filter((definition) => definition.presets.length > 0) as definition (definition.type)}
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors hover:bg-muted">
+								<svelte:component this={definition.icon} class="size-4" />
+								<span>{definition.name}</span>
+								<ChevronDown class="size-3 text-muted-foreground" />
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="w-64">
+								{#each definition.presets as preset}
+									<DropdownMenu.Item onSelect={() => addPreset(definition.type, preset.props)}>
+										<span class="flex min-w-0 flex-col gap-0.5">
+											<span class="text-xs font-medium">{preset.name}</span>
+											<span class="text-[10px] text-muted-foreground">{preset.description}</span>
+										</span>
+									</DropdownMenu.Item>
+								{/each}
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+					{/each}
+				</div>
 			</header>
 
 			<div class="grid min-h-0 flex-1 grid-cols-[220px_minmax(0,1fr)_260px]">
