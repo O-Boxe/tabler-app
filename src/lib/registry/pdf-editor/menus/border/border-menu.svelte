@@ -110,14 +110,12 @@
           <span class="text-xs font-medium">Épaisseur</span>
           <ButtonGroup.Root>
             {#if borderLinked}
-              <div class="min-w-0">
-                <NumericExpressionInput
-                  value={numericValue('borderBlockStartWidth', 'borderWidth')}
-                  min={0}
-                  max={30}
-                  onValueChange={(next) => updateSide('borderBlockStartWidth', next)}
-                />
-              </div>
+              <NumericExpressionInput
+                value={numericValue('borderBlockStartWidth', 'borderWidth')}
+                min={0}
+                max={30}
+                onValueChange={(next) => updateSide('borderBlockStartWidth', next)}
+              />
             {:else}
               <span class="px-2 text-[10px] text-muted-foreground">Personnalisé</span>
             {/if}
@@ -178,14 +176,12 @@
       <span class="text-xs font-medium">Arrondi</span>
       <ButtonGroup.Root>
         {#if radiusLinked}
-          <div class="min-w-0">
-            <NumericExpressionInput
-              value={numericValue('borderStartStartRadius', 'borderRadius')}
-              min={0}
-              max={100}
-              onValueChange={(next) => updateRadius('borderStartStartRadius', next)}
-            />
-          </div>
+          <NumericExpressionInput
+            value={numericValue('borderStartStartRadius', 'borderRadius')}
+            min={0}
+            max={100}
+            onValueChange={(next) => updateRadius('borderStartStartRadius', next)}
+          />
         {:else}
           <span class="px-2 text-[10px] text-muted-foreground">Personnalisé</span>
         {/if}

@@ -49,19 +49,17 @@
     <div class="flex items-center justify-between">
       <span class="text-xs font-medium">Marge intérieure</span>
       <ButtonGroup.Root>
-        <div class="flex min-w-0 items-center">
-          {#if paddingLinked}
-            <NumericExpressionInput
-              value={value('paddingBlockStart', 'padding')}
-              min={0}
-              max={200}
-              onValueChange={(next) => update('paddingBlockStart', next)}
-              onFocusChange={setPaddingPreview}
-            />
-          {:else}
-            <span class="px-2 text-[10px] text-muted-foreground">Personnalisé</span>
-          {/if}
-        </div>
+        {#if paddingLinked}
+          <NumericExpressionInput
+            value={value('paddingBlockStart', 'padding')}
+            min={0}
+            max={200}
+            onValueChange={(next) => update('paddingBlockStart', next)}
+            onFocusChange={setPaddingPreview}
+          />
+        {:else}
+          <span class="px-2 text-[10px] text-muted-foreground">Personnalisé</span>
+        {/if}
         <Button
           variant="outline"
           size="icon"
