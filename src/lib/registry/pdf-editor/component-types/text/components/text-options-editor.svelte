@@ -35,9 +35,20 @@
   }
 
   function updateVariable(variableId: string, patch: Partial<PdfComponentVariable>) {
-    repository.updateVariables(componentId, variables.map((variable) =>
+    const updatedVariables = variables.map((variable) =>
       variable.id === variableId ? { ...variable, ...patch } : variable
-    ));
+    );
+    if (patch.name !== undefined) {
+      const updatedSegments = textSegments.map((segment) =>
+        segment.type === 'variable' && segment.variableId === variableId
+          ? createPdfVariableTextSegment(variableId, `{{${patch.name}}}`, segment.style)
+          : segment
+      );
+      repository.updateVariables(componentId, updatedVariables);
+      saveTextSegments(updatedSegments);
+      return;
+    }
+    repository.updateVariables(componentId, updatedVariables);
   }
 
   function addVariable() {
