@@ -7,7 +7,7 @@
   let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
   let editor = $state<HTMLDivElement>();
   let skipNextExternalSync = false;
-  const dragEnabled = $derived(repository.isDragEnabled(id));
+  let isEditing = $state(false);
 
   $effect(() => {
     const target = editor;
@@ -29,17 +29,72 @@
     notifyPdfTextEditorSelectionChange(id);
   }
 
+  function placeCaretAtPoint(event: MouseEvent) {
+    const position = document.caretPositionFromPoint?.(event.clientX, event.clientY);
+    if (position && editor?.contains(position.offsetNode)) {
+      const range = document.createRange();
+      range.setStart(position.offsetNode, position.offset);
+      range.collapse(true);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      return;
+    }
+
+    const range = document.caretRangeFromPoint?.(event.clientX, event.clientY);
+    if (range && editor?.contains(range.startContainer)) {
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    }
+  }
+
+  function handleDoubleClick(event: MouseEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    isEditing = true;
+
+    requestAnimationFrame(() => {
+      editor?.focus();
+      placeCaretAtPoint(event);
+      handleSelectionChange();
+    });
+  }
+
+  function handleEditingClick(event: MouseEvent) {
+    event.stopPropagation();
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     event.stopPropagation();
     if (event.key === 'Escape') {
-      repository.enableDrag(id);
+      event.preventDefault();
+      isEditing = false;
       editor?.blur();
     }
   }
 
-  function handleBlur() {
-    repository.enableDrag(id);
+  function handleOutsidePointerDown(event: PointerEvent) {
+    if (editor && !editor.contains(event.target as Node)) {
+      isEditing = false;
+    }
   }
+
+  $effect(() => {
+    if (!isEditing) return;
+    document.addEventListener('pointerdown', handleOutsidePointerDown, true);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown, true);
+  });
+
+  const normalInteractionProps = $derived(isEditing ? {} : restProps);
+  const editingInteractionProps = $derived(isEditing ? {
+    onclick: handleEditingClick,
+    onkeydown: handleKeydown,
+    onkeyup: handleSelectionChange,
+    onmouseup: handleSelectionChange,
+    onfocus: handleSelectionChange,
+    oninput: handleInput
+  } : {});
   const componentStore = repository.select(id);
   const component = $derived($componentStore);
   const variables = $derived((component?.variables ?? []) as PdfComponentVariable[]);
@@ -94,19 +149,15 @@
 
 {#if component}
   <div
-    {...restProps}
+    {...normalInteractionProps}
+    {...editingInteractionProps}
     class="rich-text-input m-0 outline-none"
     bind:this={editor}
-    contenteditable={!dragEnabled}
+    contenteditable={isEditing}
     role="textbox"
     aria-label="Texte du document"
     aria-multiline="true"
-    oninput={handleInput}
-    onkeydown={handleKeydown}
-    onkeyup={handleSelectionChange}
-    onmouseup={handleSelectionChange}
-    onfocus={handleSelectionChange}
-    onblur={handleBlur}
+    ondblclick={handleDoubleClick}
     style:font-family="Arial, Helvetica, sans-serif"
     style:font-size={px(fontSize)}
     style:font-weight="400"
