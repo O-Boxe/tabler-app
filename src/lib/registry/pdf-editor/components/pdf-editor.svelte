@@ -4,6 +4,7 @@
   import { createPdfEditorRepository } from '../pdf-editor-repository.svelte';
   import type { PdfEditorComponent } from '../pdf-editor-types';
   import PdfComponentRenderer from './pdf-component-renderer.svelte';
+  import * as ContextMenu from '#lib/components/ui/context-menu';
 
   const editor = createPdfEditorRepository();
   const pageId = editor.create('page', { format: 'A4', orientation: 'portrait', padding: 40 });
@@ -13,7 +14,8 @@
   let treeVersion = $state(0);
   let isCtrlPressed = $state(false);
   let editorRoot: HTMLDivElement;
-  let contextMenu = $state<{ componentId: number; x: number; y: number } | null>(null);
+  let contextMenuOpen = $state(false);
+  let contextTargetId = $state<number | null>(null);
 
   function clearCtrlHover() {
     editorRoot?.querySelectorAll('.pdf-editor-node-ctrl-parent').forEach(node => {
@@ -32,22 +34,24 @@
     parentNode?.classList.add('pdf-editor-node-ctrl-parent');
   }
 
-  function openContextMenu(event: MouseEvent, componentId: number) {
-    event.preventDefault();
-    event.stopPropagation();
-    selectComponent(componentId);
+  function handleWorkspaceContextMenu(event: MouseEvent) {
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      contextTargetId = null;
+      return;
+    }
 
-    const menuWidth = 196;
-    const menuHeight = 184;
-    contextMenu = {
-      componentId,
-      x: Math.max(8, Math.min(event.clientX, window.innerWidth - menuWidth - 8)),
-      y: Math.max(8, Math.min(event.clientY, window.innerHeight - menuHeight - 8))
-    };
+    const componentElement = target.closest<HTMLElement>('[data-pdf-component-id]');
+    const layerElement = target.closest<HTMLElement>('[data-pdf-layer-id]');
+    const id = Number(componentElement?.dataset.pdfComponentId ?? layerElement?.dataset.pdfLayerId);
+
+    // Right-clicking empty workspace must not open the menu.
+    contextTargetId = Number.isSafeInteger(id) && id > 0 ? id : null;
+    if (contextTargetId !== null) selectComponent(contextTargetId);
   }
 
-  function closeContextMenu() {
-    contextMenu = null;
+  function handleContextMenuOpenChange(open: boolean) {
+    contextMenuOpen = open && contextTargetId !== null;
   }
 
   function removeComponent(componentId: number) {
@@ -55,7 +59,8 @@
     const parentId = editor.findParentId(componentId);
     if (parentId !== undefined) editor.removeChild(parentId, componentId);
     editor.removeTree(componentId);
-    closeContextMenu();
+    contextMenuOpen = false;
+    contextTargetId = null;
     selectComponent(parentId ?? pageId);
   }
 
@@ -68,7 +73,8 @@
       const parent = editor.get(parentId);
       const index = parent?.children.indexOf(componentId) ?? -1;
       editor.addChild(parentId, duplicateId, index + 1);
-      closeContextMenu();
+      contextMenuOpen = false;
+      contextTargetId = null;
       selectComponent(duplicateId);
     }
   }
@@ -81,7 +87,8 @@
     if (!parent) return;
     const targetIndex = edge === 'first' ? 0 : parent.children.length - 1;
     editor.moveChild(parentId, componentId, targetIndex);
-    closeContextMenu();
+    contextMenuOpen = false;
+    contextTargetId = null;
     selectComponent(componentId);
   }
 
@@ -192,7 +199,9 @@
 
 <svelte:window onkeydown={handleWindowKeydown} onkeyup={handleWindowKeyup} onblur={handleWindowBlur} />
 
-<div bind:this={editorRoot} onpointermove={handlePointerMove} class="pdf-editor-root flex h-[calc(100vh-4rem)] min-h-[620px] flex-col overflow-hidden rounded-lg border bg-background text-foreground" class:pdf-editor-ctrl-hover={isCtrlPressed}>
+<ContextMenu.Root bind:open={contextMenuOpen} onOpenChange={handleContextMenuOpenChange}>
+  <ContextMenu.Trigger class="contents" oncontextmenucapture={handleWorkspaceContextMenu}>
+    <div bind:this={editorRoot} onpointermove={handlePointerMove} class="pdf-editor-root flex h-[calc(100vh-4rem)] min-h-[620px] flex-col overflow-hidden rounded-lg border bg-background text-foreground" class:pdf-editor-ctrl-hover={isCtrlPressed}>
   <header class="flex min-h-14 items-center justify-between gap-3 border-b px-4">
     <div class="flex items-center gap-2">
       <div class="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">PDF</div>
@@ -240,9 +249,9 @@
             <button
               class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent"
               class:bg-accent={selectedId === item.id}
+              data-pdf-layer-id={item.id}
               style:padding-left={`${8 + item.depth * 14}px`}
-              onclick={() => selectComponent(item.id)}\n              oncontextmenu={(event) => openContextMenu(event, item.id)}
-            >
+              onclick={() => selectComponent(item.id)}\n            >
               <span class="w-3 text-center text-muted-foreground">{item.type === 'page' ? '▤' : item.type === 'box' ? '□' : 'T'}</span>
               <span class="truncate">{item.name}</span>
               <span class="ml-auto text-[10px] text-muted-foreground">#{item.id}</span>
@@ -296,30 +305,24 @@
     </aside>
   </div>
 
-  {#if contextMenu}
-    <button
-      type="button"
-      class="fixed inset-0 z-40 cursor-default"
-      aria-label="Fermer le menu contextuel"
-      onclick={closeContextMenu}
-      oncontextmenu={(event) => event.preventDefault()}
-    ></button>
-    <div
-      class="fixed z-50 min-w-48 rounded-md border bg-popover p-1 text-popover-foreground shadow-lg"
-      style:left={`${contextMenu.x}px`}
-      style:top={`${contextMenu.y}px`}
-      role="menu"
-      aria-label="Actions du composant"
-      onclick={(event) => event.stopPropagation()}
-    >
-      <button class="flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent disabled:pointer-events-none disabled:opacity-40" role="menuitem" disabled={contextMenu.componentId === pageId} onclick={() => duplicateComponent(contextMenu!.componentId)}>Dupliquer</button>
-      <button class="flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent disabled:pointer-events-none disabled:opacity-40" role="menuitem" disabled={contextMenu.componentId === pageId} onclick={() => removeComponent(contextMenu!.componentId)}>Supprimer</button>
-      <div class="my-1 h-px bg-border"></div>
-      <button class="flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent disabled:pointer-events-none disabled:opacity-40" role="menuitem" disabled={contextMenu.componentId === pageId || editor.findParentId(contextMenu.componentId) === undefined || editor.get(editor.findParentId(contextMenu.componentId)!)?.children[0] === contextMenu.componentId} onclick={() => moveComponentToEdge(contextMenu!.componentId, 'first')}>Remonter en premier</button>
-      <button class="flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent disabled:pointer-events-none disabled:opacity-40" role="menuitem" disabled={contextMenu.componentId === pageId || editor.findParentId(contextMenu.componentId) === undefined || editor.get(editor.findParentId(contextMenu.componentId)!)?.children.at(-1) === contextMenu.componentId} onclick={() => moveComponentToEdge(contextMenu!.componentId, 'last')}>Descendre en dernier</button>
     </div>
-  {/if}
-</div>
+  </ContextMenu.Trigger>
+  <ContextMenu.Content class="w-52">
+    <ContextMenu.Item disabled={contextTargetId === null || contextTargetId === pageId} onclick={() => contextTargetId !== null && duplicateComponent(contextTargetId)}>
+      Dupliquer
+    </ContextMenu.Item>
+    <ContextMenu.Item variant="destructive" disabled={contextTargetId === null || contextTargetId === pageId} onclick={() => contextTargetId !== null && removeComponent(contextTargetId)}>
+      Supprimer
+    </ContextMenu.Item>
+    <ContextMenu.Separator />
+    <ContextMenu.Item disabled={contextTargetId === null || contextTargetId === pageId || editor.findParentId(contextTargetId) === undefined || editor.get(editor.findParentId(contextTargetId)!)?.children[0] === contextTargetId} onclick={() => contextTargetId !== null && moveComponentToEdge(contextTargetId, 'first')}>
+      Remonter en premier
+    </ContextMenu.Item>
+    <ContextMenu.Item disabled={contextTargetId === null || contextTargetId === pageId || editor.findParentId(contextTargetId) === undefined || editor.get(editor.findParentId(contextTargetId)!)?.children.at(-1) === contextTargetId} onclick={() => contextTargetId !== null && moveComponentToEdge(contextTargetId, 'last')}>
+      Descendre en dernier
+    </ContextMenu.Item>
+  </ContextMenu.Content>
+</ContextMenu.Root>
 
 <style>
   :global(.pdf-component-node.pdf-editor-node-ctrl-parent) {

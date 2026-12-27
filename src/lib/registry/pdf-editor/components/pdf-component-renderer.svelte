@@ -8,14 +8,12 @@
     selectedId = null,
     onSelect,
     onMove,
-    onContextMenu,
     repository
   }: {
     componentId: number;
     selectedId?: number | null;
     onSelect?: (id: number) => void;
     onMove?: (componentId: number, targetParentId: number) => void;
-    onContextMenu?: (event: MouseEvent, componentId: number) => void;
     repository: PdfEditorRepository;
   } = $props();
 
@@ -34,12 +32,6 @@
     }
 
     onSelect?.(componentId);
-  }
-
-  function handleContextMenu(event: MouseEvent) {
-    event.preventDefault();
-    event.stopPropagation();
-    onContextMenu?.(event, componentId);
   }
 
   function handleKeydown(event: KeyboardEvent) {
@@ -108,7 +100,7 @@
       isDropTarget ? 'pdf-editor-node-drop-target' : ''
     ].filter(Boolean).join(' '),
     onclick: handleClick,
-    oncontextmenu: handleContextMenu,
+    'data-pdf-component-id': componentId,
     onkeydown: handleKeydown,
     ondragstart: handleDragStart,
     ondragover: handleDragOver,
@@ -139,7 +131,6 @@
               {selectedId}
               {onSelect}
               {onMove}
-              {onContextMenu}
               {repository}
             />
           {/each}
