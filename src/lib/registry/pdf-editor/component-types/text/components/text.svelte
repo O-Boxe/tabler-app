@@ -105,7 +105,7 @@
     if (!editor || editor.contains(event.target as Node)) return;
 
     const target = event.target;
-    const clickedInsideMain = target instanceof Element && target.closest('main');
+    const clickedInsideMain = target instanceof Element && target.closest('main[data-pdf-editor]');
 
     // Les clics dans les options (hors du main) ne terminent pas l'édition :
     // le drag reste désactivé pendant qu'on modifie les propriétés du texte.
