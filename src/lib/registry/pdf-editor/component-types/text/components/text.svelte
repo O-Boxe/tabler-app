@@ -102,9 +102,22 @@
   }
 
   function handleOutsidePointerDown(event: PointerEvent) {
-    if (editor && !editor.contains(event.target as Node)) {
-      stopEditing();
-    }
+    if (!editor || editor.contains(event.target as Node)) return;
+
+    const target = event.target;
+    const clickedInsideMain = target instanceof Element && target.closest('main');
+
+    // Les clics dans les options (hors du main) ne terminent pas l'édition :
+    // le drag reste désactivé pendant qu'on modifie les propriétés du texte.
+    if (!clickedInsideMain) return;
+
+    // Un clic dans le canvas/main alors que le texte a perdu le focus
+    // doit simplement remettre le focus sur l'éditeur.
+    event.preventDefault();
+    requestAnimationFrame(() => {
+      editor?.focus();
+      handleSelectionChange();
+    });
   }
 
   $effect(() => {
