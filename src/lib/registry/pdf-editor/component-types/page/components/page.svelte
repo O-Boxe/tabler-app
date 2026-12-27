@@ -58,7 +58,7 @@
     if (contentHeight <= firstPageContentCapacity) return 0;
 
     const remainingContent = contentHeight - firstPageContentCapacity;
-    return 1 + Math.ceil(remainingContent / followingPageContentCapacity);
+    return Math.ceil(remainingContent / followingPageContentCapacity);
   });
 
   // Keep the page geometry and content measurement in the same CSS-pixel scale.
