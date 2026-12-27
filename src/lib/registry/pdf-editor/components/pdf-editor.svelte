@@ -552,17 +552,17 @@
 					<div class="flex min-w-0 items-center gap-0.5 overflow-x-auto">
 						{#each $definitions.filter((definition) => definition.presets.length > 0) as definition (definition.type)}
 							<DropdownMenu.Root>
-								<DropdownMenu.Trigger class="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors hover:bg-muted">
-									<svelte:component this={definition.icon} class="size-3.5" />
-									<span>{definition.name}</span>
-									<ChevronDown class="size-3 text-muted-foreground" />
+								<DropdownMenu.Trigger>
+									<Button variant="ghost" size="icon" class="size-8 shrink-0" aria-label={definition.name} title={definition.name}>
+										<svelte:component this={definition.icon} class="size-4" />
+									</Button>
 								</DropdownMenu.Trigger>
-								<DropdownMenu.Content align="start" class="w-64">
+								<DropdownMenu.Content align="start" class="min-w-44">
 									{#each definition.presets as preset}
 										<DropdownMenu.Item onSelect={() => addPreset(definition.type, preset.props)}>
-											<span class="flex min-w-0 flex-col gap-0.5">
-												<span class="text-xs font-medium">{preset.name}</span>
-												<span class="text-[10px] text-muted-foreground">{preset.description}</span>
+											<span class="flex items-center gap-2 text-xs">
+												<svelte:component this={preset.icon ?? definition.icon} class="size-4 shrink-0 text-muted-foreground" />
+												<span>{preset.name}</span>
 											</span>
 										</DropdownMenu.Item>
 									{/each}
