@@ -61,14 +61,14 @@ export function createPdfEditorRepository(
   function replaceProps(id: number, props: Record<string, unknown>) {
     const component = components.get(id);
     if (!component) return;
-    components.update(id, { props: structuredClone(props) });
+    components.update(id, { props: structuredClone($state.snapshot(props)) });
     contextVersion += 1;
   }
 
   function updateVariables(id: number, variables: PdfComponentVariable[]) {
     const component = components.get(id);
     if (!component) return;
-    components.update(id, { variables: structuredClone(variables) });
+    components.update(id, { variables: structuredClone($state.snapshot(variables)) });
     contextVersion += 1;
   }
 
@@ -187,7 +187,7 @@ export function createPdfEditorRepository(
       const original = components.get(componentId);
       if (!original) return undefined;
 
-      const props = structuredClone(original.props);
+      const props = structuredClone($state.snapshot(original.props));
       const repetition = props.repetition as PdfIteration | undefined;
       if (repetition?.id) {
         props.repetition = {
@@ -214,7 +214,7 @@ export function createPdfEditorRepository(
 
       const duplicateId = create(original.type, props);
       const variables = (original.variables ?? []).map((variable) => ({
-        ...structuredClone(variable),
+        ...structuredClone($state.snapshot(variable)),
         id: variableIds.get(variable.id) ?? createStableId(),
         contextId: variable.contextId
           ? contextIds.get(variable.contextId) ?? variable.contextId
