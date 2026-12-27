@@ -5,16 +5,17 @@
   import {
     applyPdfTextStyle,
     createPdfTextSegment,
+    createPdfVariableTextSegment,
     getPdfTextContent,
     normalizePdfTextSegments,
-    type PdfTextSegment,
+    type PdfRichTextSegment,
     type PdfTextStyle,
     type PdfTextStylePatch
   } from '../text-content';
 
   interface Props {
-    value: PdfTextSegment[];
-    onChange: (value: PdfTextSegment[]) => void;
+    value: PdfRichTextSegment[];
+    onChange: (value: PdfRichTextSegment[]) => void;
   }
 
   let { value, onChange }: Props = $props();
@@ -51,16 +52,19 @@
     return entries.join(';');
   }
 
-  function renderHtml(segments: readonly PdfTextSegment[]): string {
+  function renderHtml(segments: readonly PdfRichTextSegment[]): string {
     return normalizePdfTextSegments(segments).map((segment) => {
       const style = escapeHtml(JSON.stringify(segment.style));
       const css = styleToCss(segment.style);
+      if (segment.type === 'variable') {
+        return `<span data-pdf-variable-id="${escapeHtml(segment.variableId)}" data-pdf-style="${style}" contenteditable="false" class="pdf-variable-token" style="${escapeHtml(css)}">${escapeHtml(segment.content)}</span>`;
+      }
       return `<span data-pdf-style="${style}" style="${escapeHtml(css)}">${escapeHtml(segment.content).replaceAll('\n', '<br>')}</span>`;
     }).join('');
   }
 
-  function collectSegments(root: Node): PdfTextSegment[] {
-    const result: PdfTextSegment[] = [];
+  function collectSegments(root: Node): PdfRichTextSegment[] {
+    const result: PdfRichTextSegment[] = [];
     const walk = (node: Node, inherited: PdfTextStyle = {}) => {
       if (node.nodeType === Node.TEXT_NODE) {
         const text = node.textContent ?? '';
@@ -77,6 +81,11 @@
       const rawStyle = element.dataset.pdfStyle;
       if (rawStyle) {
         try { style = { ...inherited, ...JSON.parse(rawStyle) as PdfTextStyle }; } catch { /* ignore malformed editor metadata */ }
+      }
+      const variableId = element.dataset.pdfVariableId;
+      if (variableId) {
+        result.push(createPdfVariableTextSegment(variableId, element.textContent ?? '', style));
+        return;
       }
       element.childNodes.forEach((child) => walk(child, style));
     };
@@ -275,4 +284,13 @@
   .tool-button:hover { background: hsl(var(--accent)); }
   .tool-select { height: 28px; border: 1px solid hsl(var(--border)); border-radius: 5px; background: hsl(var(--background)); padding: 0 5px; font-size: 11px; outline: none; }
   .rich-text-input :global(span) { white-space: pre-wrap; }
+  .rich-text-input :global(.pdf-variable-token) {
+    display: inline-block;
+    border: 1px solid hsl(var(--primary) / .35);
+    border-radius: 4px;
+    background: hsl(var(--primary) / .08);
+    padding: 0 3px;
+    cursor: default;
+    user-select: all;
+  }
 </style>
