@@ -24,12 +24,17 @@
 	const isArray = $derived(Array.isArray(value));
 	const isObject = $derived(typeof value === 'object' && value !== null && !Array.isArray(value));
 	const relationArray = $derived(
-		isObject &&
-			Array.isArray((value as Record<string, unknown>).items) &&
-			('$relation' in (value as Record<string, unknown>))
+		isArray ||
+			(isObject &&
+				Array.isArray((value as Record<string, unknown>).items) &&
+				('$relation' in (value as Record<string, unknown>)))
 	);
 	const relationArrayValue = $derived(
-		relationArray ? (value as { $relation: string | null; items: unknown[] }) : null
+		relationArray
+			? isArray
+				? { $relation: null as string | null, items: value as unknown[] }
+				: (value as { $relation: string | null; items: unknown[] })
+			: null
 	);
 	const selectedRelation = $derived(
 		relationArrayValue?.$relation
@@ -205,7 +210,7 @@
 			<div class="space-y-2 border-s-2 border-dashed ps-3">
 				{#each entries as [key, child], index (key)}
 					{@const childIsObject = typeof child === 'object' && child !== null}
-					{@const childIsRelationArray = childIsObject && !Array.isArray(child) && 'items' in child && '$relation' in child}
+					{@const childIsRelationArray = Array.isArray(child) || (childIsObject && 'items' in child && '$relation' in child)}
 					{@const childScope = !isArray && childIsObject && !childIsRelationArray ? getRelationScope(key) : null}
 					<div class="space-y-1">
 						{#if !isArray}
