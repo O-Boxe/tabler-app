@@ -13,7 +13,6 @@
   const units = [
     { value: 'px', label: 'px' },
     { value: '%', label: '%' },
-    { value: 'fr', label: 'fr' },
     { value: 'max-content', label: 'max-content' }
   ];
   const baseFields = [
@@ -94,8 +93,7 @@
         <label class="block min-w-0 space-y-1.5">
           <span class="text-xs font-medium">{field.label}</span>
           <ButtonGroup.Root class="w-full">
-            <NumericExpressionInput
-              {#if isContentSize(field.key)}
+            {#if isContentSize(field.key)}
                 <span class="flex min-w-0 flex-1 items-center px-3 text-xs text-muted-foreground">max-content</span>
               {:else}
                 <NumericExpressionInput
@@ -116,7 +114,7 @@
                 <Select.Value />
               </Select.Trigger>
               <Select.Content align="end" class="min-w-14">
-                {#each units.slice(0, 3) as unit}
+                {#each units.slice(0, 2) as unit}
                   <Select.Item value={unit.value} label={unit.label} class="text-xs">{unit.label}</Select.Item>
                 {/each}
                 <Select.Separator />
@@ -178,8 +176,5 @@
         {/each}
       </div>
     {/if}
-    <p class="text-[10px] text-muted-foreground">
-      fr répartit l'espace disponible selon le parent : largeur en ligne, hauteur en colonne.
-    </p>
   </div>
 </section>

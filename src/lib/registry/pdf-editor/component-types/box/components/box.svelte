@@ -44,32 +44,24 @@
 
     const value = dimensionValue(key);
     if (value === 0) return 'auto';
-    if (unit === 'fr') return 'auto';
     return `${value}${unit}`;
   }
 
   const width = $derived(dimension('width'));
   const height = $derived(dimension('height'));
   const minWidth = $derived(
-    dimensionUnit('minWidth') === 'fr' ? '0px' : dimensionUnit('minWidth') === 'max-content' ? 'max-content' : dimensionValue('minWidth') === 0 ? '0px' : dimension('minWidth')
+    dimensionUnit('minWidth') === 'max-content' ? 'max-content' : dimensionValue('minWidth') === 0 ? '0px' : dimension('minWidth')
   );
   const maxWidth = $derived(
-    dimensionUnit('maxWidth') === 'fr' ? 'none' : dimensionUnit('maxWidth') === 'max-content' ? 'max-content' : dimensionValue('maxWidth') === 0 ? 'none' : dimension('maxWidth')
+    dimensionUnit('maxWidth') === 'max-content' ? 'max-content' : dimensionValue('maxWidth') === 0 ? 'none' : dimension('maxWidth')
   );
   const minHeight = $derived(
-    dimensionUnit('minHeight') === 'fr' ? '0px' : dimensionUnit('minHeight') === 'max-content' ? 'max-content' : dimensionValue('minHeight') === 0 ? '0px' : dimension('minHeight')
+    dimensionUnit('minHeight') === 'max-content' ? 'max-content' : dimensionValue('minHeight') === 0 ? '0px' : dimension('minHeight')
   );
   const maxHeight = $derived(
-    dimensionUnit('maxHeight') === 'fr' ? 'none' : dimensionUnit('maxHeight') === 'max-content' ? 'max-content' : dimensionValue('maxHeight') === 0 ? 'none' : dimension('maxHeight')
+    dimensionUnit('maxHeight') === 'max-content' ? 'max-content' : dimensionValue('maxHeight') === 0 ? 'none' : dimension('maxHeight')
   );
 
-  // A fraction is represented by flex-grow on the parent's main axis.
-  const widthUsesFraction = $derived(dimensionValue('width') > 0 && dimensionUnit('width') === 'fr' && parentDirection === 'row');
-  const heightUsesFraction = $derived(dimensionValue('height') > 0 && dimensionUnit('height') === 'fr' && parentDirection === 'column');
-  const flexGrow = $derived(
-    widthUsesFraction ? dimensionValue('width') : heightUsesFraction ? dimensionValue('height') : 0
-  );
-  const usesFraction = $derived(widthUsesFraction || heightUsesFraction);
 </script>
 
 {#if component}
@@ -83,8 +75,6 @@
     style:max-width={maxWidth}
     style:min-height={minHeight}
     style:max-height={maxHeight}
-    style:flex-grow={flexGrow || undefined}
-    style:flex-basis={usesFraction ? '0px' : undefined}
     style:flex-direction={direction}
     style:align-items={alignItems}
     style:justify-content={justifyContent}
