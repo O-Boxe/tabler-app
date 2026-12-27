@@ -27,7 +27,7 @@
   }
 
   function setParentContext(value: string) {
-    updateRepetition({ parentContextId: value || null });
+    updateRepetition({ parentContextId: value === '__global__' ? null : value || null });
   }
 </script>
 
@@ -57,14 +57,14 @@
 
     <label class="block space-y-1.5">
       <span class="text-xs font-medium">Contexte parent</span>
-      <Select.Root type="single" value={repetition.parentContextId ?? ''} onValueChange={(next) => setParentContext(next ?? '')}>
+      <Select.Root type="single" value={repetition.parentContextId ?? '__global__'} onValueChange={(next) => setParentContext(next ?? '')}>
         <Select.Trigger size="sm" class="h-8 w-full text-xs"><Select.Value placeholder="Contexte global" /></Select.Trigger>
         <Select.Content>
           {#if repetition.parentContextId && !contexts.some((context) => context.id === repetition.parentContextId)}
             <Select.Item value={repetition.parentContextId} label="Contexte indisponible" disabled>Contexte indisponible</Select.Item>
           {/if}
           {#each contexts as context (context.id ?? 'global')}
-            <Select.Item value={context.id ?? ''} label={context.name} class="text-xs">{context.name}</Select.Item>
+            <Select.Item value={context.id ?? '__global__'} label={context.name} class="text-xs">{context.name}</Select.Item>
           {/each}
         </Select.Content>
       </Select.Root>
