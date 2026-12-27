@@ -325,14 +325,14 @@
 					</div>
 				</main>
 
-				<aside class="min-h-0 overflow-y-auto border-l bg-background p-4">
+				<aside class="min-h-0 overflow-y-auto border-l bg-background">
 					<h2 class="mb-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
 						Propriétés
 					</h2>
 					{#if selectedComponent && selectedDefinition}
-						<div class="mb-4 border-b pb-3">
-							<div class="text-sm font-semibold">{selectedDefinition.name}</div>
-							<div class="text-xs text-muted-foreground">Identifiant #{selectedComponent.id}</div>
+						<div class="flex justify-between border-b py-2 px-2 sticky top-0 bg-background z-20">
+							<div class="text-xs font-semibold">{selectedDefinition.name}</div>
+							<div class="text-xs text-muted-foreground">#{selectedComponent.id}</div>
 						</div>
 
 						{#key selectedComponent.id}
@@ -343,9 +343,9 @@
 									: undefined}
 								{@const EditorComponent = isSharedMenu ? menuDefinition?.component : editorEntry}
 								{#if EditorComponent}
-									<section class="mb-5 last:mb-0">
+									<section>
 										{#if menuDefinition}
-											<div class="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex items-center justify-between gap-2 border-b bg-muted px-4 py-3">
+											<div class="sticky top-[33px] z-10 flex items-center justify-between gap-2 border-b bg-muted px-4 py-3">
 											<div class="min-w-0">
 												<h3 class="text-xs font-semibold">{menuDefinition.label}</h3>
 												<p class="mt-0.5 text-[11px] text-muted-foreground">{menuDefinition.description}</p>
