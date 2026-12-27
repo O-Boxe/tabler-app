@@ -308,17 +308,17 @@
     </div>
   </ContextMenu.Trigger>
   <ContextMenu.Content class="w-52">
-    <ContextMenu.Item disabled={contextTargetId === null || contextTargetId === pageId} onclick={() => contextTargetId !== null && duplicateComponent(contextTargetId)}>
+    <ContextMenu.Item disabled={contextTargetId === null || contextTargetId === pageId} onSelect={() => contextTargetId !== null && duplicateComponent(contextTargetId)}>
       Dupliquer
     </ContextMenu.Item>
-    <ContextMenu.Item variant="destructive" disabled={contextTargetId === null || contextTargetId === pageId} onclick={() => contextTargetId !== null && removeComponent(contextTargetId)}>
+    <ContextMenu.Item variant="destructive" disabled={contextTargetId === null || contextTargetId === pageId} onSelect={() => contextTargetId !== null && removeComponent(contextTargetId)}>
       Supprimer
     </ContextMenu.Item>
     <ContextMenu.Separator />
-    <ContextMenu.Item disabled={contextTargetId === null || contextTargetId === pageId || editor.findParentId(contextTargetId) === undefined || editor.get(editor.findParentId(contextTargetId)!)?.children[0] === contextTargetId} onclick={() => contextTargetId !== null && moveComponentToEdge(contextTargetId, 'first')}>
+    <ContextMenu.Item disabled={contextTargetId === null || contextTargetId === pageId || editor.findParentId(contextTargetId) === undefined || editor.get(editor.findParentId(contextTargetId)!)?.children[0] === contextTargetId} onSelect={() => contextTargetId !== null && moveComponentToEdge(contextTargetId, 'first')}>
       Remonter en premier
     </ContextMenu.Item>
-    <ContextMenu.Item disabled={contextTargetId === null || contextTargetId === pageId || editor.findParentId(contextTargetId) === undefined || editor.get(editor.findParentId(contextTargetId)!)?.children.at(-1) === contextTargetId} onclick={() => contextTargetId !== null && moveComponentToEdge(contextTargetId, 'last')}>
+    <ContextMenu.Item disabled={contextTargetId === null || contextTargetId === pageId || editor.findParentId(contextTargetId) === undefined || editor.get(editor.findParentId(contextTargetId)!)?.children.at(-1) === contextTargetId} onSelect={() => contextTargetId !== null && moveComponentToEdge(contextTargetId, 'last')}>
       Descendre en dernier
     </ContextMenu.Item>
   </ContextMenu.Content>
