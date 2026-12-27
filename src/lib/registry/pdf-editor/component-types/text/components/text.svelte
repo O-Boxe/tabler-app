@@ -7,6 +7,7 @@
   let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
   let editor = $state<HTMLDivElement>();
   let skipNextExternalSync = false;
+  const dragEnabled = repository.selectDraggable(id);
 
   $effect(() => {
     const target = editor;
@@ -29,8 +30,15 @@
   }
 
   function handleKeydown(event: KeyboardEvent) {
-    // Keep canvas-level shortcuts (delete, duplicate, move) from intercepting text edits.
     event.stopPropagation();
+    if (event.key === 'Escape') {
+      repository.enableDrag(id);
+      editor?.blur();
+    }
+  }
+
+  function handleBlur() {
+    repository.enableDrag(id);
   }
   const componentStore = repository.select(id);
   const component = $derived($componentStore);
@@ -89,7 +97,7 @@
     {...restProps}
     class="rich-text-input m-0 outline-none"
     bind:this={editor}
-    contenteditable="true"
+    contenteditable={!$dragEnabled}
     role="textbox"
     aria-label="Texte du document"
     aria-multiline="true"
@@ -98,6 +106,7 @@
     onkeyup={handleSelectionChange}
     onmouseup={handleSelectionChange}
     onfocus={handleSelectionChange}
+    onblur={handleBlur}
     style:font-family="Arial, Helvetica, sans-serif"
     style:font-size={px(fontSize)}
     style:font-weight="400"
