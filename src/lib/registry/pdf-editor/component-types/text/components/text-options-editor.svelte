@@ -1,6 +1,6 @@
 <script lang="ts">
   import NumericExpressionInput from '../../../components/numeric-expression-input.svelte';
-  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#lib/components/ui/select';
+  import * as Select from '#lib/components/ui/select';
   import ColorPicker from '../../../components/color-picker/color-picker.svelte';
   import type { PdfEditorMenuRuntimeProps } from '../../../pdf-editor-types';
 
@@ -8,6 +8,13 @@
   const componentStore = repository.select(componentId);
   const component = $derived($componentStore);
   const color = $derived(String(component?.props.color ?? '#111827'));
+
+  const alignmentItems = [
+    { value: 'left', label: 'Gauche' },
+    { value: 'center', label: 'Centre' },
+    { value: 'right', label: 'Droite' },
+    { value: 'justify', label: 'Justifié' }
+  ];
 </script>
 
 <section class="space-y-3">
@@ -25,15 +32,17 @@
   </label>
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Alignement</span>
-    <Select value={[String(component?.props.textAlign ?? 'left')]} onValueChange={(next) => onUpdate({ textAlign: next[0] })}>
-      <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
-      <SelectContent>
-        <SelectItem value="left">Gauche</SelectItem>
-        <SelectItem value="center">Centre</SelectItem>
-        <SelectItem value="right">Droite</SelectItem>
-        <SelectItem value="justify">Justifié</SelectItem>
-      </SelectContent>
-    </Select>
+    <Select.Root type="single" value={String(component?.props.textAlign ?? 'left')} items={alignmentItems} onValueChange={(textAlign) => onUpdate({ textAlign })}>
+      <Select.Trigger class="w-full"><Select.Value placeholder="Choisir un alignement" /></Select.Trigger>
+      <Select.Content class="p-1">
+        <Select.Group>
+          <Select.Label>Alignement du texte</Select.Label>
+          {#each alignmentItems as item}
+            <Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
+          {/each}
+        </Select.Group>
+      </Select.Content>
+    </Select.Root>
   </label>
   <div class="space-y-1.5">
     <span class="text-xs font-medium">Couleur du texte</span>

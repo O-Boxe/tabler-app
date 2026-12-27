@@ -1,11 +1,21 @@
 <script lang="ts">
   import NumericExpressionInput from '../../../components/numeric-expression-input.svelte';
-  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '#lib/components/ui/select';
+  import * as Select from '#lib/components/ui/select';
   import type { PdfEditorMenuRuntimeProps } from '../../../pdf-editor-types';
 
   let { componentId, repository, onUpdate }: PdfEditorMenuRuntimeProps = $props();
   const componentStore = repository.select(componentId);
   const component = $derived($componentStore);
+
+  const formatItems = [
+    { value: 'A4', label: 'A4' },
+    { value: 'A5', label: 'A5' },
+    { value: 'Letter', label: 'Letter' }
+  ];
+  const orientationItems = [
+    { value: 'portrait', label: 'Portrait' },
+    { value: 'landscape', label: 'Paysage' }
+  ];
 
   function value(key: string, fallback: string) {
     return String(component?.props[key] ?? fallback);
@@ -19,24 +29,31 @@
   </div>
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Format</span>
-    <Select value={[value('format', 'A4')]} onValueChange={(next) => onUpdate({ format: next[0] })}>
-      <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
-      <SelectContent>
-        <SelectItem value="A4">A4</SelectItem>
-        <SelectItem value="A5">A5</SelectItem>
-        <SelectItem value="Letter">Letter</SelectItem>
-      </SelectContent>
-    </Select>
+    <Select.Root type="single" value={value('format', 'A4')} items={formatItems} onValueChange={(format) => onUpdate({ format })}>
+      <Select.Trigger class="w-full"><Select.Value placeholder="Choisir un format" /></Select.Trigger>
+      <Select.Content class="p-1">
+        <Select.Group>
+          <Select.Label>Format de page</Select.Label>
+          {#each formatItems as item}
+            <Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
+          {/each}
+        </Select.Group>
+      </Select.Content>
+    </Select.Root>
   </label>
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Orientation</span>
-    <Select value={[value('orientation', 'portrait')]} onValueChange={(next) => onUpdate({ orientation: next[0] })}>
-      <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
-      <SelectContent>
-        <SelectItem value="portrait">Portrait</SelectItem>
-        <SelectItem value="landscape">Paysage</SelectItem>
-      </SelectContent>
-    </Select>
+    <Select.Root type="single" value={value('orientation', 'portrait')} items={orientationItems} onValueChange={(orientation) => onUpdate({ orientation })}>
+      <Select.Trigger class="w-full"><Select.Value placeholder="Choisir une orientation" /></Select.Trigger>
+      <Select.Content class="p-1">
+        <Select.Group>
+          <Select.Label>Orientation</Select.Label>
+          {#each orientationItems as item}
+            <Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
+          {/each}
+        </Select.Group>
+      </Select.Content>
+    </Select.Root>
   </label>
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Marge de page</span>
