@@ -200,7 +200,7 @@
 		ondragleave: handleDragLeave,
 		ondrop: handleDrop,
 		ondragend: handleDragEnd,
-		draggable: $dragEnabled,
+		draggable: dragEnabled,
 		tabindex: 0,
 		role: 'group',
 		'aria-label': 'Sélectionner le composant'
