@@ -65,11 +65,9 @@
     const parentId = repository.findParentId(componentId);
     const parent = parentId === undefined ? undefined : repository.get(parentId);
 
-    // A container uses its own direction for drops inside it. A leaf follows
-    // the direction of its parent so the insertion marker matches its siblings.
-    const direction = String(
-      (canAcceptChildren ? component?.props.direction : parent?.props.direction) ?? 'column'
-    );
+    // Before/after placement is always relative to the hovered component's
+    // siblings, so it must follow the hovered component's parent direction.
+    const direction = String(parent?.props.direction ?? 'column');
     const axis = direction === 'row' ? 'horizontal' : 'vertical';
 
     if (!canAcceptChildren) {
