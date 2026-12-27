@@ -10,6 +10,7 @@
 	import * as Tabs from '#lib/components/ui/tabs';
 	import * as ButtonGroup from '#lib/components/ui/button-group';
 	import * as HoverCard from '#lib/components/ui/hover-card';
+	import * as Tooltip from '#lib/components/ui/tooltip';
 	import VariableStructure from '../variables/variable-structure.svelte';
 	import VariableInjectionDialog from '../variables/variable-injection-dialog.svelte';
 	import type { PdfVariableStructureItem } from '../variables/variable-structure.svelte';
@@ -596,9 +597,14 @@
 									</div>
 								</HoverCard.Content>
 							</HoverCard.Root>
-							<Button variant="secondary" size="icon-sm" class="bg-green-100 hover:bg-green-500 text-green-500 hover:text-white" onclick={saveDocument} disabled={savingDocument} title="Enregistrer les modifications" aria-label="Enregistrer les modifications">
-								{#if savingDocument}<LoaderCircle class="size-4 animate-spin" />{:else}<CheckCheck class="size-4" />{/if}
-							</Button>
+							<Tooltip.Root>
+								<Tooltip.Trigger>
+									<Button variant="secondary" size="icon-sm" class="bg-green-100 hover:bg-green-500 text-green-500 hover:text-white" onclick={saveDocument} disabled={savingDocument} aria-label="Enregistrer les modifications">
+										{#if savingDocument}<LoaderCircle class="size-4 animate-spin" />{:else}<CheckCheck class="size-4" />{/if}
+									</Button>
+								</Tooltip.Trigger>
+								<Tooltip.Content>Enregistrer les modifications</Tooltip.Content>
+							</Tooltip.Root>
 						</ButtonGroup.Root>
 					{:else}
 						<div class="flex h-8 items-center gap-1.5 px-2 text-[11px] text-muted-foreground">
