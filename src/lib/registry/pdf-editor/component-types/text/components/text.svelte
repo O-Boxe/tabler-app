@@ -51,6 +51,10 @@
     window.dispatchEvent(new CustomEvent('pdf-text-editor-ready', { detail: { componentId: id, element } }));
   }
 
+  function announceSelection() {
+    window.dispatchEvent(new CustomEvent('pdf-text-selection', { detail: { componentId: id } }));
+  }
+
   const fontSize = $derived.by(() => {
     const segmentSizes = textSegments
       .map((segment) => Number(segment.style.fontSize))
@@ -100,6 +104,8 @@
     aria-label={isSelected ? 'Modifier le texte directement dans l’aperçu' : undefined}
     oninput={handleTextInput}
     onfocus={announceEditor}
+    onmouseup={announceSelection}
+    onkeyup={announceSelection}
     onkeydown={(event) => event.stopPropagation()}
     style:font-family="Arial, Helvetica, sans-serif"
     style:font-size={px(fontSize)}
@@ -129,7 +135,9 @@
     style:border-end-end-radius={px(borderEndEndRadius)}
   >
     {#each textSegments as segment, index (index)}
-      {#if segment.style.link}
+      {#if segment.type === 'variable'}
+        <span data-pdf-variable-id={segment.variableId} data-pdf-style={JSON.stringify(segment.style)} class="pdf-variable-token" contenteditable="false" style={inlineStyle(segment.style)}>{segment.content}</span>
+      {:else if segment.style.link}
         <a href={String(segment.style.link)} data-pdf-style={JSON.stringify(segment.style)} style={inlineStyle(segment.style)} contenteditable="false">{segment.content}</a>
       {:else if Object.keys(segment.style).length > 0}
         <span data-pdf-style={JSON.stringify(segment.style)} style={inlineStyle(segment.style)}>{segment.content}</span>
