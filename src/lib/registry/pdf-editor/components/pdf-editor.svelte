@@ -91,6 +91,8 @@
 			currentDocumentId = saved.uuid;
 			documentName = saved.name;
 			initialDocumentSnapshot = stableStringify({ name: payload.name, content: payload.content });
+			originalDocumentSnapshot = structuredClone(payload.content);
+			originalDocumentName = payload.name;
 			comparisonSnapshot = getDocumentSnapshot();
 			toast.success('Document enregistré');
 			if (!documentId) await goto(`/workspace/pdf/${saved.uuid}`, { replaceState: true });
