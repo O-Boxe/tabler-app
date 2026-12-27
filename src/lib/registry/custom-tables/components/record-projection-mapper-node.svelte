@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Braces, ChevronDown, ChevronRight, ListTree } from '@lucide/svelte';
 	import RecordProjectionMapperNode from './record-projection-mapper-node.svelte';
+	import * as Select from '#lib/components/ui/select/index.js';
 
 	type ProjectionConfig = Record<string, unknown> | unknown[];
 	type FieldOption = { value: string; label: string };
@@ -27,6 +28,17 @@
 				: []
 	);
 	let expanded = $state(true);
+	let selectedField = $state(typeof value === 'string' ? value : '');
+
+	$effect(() => {
+		const currentValue = typeof value === 'string' ? value : '';
+		if (selectedField !== currentValue) selectedField = currentValue;
+	});
+
+	$effect(() => {
+		const currentValue = typeof value === 'string' ? value : '';
+		if (selectedField !== currentValue) onChange(selectedField || null);
+	});
 
 	function updateEntry(index: number, nextValue: unknown) {
 		if (isArray) {
@@ -49,16 +61,21 @@
 			<p class="text-[11px] text-muted-foreground">{typeof value === 'string' ? 'Association actuelle' : 'Aucune association'}</p>
 		</div>
 		<div class="w-full min-w-48 sm:w-64">
-			<select
-				class="h-9 w-full rounded-md border border-input bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-				value={typeof value === 'string' ? value : ''}
-				onchange={(event) => onChange(event.currentTarget.value || null)}
-			>
-				<option value="">Sélectionner un champ…</option>
-				{#each options as option (option.value)}
-					<option value={option.value}>{option.label}</option>
-				{/each}
-			</select>
+			<Select.Root type="single" bind:value={selectedField} items={options}>
+				<Select.Trigger class="h-9 w-full text-xs">
+					<Select.Value placeholder="Sélectionner un champ…" />
+				</Select.Trigger>
+				<Select.Content class="p-1">
+					<Select.Group>
+						<Select.Label>Champs disponibles</Select.Label>
+						{#each options as option (option.value)}
+							<Select.Item value={option.value} label={option.label}>
+								{option.label}
+							</Select.Item>
+						{/each}
+					</Select.Group>
+				</Select.Content>
+			</Select.Root>
 		</div>
 	</div>
 {:else if isObject || isArray}
