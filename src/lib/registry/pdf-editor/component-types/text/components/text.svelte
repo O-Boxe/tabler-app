@@ -7,7 +7,7 @@
   let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
   let editor = $state<HTMLDivElement>();
   let skipNextExternalSync = false;
-  const dragEnabled = repository.selectDraggable(id);
+  const dragEnabled = $derived(repository.isDragEnabled(id));
 
   $effect(() => {
     const target = editor;
@@ -97,7 +97,7 @@
     {...restProps}
     class="rich-text-input m-0 outline-none"
     bind:this={editor}
-    contenteditable={!$dragEnabled}
+    contenteditable={!dragEnabled}
     role="textbox"
     aria-label="Texte du document"
     aria-multiline="true"
