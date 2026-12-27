@@ -5,25 +5,36 @@
   import * as Button from '#lib/components/ui/button';
   import * as Select from '#lib/components/ui/select';
   import { Input } from '#lib/components/ui/input';
+  import { onMount } from 'svelte';
   import {
     applyPdfTextStyle,
     expandPdfTextSelectionToVariables,
-    createPdfTextSegment,
-    createPdfVariableTextSegment,
-    getPdfTextContent,
-    normalizePdfTextSegments,
     type PdfRichTextSegment,
-    type PdfTextStyle,
     type PdfTextStylePatch
   } from '../text-content';
+  import { getPdfTextEditor } from './text-editor-bridge';
+  import { collectPdfTextEditorSegments, renderPdfTextEditorHtml } from './text-editor-dom';
 
   interface Props {
+    componentId: number;
     value: PdfRichTextSegment[];
     onChange: (value: PdfRichTextSegment[]) => void;
   }
 
-  let { value, onChange }: Props = $props();
-  let editor: HTMLDivElement;
+  let { componentId, value, onChange }: Props = $props();
+
+  function getEditor(): HTMLDivElement | null {
+    return getPdfTextEditor(componentId);
+  }
+
+  onMount(() => {
+    const handleSelection = (event: Event) => {
+      const customEvent = event as CustomEvent<{ componentId: number }>;
+      if (customEvent.detail?.componentId === componentId) updateSelectionState();
+    };
+    window.addEventListener('pdf-text-editor-selection-change', handleSelection);
+    return () => window.removeEventListener('pdf-text-editor-selection-change', handleSelection);
+  });
   let selection: { start: number; end: number } | null = $state(null);
   let fontSize = $state('24');
   let fontFamily = $state('Arial, Helvetica, sans-serif');
@@ -43,7 +54,6 @@
     fontSize: '24', fontFamily: 'Arial, Helvetica, sans-serif',
     color: '#111827', backgroundColor: '#fff2a8'
   });
-  let skipNextExternalSync = false;
 
   const fontFamilies = [
     { label: 'Arial', value: 'Arial, Helvetica, sans-serif' },
@@ -54,77 +64,8 @@
     { label: 'Verdana', value: 'Verdana, sans-serif' }
   ];
 
-  function escapeHtml(value: string): string {
-    return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
-  }
-
-  function styleToCss(style: PdfTextStyle): string {
-    const entries: string[] = [];
-    if (style.fontWeight) entries.push(`font-weight:${style.fontWeight === 'bold' ? '700' : style.fontWeight}`);
-    if (style.fontStyle) entries.push(`font-style:${style.fontStyle}`);
-    if (style.textDecoration) entries.push(`text-decoration:${style.textDecoration}`);
-    if (style.fontSize) entries.push(`font-size:${style.fontSize}px`);
-    if (style.fontFamily) entries.push(`font-family:${style.fontFamily}`);
-    if (style.color) entries.push(`color:${style.color}`);
-    if (style.backgroundColor) entries.push(`background-color:${style.backgroundColor}`);
-    return entries.join(';');
-  }
-
-  function renderHtml(segments: readonly PdfRichTextSegment[]): string {
-    const html = normalizePdfTextSegments(segments).map((segment) => {
-      const style = escapeHtml(JSON.stringify(segment.style));
-      const css = styleToCss(segment.style);
-      if (segment.type === 'variable') {
-        return `<span data-pdf-variable-id="${escapeHtml(segment.variableId)}" data-pdf-style="${style}" contenteditable="false" class="pdf-variable-token" style="${escapeHtml(css)}">${escapeHtml(segment.content)}</span>`;
-      }
-      return `<span data-pdf-style="${style}" style="${escapeHtml(css)}">${escapeHtml(segment.content).replaceAll('\n', '<br>')}</span>`;
-    }).join('');
-    const last = normalizePdfTextSegments(segments).at(-1);
-    return html + (last?.type === 'variable' ? '<span data-pdf-caret-tail><br></span>' : '');
-  }
-
-  function collectSegments(root: Node): PdfRichTextSegment[] {
-    const result: PdfRichTextSegment[] = [];
-    const walk = (node: Node, inherited: PdfTextStyle = {}) => {
-      if (node.nodeType === Node.TEXT_NODE) {
-        const text = node.textContent ?? '';
-        if (text) result.push(createPdfTextSegment(text, inherited));
-        return;
-      }
-      if (node.nodeType !== Node.ELEMENT_NODE) return;
-      const element = node as HTMLElement;
-      if (element.hasAttribute('data-pdf-caret-tail')) {
-        const editableText = element.textContent?.replaceAll('\\u200b', '') ?? '';
-        if (editableText) result.push(createPdfTextSegment(editableText));
-        return;
-      }
-      if (element.tagName === 'BR') {
-        result.push(createPdfTextSegment('\n', inherited));
-        return;
-      }
-      let style = inherited;
-      const rawStyle = element.dataset.pdfStyle;
-      if (rawStyle) {
-        try { style = { ...inherited, ...JSON.parse(rawStyle) as PdfTextStyle }; } catch { /* ignore malformed editor metadata */ }
-      }
-      const variableId = element.dataset.pdfVariableId;
-      if (variableId) {
-        result.push(createPdfVariableTextSegment(variableId, element.textContent ?? '', style));
-        return;
-      }
-      element.childNodes.forEach((child) => walk(child, style));
-    };
-    root.childNodes.forEach((node, index) => {
-      if (index > 0 && node instanceof HTMLElement && ['DIV', 'P'].includes(node.tagName)) {
-        result.push(createPdfTextSegment('\n'));
-      }
-      walk(node);
-    });
-    return normalizePdfTextSegments(result);
-  }
-
   function getSelectionOffsets(): { start: number; end: number } | null {
+    const editor = getEditor();
     if (!editor) return null;
     const active = window.getSelection();
     if (!active || active.rangeCount === 0 || !editor.contains(active.anchorNode)) return null;
@@ -138,6 +79,7 @@
   }
 
   function restoreSelection(start: number, end: number) {
+    const editor = getEditor();
     if (!editor) return;
     const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
     let node: Node | null;
@@ -187,7 +129,9 @@
       return;
     }
 
-    const segments = collectSegments(editor);
+    const editor = getEditor();
+    if (!editor) return;
+    const segments = collectPdfTextEditorSegments(editor);
     const selected: PdfRichTextSegment[] = [];
     let offset = 0;
     for (const segment of segments) {
@@ -219,34 +163,6 @@
     highlightColor = next.backgroundColor ?? '#fff2a8';
   }
 
-  function syncExternalValue(segments: readonly PdfRichTextSegment[]) {
-    if (!editor) return;
-    const html = renderHtml(segments);
-    if (editor.innerHTML !== html) editor.innerHTML = html;
-  }
-
-  $effect(() => {
-    const next = value;
-    if (!editor) return;
-    // A local contenteditable input has already updated the DOM. Replacing innerHTML
-    // with the parent's echo would destroy the native caret/selection after each key.
-    if (skipNextExternalSync) {
-      skipNextExternalSync = false;
-      return;
-    }
-    syncExternalValue(next);
-  });
-
-  function handleInput() {
-    if (!editor) return;
-    const next = collectSegments(editor);
-    // Keep the browser's live DOM and caret for this local edit; the parent only
-    // echoes the serialized value back and must not re-render the contenteditable.
-    skipNextExternalSync = true;
-    onChange(next);
-    updateSelectionState();
-  }
-
   function getFormattingRange(segments: readonly PdfRichTextSegment[]) {
     const totalLength = segments.reduce((length, segment) => length + segment.content.length, 0);
     const activeRange = getSelectionOffsets() ?? selection;
@@ -259,18 +175,22 @@
   }
 
   function applyStyle(patch: PdfTextStylePatch) {
-    const current = collectSegments(editor);
+    const editor = getEditor();
+    if (!editor) return;
+    const current = collectPdfTextEditorSegments(editor);
     const rawRange = getFormattingRange(current);
     if (rawRange.start === rawRange.end) return;
     const range = expandPdfTextSelectionToVariables(current, rawRange.start, rawRange.end);
     const next = applyPdfTextStyle(current, range.start, range.end, patch);
     onChange(next);
-    editor.innerHTML = renderHtml(next);
+    editor.innerHTML = renderPdfTextEditorHtml(next);
     requestAnimationFrame(() => restoreSelection(range.start, range.end));
   }
 
   function toggleMark(property: string, value: string, defaultValue?: string) {
-    const segments = collectSegments(editor);
+    const editor = getEditor();
+    if (!editor) return;
+    const segments = collectPdfTextEditorSegments(editor);
     const range = getFormattingRange(segments);
     if (range.start === range.end) return;
     const allActive = segments.every((segment, index, array) => {
@@ -292,7 +212,9 @@
   }
 
   function clearFormatting() {
-    const segments = collectSegments(editor);
+    const editor = getEditor();
+    if (!editor) return;
+    const segments = collectPdfTextEditorSegments(editor);
     const rawRange = getFormattingRange(segments);
     if (rawRange.start === rawRange.end) return;
     const range = expandPdfTextSelectionToVariables(segments, rawRange.start, rawRange.end);
@@ -301,7 +223,7 @@
       fontFamily: null, color: null, backgroundColor: null, link: null
     });
     onChange(next);
-    editor.innerHTML = renderHtml(next);
+    editor.innerHTML = renderPdfTextEditorHtml(next);
     requestAnimationFrame(() => restoreSelection(range.start, range.end));
   }
 
@@ -368,34 +290,6 @@
     <Button.Root type="button" variant="ghost" size="icon" class="size-7" aria-label="Effacer le formatage" title="Effacer le formatage" onclick={clearFormatting}><RemoveFormatting size={15} /></Button.Root>
   </div>
 
-  <div
-    bind:this={editor}
-    class="rich-text-input min-h-28 max-h-72 overflow-y-auto px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-    contenteditable="true"
-    role="textbox"
-    aria-label="Éditeur de texte enrichi"
-    aria-multiline="true"
-    oninput={handleInput}
-    onkeyup={updateSelectionState}
-    onmouseup={updateSelectionState}
-    onfocus={updateSelectionState}
-  ></div>
-  <div class="flex items-center justify-between border-t bg-muted/30 px-2 py-1 text-[10px] text-muted-foreground">
-    <span>Sélectionne un passage pour appliquer un style.</span>
-    <span>{getPdfTextContent(value).length} caractères</span>
-  </div>
+
 </div>
 
-<style>
-  .rich-text-input :global(span) { white-space: pre-wrap; }
-  .rich-text-input :global([data-pdf-caret-tail]) { display: inline-block; min-width: 0.5em; }
-  .rich-text-input :global(.pdf-variable-token) {
-    display: inline-block;
-    border: 1px solid hsl(var(--primary) / .35);
-    border-radius: 4px;
-    background: hsl(var(--primary) / .08);
-    padding: 0 3px;
-    cursor: default;
-    user-select: all;
-  }
-</style>
