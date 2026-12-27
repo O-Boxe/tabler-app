@@ -346,7 +346,7 @@
       </Select.Content>
     </Select.Root>
     <Select.Root type="single" value={fontFamily} onValueChange={(next) => next && setFontFamily(next)}>
-      <Select.Trigger size="sm" class="h-7 min-w-0 flex-1 text-xs" disabled={!hasSelection}><Select.Value /></Select.Trigger>
+      <Select.Trigger size="sm" class="h-7 min-w-0 flex-1 text-xs"><Select.Value /></Select.Trigger>
       <Select.Content>
         {#each fontFamilies as font}
           <Select.Item value={font.value} label={font.label} class="text-xs">{font.label}</Select.Item>
@@ -355,16 +355,16 @@
     </Select.Root>
     <label class="relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border bg-background" title="Couleur du texte" aria-label="Couleur du texte">
       <span class="text-xs font-bold">A</span>
-      <Input type="color" value={textColor} disabled={!hasSelection} class="hidden absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setTextColor(event.currentTarget.value)} />
+      <Input type="color" value={textColor} class="hidden absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setTextColor(event.currentTarget.value)} />
       <span class="absolute bottom-1 left-1 right-1 h-1 rounded" style:background={textColor}></span>
     </label>
     <label class="relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border bg-background" title="Surlignage" aria-label="Surlignage">
       <Highlighter size={15} />
-      <Input type="color" value={highlightColor} disabled={!hasSelection} class="hidden absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setHighlight(event.currentTarget.value)} />
+      <Input type="color" value={highlightColor} class="hidden absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setHighlight(event.currentTarget.value)} />
     </label>
     <span class="mx-1 h-5 w-px bg-border"></span>
     <Button.Root type="button" variant="ghost" size="icon" class="size-7" disabled={!hasSelection} aria-label="Lien" title="Ajouter un lien" onclick={applyLink}><Link2 size={15} /></Button.Root>
-    <Button.Root type="button" variant="ghost" size="icon" class="size-7" disabled={!hasSelection} aria-label="Effacer le formatage" title="Effacer le formatage" onclick={clearFormatting}><RemoveFormatting size={15} /></Button.Root>
+    <Button.Root type="button" variant="ghost" size="icon" class="size-7" aria-label="Effacer le formatage" title="Effacer le formatage" onclick={clearFormatting}><RemoveFormatting size={15} /></Button.Root>
   </div>
 
 
