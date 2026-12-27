@@ -101,9 +101,9 @@
   </div>
   <div class="space-y-4 p-3">
     <div class="space-y-1.5">
-      <span class="text-xs font-medium">Contenu du texte</span>
+      <span class="text-xs font-medium">Mise en forme</span>
       <RichTextEditor componentId={componentId} value={textSegments} onChange={saveTextSegments} />
-      <p class="text-[10px] text-muted-foreground">Les styles s'appliquent uniquement au passage sélectionné. Les variables peuvent être insérées avec le bouton ci-dessous.</p>
+      <p class="text-[10px] text-muted-foreground">Sélectionne le texte directement dans l’aperçu PDF. Sans sélection, le formatage s’applique à tout le bloc.</p>
     </div>
 
     <section class="space-y-2 border-t pt-3">

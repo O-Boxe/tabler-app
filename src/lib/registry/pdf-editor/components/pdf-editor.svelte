@@ -462,6 +462,7 @@
 		initialDocumentSnapshot = getDocumentSnapshot();
 		comparisonSnapshot = initialDocumentSnapshot;
 		toast.success('Version enregistrée restaurée');
+        restoreDialogOpen = false
 	}
 
 	initialDocumentSnapshot = getDocumentSnapshot();
