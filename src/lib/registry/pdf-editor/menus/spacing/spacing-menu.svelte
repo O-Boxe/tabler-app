@@ -62,7 +62,7 @@
         {/if}
         <Button
           variant="outline"
-          size="icon-xs"
+          size="icon"
           class="shrink-0"
           aria-label={paddingLinked ? 'Dissocier les côtés' : 'Lier les côtés'}
           title={paddingLinked ? 'Dissocier les côtés' : 'Lier les côtés'}

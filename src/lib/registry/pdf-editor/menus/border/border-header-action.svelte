@@ -8,7 +8,15 @@
   const hasBorder = $derived(['borderBlockStartWidth','borderBlockEndWidth','borderInlineStartWidth','borderInlineEndWidth'].some((key) => Number(component?.props[key] ?? component?.props.borderWidth ?? 0) > 0));
   function toggle() {
     if (hasBorder) onUpdate({ borderWidth: 0, borderBlockStartWidth: 0, borderBlockEndWidth: 0, borderInlineStartWidth: 0, borderInlineEndWidth: 0 });
-    else onUpdate({ borderWidth: 1, borderStyle: 'solid', borderColor: String(component?.props.borderColor ?? '#d1d5db') });
+    else onUpdate({
+      borderWidth: 1,
+      borderBlockStartWidth: 1,
+      borderBlockEndWidth: 1,
+      borderInlineStartWidth: 1,
+      borderInlineEndWidth: 1,
+      borderStyle: 'solid',
+      borderColor: String(component?.props.borderColor ?? '#d1d5db')
+    });
   }
 </script>
 {#if hasBorder}

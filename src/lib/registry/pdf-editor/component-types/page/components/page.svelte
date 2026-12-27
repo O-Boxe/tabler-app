@@ -39,19 +39,27 @@
     pageHeight > 0 ? Math.max(0, Math.ceil(contentHeight / pageHeight) - 1) : 0
   );
 
+  // Recalculate the page height whenever its format or orientation changes.
+  // ResizeObserver alone does not reliably fire when only the ratio changes.
+  $effect(() => {
+    const element = pageElement;
+    const ratio = pageRatio;
+    if (!element) return;
+
+    const width = element.getBoundingClientRect().width;
+    if (width > 0) pageHeight = width * ratio;
+  });
+
   onMount(() => {
     if (!pageElement) return;
 
-    const measure = () => {
-      if (!pageElement) return;
-      const width = pageElement.getBoundingClientRect().width;
-      if (width > 0) pageHeight = width * pageRatio;
-      contentHeight = pageElement.scrollHeight;
+    const measureContent = () => {
+      if (pageElement) contentHeight = pageElement.scrollHeight;
     };
 
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(measureContent);
     observer.observe(pageElement);
-    measure();
+    measureContent();
 
     return () => observer.disconnect();
   });
