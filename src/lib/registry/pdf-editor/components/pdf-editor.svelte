@@ -353,7 +353,7 @@
 					</h2>
 					{#if selectedComponent && selectedDefinition}
 						<div
-							class="sticky top-0 z-20 m-1 flex justify-between border-b bg-background px-2 py-2"
+							class="sticky top-0 z-20 m-1 flex justify-between bg-background px-2 py-2"
 						>
 							<div class="text-xs font-semibold">{selectedDefinition.name}</div>
 							<div class="text-xs text-muted-foreground">#{selectedComponent.id}</div>
@@ -370,7 +370,7 @@
 									<section>
 										{#if menuDefinition}
 											<div
-												class="sticky top-[33px] z-10 flex items-center justify-between gap-2 border-b bg-muted px-4 py-3"
+												class="sticky top-[32px] z-10 flex items-center justify-between gap-2 border-b bg-muted px-4 py-3"
 											>
 												<div class="min-w-0">
 													<h3 class="text-xs font-semibold">{menuDefinition.label}</h3>

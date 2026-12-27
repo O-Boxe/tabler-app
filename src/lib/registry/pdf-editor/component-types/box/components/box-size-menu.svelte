@@ -67,7 +67,7 @@
 </script>
 
 <section>
-  <div class="sticky top-[33px] z-10 flex items-center justify-between border-b bg-muted px-4 py-3">
+  <div class="sticky top-[32px] z-10 flex items-center justify-between border-b bg-muted px-4 py-3">
     <div class="min-w-0">
       <h3 class="text-xs font-semibold">Dimensions</h3>
       <p class="mt-0.5 text-[11px] text-muted-foreground">Largeur et hauteur du conteneur.</p>
