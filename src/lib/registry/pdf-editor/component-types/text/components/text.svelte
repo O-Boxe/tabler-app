@@ -111,7 +111,14 @@
     // Les interactions dans les panneaux et les options restent natives.
     if (!clickedInsideCanvas) return;
 
-    // Dans le canvas, un clic hors du texte remet le focus sur celui-ci.
+    // Si le texte a encore le focus, le clic dans le canvas termine l'édition.
+    if (document.activeElement === editor) {
+      stopEditing();
+      return;
+    }
+
+    // Si le focus a été déplacé (par exemple vers une option), un clic dans
+    // le canvas le replace sur le texte sans quitter le mode édition.
     event.preventDefault();
     requestAnimationFrame(() => {
       editor?.focus();
