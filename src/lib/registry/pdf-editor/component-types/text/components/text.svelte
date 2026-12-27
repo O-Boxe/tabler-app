@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { PdfComponentRuntimeProps, PdfComponentVariable } from '../../../pdf-editor-types';
-  import { renderVariablePreview } from '../../../variables/variable-helpers';
-  import { createPdfTextSegment, normalizePdfTextSegments, type PdfTextSegment } from '../text-content';
+  import { createPdfTextSegment, createPdfTextSegmentsFromContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
 
   let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
   const componentStore = repository.select(id);
@@ -10,12 +9,9 @@
   const textSegments = $derived.by(() => {
     const stored = component?.props.textSegments;
     const segments = Array.isArray(stored)
-      ? normalizePdfTextSegments(stored as PdfTextSegment[])
-      : [createPdfTextSegment(String(component?.props.content ?? 'Texte'))];
-    return segments.map((segment) => ({
-      ...segment,
-      content: renderVariablePreview(segment.content, variables)
-    }));
+      ? normalizePdfTextSegments(stored as PdfRichTextSegment[])
+      : createPdfTextSegmentsFromContent(String(component?.props.content ?? 'Texte'), variables);
+    return resolvePdfVariablePreview(segments, variables);
   });
   const fontSize = $derived(Number(component?.props.fontSize ?? 14));
   const textAlign = $derived(String(component?.props.textAlign ?? 'left'));
