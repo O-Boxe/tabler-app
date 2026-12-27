@@ -14,6 +14,7 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import AppLoader from '#lib/components/app-loader.svelte';
 
 	let { sheetId }: { sheetId: string } = $props();
 	let sheet = $state<DashboardSheet | null>(null);
@@ -78,7 +79,9 @@
 
 <div class="mx-auto w-full max-w-7xl space-y-6 p-6">
 	{#if loading}
-		<div class="py-16 text-center text-sm text-muted-foreground">Calcul des indicateurs…</div>
+		<div class="flex items-center justify-center w-full h-full py-60">
+            <AppLoader></AppLoader>
+        </div>
 	{:else if sheet}
 		<header class="flex flex-wrap items-start justify-between gap-4">
 			<div>
