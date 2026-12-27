@@ -39,7 +39,7 @@
   }
 </script>
 
-<section class="space-y-2 rounded-lg border p-3">
+<section class="space-y-2" class:rounded-lg={!context.parentContextId} class:border={!context.parentContextId} class:p-3={!context.parentContextId} class:pl-4={!!context.parentContextId}>
   <div class="flex items-center justify-between gap-2">
     <div class="flex min-w-0 items-center gap-2">
       <Repeat2 class="size-4 shrink-0 text-muted-foreground" />
