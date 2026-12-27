@@ -39,7 +39,7 @@
           {#each group.fields as field (field.variable.id + '-' + field.componentName)}
             <div class="grid gap-1.5">
               <label class="text-xs font-medium">{field.variable.name}</label>
-              <Input value={values[field.variable.id] ?? ''} onChange={(value) => values = { ...values, [field.variable.id]: value }} placeholder={field.variable.name} />
+              <Input value={values[field.variable.id] ?? ''} oninput={(event) => values = { ...values, [field.variable.id]: (event.currentTarget as HTMLInputElement).value }} placeholder={field.variable.name} />
               <p class="text-[10px] text-muted-foreground">{field.componentName} · {field.variable.type}</p>
             </div>
           {/each}
