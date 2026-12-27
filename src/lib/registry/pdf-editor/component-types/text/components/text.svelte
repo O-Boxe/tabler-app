@@ -14,7 +14,7 @@
 	let editor = $state<HTMLDivElement>();
 	let skipNextExternalSync = false;
 	let isEditing = $state(false);
-	let disabledDragIds: number[] = [];
+	let interactionsDisabled = false;
 
 	function disableEditorDrag() {
 		if (disabledDragIds.length > 0) return;
@@ -33,7 +33,7 @@
 
 	function stopEditing() {
 		isEditing = false;
-		enableEditorDrag();
+		enableEditorInteractions();
 	}
 
 	function handleNativeDragStart(event: DragEvent) {
@@ -87,7 +87,7 @@
         if (isEditing) {
             return
         }
-		disableEditorDrag();
+		disableEditorInteractions();
 		isEditing = true;
 
 		requestAnimationFrame(() => {
