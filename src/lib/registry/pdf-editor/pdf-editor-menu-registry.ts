@@ -4,6 +4,7 @@ import * as SpacingMenu from './menus/spacing';
 import * as LayoutMenu from './menus/layout';
 import * as BackgroundMenu from './menus/background';
 import * as BorderMenu from './menus/border';
+import * as RepetitionMenu from './menus/repetition';
 
 export function createPdfEditorMenuRegistry() {
   const registry = createTypeRegistry<PdfEditorMenuDefinition>();
@@ -12,6 +13,7 @@ export function createPdfEditorMenuRegistry() {
   LayoutMenu.register(registry);
   BackgroundMenu.register(registry);
   BorderMenu.register(registry);
+  RepetitionMenu.register(registry);
 
   return registry;
 }
