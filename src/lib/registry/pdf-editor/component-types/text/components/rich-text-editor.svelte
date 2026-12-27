@@ -149,7 +149,7 @@
     selection = getSelectionOffsets();
   }
 
-  function syncExternalValue(segments: readonly PdfTextSegment[]) {
+  function syncExternalValue(segments: readonly PdfRichTextSegment[]) {
     if (!editor) return;
     const html = renderHtml(segments);
     if (editor.innerHTML !== html) editor.innerHTML = html;
