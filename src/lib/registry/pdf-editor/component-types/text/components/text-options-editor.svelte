@@ -3,7 +3,6 @@
   import * as Button from '#lib/components/ui/button';
   import { Input } from '#lib/components/ui/input';
   import ColorPicker from '../../../components/color-picker/color-picker.svelte';
-  import RichTextEditor from './rich-text-editor.svelte';
   import { Plus, Trash2 } from '@lucide/svelte';
   import { getAncestorRepetitionContexts } from '../../../variables/variable-context';
   import { createPdfTextSegment, createPdfVariableTextSegment, createPdfTextSegmentsFromContent, getPdfTextContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
@@ -100,12 +99,6 @@
     <p class="mt-0.5 text-[11px] text-muted-foreground">Contenu enrichi, variables et apparence du texte.</p>
   </div>
   <div class="space-y-4 p-3">
-    <div class="space-y-1.5">
-      <span class="text-xs font-medium">Contenu du texte</span>
-      <RichTextEditor value={textSegments} onChange={saveTextSegments} />
-      <p class="text-[10px] text-muted-foreground">Les styles s'appliquent uniquement au passage sélectionné. Les variables peuvent être insérées avec le bouton ci-dessous.</p>
-    </div>
-
     <section class="space-y-2 border-t pt-3">
       <div class="flex items-center justify-between gap-2">
         <div>
