@@ -174,27 +174,19 @@
   function updateSelectionState() {
     selection = getSelectionOffsets();
     hasSelection = !!selection && selection.start !== selection.end;
-    if (!hasSelection) {
-      toolbarStyles = {
-        fontWeight: null, fontStyle: null, textDecoration: null,
-        fontSize: '24', fontFamily: 'Arial, Helvetica, sans-serif',
-        color: '#111827', backgroundColor: '#fff2a8'
-      };
-      fontSize = '24';
-      fontFamily = 'Arial, Helvetica, sans-serif';
-      textColor = '#111827';
-      highlightColor = '#fff2a8';
-      return;
-    }
-
     const segments = collectSegments(editor);
     const selected: PdfRichTextSegment[] = [];
-    let offset = 0;
-    for (const segment of segments) {
-      const start = offset;
-      const end = start + segment.content.length;
-      if (end > selection!.start && start < selection!.end) selected.push(segment);
-      offset = end;
+    if (hasSelection && selection) {
+      let offset = 0;
+      for (const segment of segments) {
+        const start = offset;
+        const end = start + segment.content.length;
+        if (end > selection.start && start < selection.end) selected.push(segment);
+        offset = end;
+      }
+    } else {
+      // Without a text selection, the toolbar represents the whole text block.
+      selected.push(...segments);
     }
 
     const commonValue = (property: keyof PdfTextStyle, fallback: string): string | null => {
@@ -248,25 +240,52 @@
   }
 
   function applyStyle(patch: PdfTextStylePatch) {
-    const rawRange = getSelectionOffsets() ?? selection;
-    if (!rawRange || rawRange.start === rawRange.end) return;
     const current = collectSegments(editor);
-    const range = expandPdfTextSelectionToVariables(current, rawRange.start, rawRange.end);
-    const next = applyPdfTextStyle(current, range.start, range.end, patch);
-    onChange(next);
-    editor.innerHTML = renderHtml(next);
-    requestAnimationFrame(() => restoreSelection(range.start, range.end));
+    const rawRange = getSelectionOffsets() ?? selection;
+    let next: PdfRichTextSegment[];
+    if (rawRange && rawRange.start !== rawRange.end) {
+      const range = expandPdfTextSelectionToVariables(current, rawRange.start, rawRange.end);
+      next = applyPdfTextStyle(current, range.start, range.end, patch);
+      onChange(next);
+      editor.innerHTML = renderHtml(next);
+      requestAnimationFrame(() => restoreSelection(range.start, range.end));
+    } else {
+      // No selection: apply the style to every text segment and variable atom.
+      next = current.map((segment) => segment.type === 'variable'
+        ? createPdfVariableTextSegment(segment.variableId, segment.content, applyStylePatchToSegment(segment.style, patch))
+        : createPdfTextSegment(segment.content, applyStylePatchToSegment(segment.style, patch)));
+      onChange(normalizePdfTextSegments(next));
+      editor.innerHTML = renderHtml(next);
+      updateSelectionState();
+    }
+  }
+
+  function applyStylePatchToSegment(style: PdfTextStyle, patch: PdfTextStylePatch): PdfTextStyle {
+    const next = { ...style };
+    for (const [property, value] of Object.entries(patch)) {
+      if (value === null || value === undefined) delete next[property];
+      else next[property] = value;
+    }
+    return next;
   }
 
   function toggleMark(property: string, value: string, defaultValue?: string) {
     const range = getSelectionOffsets() ?? selection;
-    if (!range || range.start === range.end) return;
     const segments = collectSegments(editor);
-    const allActive = segments.every((segment, index, array) => {
-      const segmentStart = array.slice(0, index).reduce((sum, item) => sum + item.content.length, 0);
-      const segmentEnd = segmentStart + segment.content.length;
-      return segmentEnd <= range.start || segmentStart >= range.end || segment.style[property] === value;
-    });
+    const targets = range && range.start !== range.end
+      ? (() => {
+          let offset = 0;
+          return segments.filter((segment) => {
+            const start = offset;
+            const end = start + segment.content.length;
+            offset = end;
+            return end > range.start && start < range.end;
+          });
+        })()
+      : segments;
+    if (targets.length === 0) return;
+    const allActive = targets.every((segment) => segment.style[property] === value ||
+      (property === 'fontWeight' && segment.style[property] === '700'));
     applyStyle({ [property]: allActive ? null : (defaultValue ?? value) });
   }
 
@@ -281,17 +300,10 @@
   }
 
   function clearFormatting() {
-    const rawRange = getSelectionOffsets() ?? selection;
-    if (!rawRange || rawRange.start === rawRange.end) return;
-    const segments = collectSegments(editor);
-    const range = expandPdfTextSelectionToVariables(segments, rawRange.start, rawRange.end);
-    const next = applyPdfTextStyle(segments, range.start, range.end, {
+    applyStyle({
       fontWeight: null, fontStyle: null, textDecoration: null, fontSize: null,
       fontFamily: null, color: null, backgroundColor: null, link: null
     });
-    onChange(next);
-    editor.innerHTML = renderHtml(next);
-    requestAnimationFrame(() => restoreSelection(range.start, range.end));
   }
 
   function onToolbarMouseDown(event: MouseEvent) {
@@ -328,7 +340,7 @@
     <Button.Root type="button" variant={toolbarStyles.textDecoration?.includes('line-through') ? 'secondary' : 'ghost'} size="icon" class="size-7" aria-pressed={!!toolbarStyles.textDecoration?.includes('line-through')} aria-label="Barré" title="Barré" onclick={() => toggleMark('textDecoration', 'line-through')}><Strikethrough size={15} /></Button.Root>
     <span class="mx-1 h-5 w-px bg-border"></span>
     <Select.Root type="single" value={fontSize} onValueChange={(next) => next && setFontSize(next)}>
-      <Select.Trigger size="sm" class="h-7 w-[76px] text-xs" disabled={!hasSelection}><Select.Value /></Select.Trigger>
+      <Select.Trigger size="sm" class="h-7 w-[76px] text-xs" ><Select.Value /></Select.Trigger>
       <Select.Content>
         {#each ['8','9','10','11','12','13','14','16','18','20','24','28','32','36','48','64'] as size}
           <Select.Item value={size} label={size + ' px'} class="text-xs">{size} px</Select.Item>
@@ -370,7 +382,7 @@
     onfocus={updateSelectionState}
   ></div>
   <div class="flex items-center justify-between border-t bg-muted/30 px-2 py-1 text-[10px] text-muted-foreground">
-    <span>Sélectionne un passage pour appliquer un style.</span>
+    <span>{hasSelection ? "Formatage de la sélection" : "Formatage de tout le texte"}</span>
     <span>{getPdfTextContent(value).length} caractères</span>
   </div>
 </div>
