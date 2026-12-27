@@ -6,7 +6,7 @@
 	import PdfComponentRenderer from './pdf-component-renderer.svelte';
 	import * as ContextMenu from '#lib/components/ui/context-menu';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
-	import { ChevronDown, Plus } from 'lucide-svelte';
+	import { ChevronDown } from 'lucide-svelte';
 
 	const editor = createPdfEditorRepository();
 	const pageId = editor.create('page', { format: 'A4', orientation: 'portrait', padding: 40 });
@@ -187,32 +187,26 @@
 			class="pdf-editor-root flex h-[calc(100vh-4rem)] min-h-[620px] flex-col overflow-hidden rounded-lg border bg-background text-foreground"
 			class:pdf-editor-ctrl-hover={isCtrlPressed}
 		>
-			<header class="flex min-h-14 items-center justify-between gap-3 border-b px-4">
-				<DropdownMenu.Root>
-					<DropdownMenu.Trigger class="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium hover:bg-muted">
-						<span class="flex size-8 items-center justify-center rounded-md bg-muted text-foreground">
-							<Plus class="size-4" />
-						</span>
-						Ajouter un élément
-						<ChevronDown class="size-4 text-muted-foreground" />
-					</DropdownMenu.Trigger>
-					<DropdownMenu.Content align="start" class="w-72">
-						{#each $definitions.filter((definition) => definition.presets.length > 0) as definition (definition.type)}
-							<DropdownMenu.Group>
-								<DropdownMenu.Label>{definition.name}</DropdownMenu.Label>
+			<header class="flex min-h-14 items-center gap-2 border-b px-4">
+				{#each $definitions.filter((definition) => definition.presets.length > 0) as definition (definition.type)}
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-muted">
+							<svelte:component this={definition.icon} class="size-4" />
+							<span>{definition.name}</span>
+							<ChevronDown class="size-3.5 text-muted-foreground" />
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="start" class="w-64">
 							{#each definition.presets as preset}
 								<DropdownMenu.Item onSelect={() => addPreset(definition.type, preset.props)}>
-									<svelte:component this={preset.icon} class="size-4" />
 									<span class="flex min-w-0 flex-col gap-0.5">
 										<span class="text-sm font-medium">{preset.name}</span>
 										<span class="text-xs text-muted-foreground">{preset.description}</span>
 									</span>
 								</DropdownMenu.Item>
 							{/each}
-							</DropdownMenu.Group>
-						{/each}
-					</DropdownMenu.Content>
-				</DropdownMenu.Root>
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+				{/each}
 			</header>
 
 			<div class="grid min-h-0 flex-1 grid-cols-[220px_minmax(0,1fr)_260px]">

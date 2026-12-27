@@ -5,7 +5,6 @@ export type PdfComponentType = 'page' | 'box' | 'text';
 
 export interface PdfComponentPreset {
   name: string;
-  icon: Component;
   description: string;
   props: Record<string, unknown>;
 }
@@ -50,6 +49,7 @@ export interface PdfComponentTypeDefinition {
   name: string;
   description: string;
   component: Component<PdfComponentRuntimeProps>;
+  icon: Component;
   editors: PdfComponentEditor[];
   presets: PdfComponentPreset[];
   canHaveChildren: boolean;
