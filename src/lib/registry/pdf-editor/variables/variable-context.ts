@@ -16,6 +16,7 @@ export function getAncestorRepetitionContexts(
   repository: PdfEditorRepository,
   componentId: number
 ): PdfVariableContextOption[] {
+  repository.contextVersion;
   const ancestors: number[] = [];
   let parentId = repository.findParentId(componentId);
 
