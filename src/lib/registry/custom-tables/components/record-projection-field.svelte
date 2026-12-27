@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { ChevronDown, ChevronRight, GripVertical, Layers2, ListTree, Trash2 } from '@lucide/svelte';
+	import { ChevronDown, ChevronRight, Layers2, ListTree, Trash2 } from '@lucide/svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
 	import {
+		createProjectionId,
 		getProjectionChildFields,
 		isProjectionRelation,
 		type ProjectionNode
@@ -28,7 +29,7 @@
 	const field = $derived(fields.find((item) => item.uuid === node.fieldUuid));
 	const relation = $derived(field ? isProjectionRelation(field) : false);
 	const childFields = $derived(field ? getProjectionChildFields(field) : []);
-	const [expanded, setExpanded] = $state([true]);
+	let expanded = $state(true);
 
 	function update(patch: Partial<ProjectionNode>) {
 		onChange({ ...node, ...patch });
@@ -36,7 +37,7 @@
 
 	function addField(selected: CustomTableField) {
 		const child: ProjectionNode = {
-			id: `projection-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+			id: createProjectionId(),
 			fieldUuid: selected.uuid,
 			outputName: selected.normalized_name,
 			forceArray: false,
@@ -93,9 +94,9 @@
 				size="icon-sm"
 				class="size-8"
 				aria-label={expanded[0] ? 'Réduire la relation' : 'Développer la relation'}
-				onclick={() => (expanded = [!expanded[0]])}
+				onclick={() => (expanded = !expanded)}
 			>
-				{#if expanded[0]}<ChevronDown class="size-4" />{:else}<ChevronRight class="size-4" />{/if}
+				{#if expanded}<ChevronDown class="size-4" />{:else}<ChevronRight class="size-4" />{/if}
 			</Button>
 		{/if}
 
@@ -123,7 +124,7 @@
 						{/snippet}
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Content align="end" class="max-h-72 overflow-y-auto">
-						{#each childFields as childField (childField.uuid)}
+						{#each childFields.filter((item) => !isProjectionRelation(item) || depth < 16) as childField (childField.uuid)}
 							<DropdownMenu.Item onSelect={() => addField(childField)}>
 								<span class="truncate">{childField.name}</span>
 								<span class="ms-2 text-[11px] text-muted-foreground">{childField.field_type}</span>
