@@ -9,7 +9,7 @@
 	import * as Tabs from '#lib/components/ui/tabs';
 	import VariableStructure from '../variables/variable-structure.svelte';
 	import VariableInjectionDialog from '../variables/variable-injection-dialog.svelte';
-	import type { PdfVariableStructureItem, PdfVariableStructureContext } from '../variables/variable-structure.svelte';
+	import type { PdfVariableStructureItem } from '../variables/variable-structure.svelte';
 	import type { PdfVariableInjectionField, PdfVariableRepeatRows, PdfVariableRepeatRow } from '../variables/variable-injection-form.svelte';
 	import type { PdfVariableRepeatContext } from '../variables/variable-injection-context.svelte';
 	import { ChevronDown, Eye, File, Layers3, Variable, Database } from '@lucide/svelte';
