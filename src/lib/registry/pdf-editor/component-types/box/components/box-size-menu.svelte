@@ -1,5 +1,5 @@
 <script lang="ts">
-  import NumericExpressionInput from '../../../components/numeric-expression-input.svelte';
+  import NumericExpressionInput from '#lib/registry/pdf-editor/components/numeric-expression-input.svelte';
   import * as ButtonGroup from '#lib/components/ui/button-group';
   import * as Select from '#lib/components/ui/select';
   import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
