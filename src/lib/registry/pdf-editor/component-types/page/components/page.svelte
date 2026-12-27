@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import type { PdfComponentRuntimeProps } from '../../../pdf-editor-types';
 
   let { id, repository, restProps, children }: PdfComponentRuntimeProps = $props();
@@ -46,14 +45,20 @@
     return `calc(${value} * var(--px) * 1px)`;
   }
 
-  // contentHeight is measured without either vertical padding, so every page
-  // (including the first one) has the same usable content height.
-  const pageContentCapacity = $derived(
+  // The first page starts without a top-padding deduction. Following pages
+  // reserve both their top and bottom padding.
+  const firstPageContentCapacity = $derived(
+    Math.max(1, pageHeight - paddingBlockEnd * pixelScale)
+  );
+  const followingPageContentCapacity = $derived(
     Math.max(1, pageHeight - (paddingBlockStart + paddingBlockEnd) * pixelScale)
   );
   const pageBreaks = $derived(
-    contentHeight > pageContentCapacity
-      ? Math.ceil((contentHeight - pageContentCapacity) / pageContentCapacity)
+    contentHeight > firstPageContentCapacity
+      ? Math.ceil(
+          (contentHeight - firstPageContentCapacity) /
+            followingPageContentCapacity
+        )
       : 0
   );
 
