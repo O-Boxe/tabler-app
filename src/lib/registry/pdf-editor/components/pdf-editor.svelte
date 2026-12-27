@@ -574,9 +574,11 @@
 					{#if hasUnsavedChanges}
 						<ButtonGroup.Root>
 							<HoverCard.Root openDelay={150} closeDelay={100}>
-								<HoverCard.Trigger class="inline-flex h-8 items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 text-[11px] font-medium text-amber-700 transition-colors hover:bg-amber-500/15 dark:text-amber-400">
-									<CircleAlert class="size-3.5" />
-									<span>Non enregistré</span>
+								<HoverCard.Trigger>
+                                    <Button size="sm" class="inline-flex items-center gap-1.5 rounded-md rounded-tr-none! rounded-br-none! bg-amber-500/10 px-2 font-medium text-amber-700 transition-colors hover:bg-amber-500/15 dark:text-amber-400">
+                                        <CircleAlert class="size-3.5" />
+                                        <span>Non enregistré</span>
+                                    </Button>
 								</HoverCard.Trigger>
 								<HoverCard.Content align="end" sideOffset={8} class="z-50 w-80 rounded-lg border bg-popover p-4 text-popover-foreground shadow-md">
 									<div class="flex items-start gap-2.5">
@@ -594,7 +596,7 @@
 									</div>
 								</HoverCard.Content>
 							</HoverCard.Root>
-							<Button variant="outline" size="icon" class="size-8" onclick={saveDocument} disabled={savingDocument} title="Enregistrer les modifications" aria-label="Enregistrer les modifications">
+							<Button variant="secondary" size="icon-sm" class="bg-green-100 hover:bg-green-500 text-green-500 hover:text-white" onclick={saveDocument} disabled={savingDocument} title="Enregistrer les modifications" aria-label="Enregistrer les modifications">
 								{#if savingDocument}<LoaderCircle class="size-4 animate-spin" />{:else}<CheckCheck class="size-4" />{/if}
 							</Button>
 						</ButtonGroup.Root>
