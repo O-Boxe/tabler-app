@@ -39,7 +39,7 @@
   }
 </script>
 
-<section class="border-b" class:pl-4={!!context.parentContextId}>
+<section class:mb-2={!context.parentContextId} class:rounded-lg={!context.parentContextId} class:border={!context.parentContextId} class:pl-4={!!context.parentContextId}>
   <div class="flex items-center justify-between gap-2 border-b py-2">
     <div class="flex min-w-0 items-center gap-2">
       <Repeat2 class="size-4 shrink-0 text-muted-foreground" />
@@ -59,7 +59,7 @@
     {#each rows as row, rowIndex (rowIndex)}
       <div class="border-b py-2">
         <div class="mb-1 flex items-center justify-between gap-2">
-          <span class="text-[11px] font-medium text-muted-foreground">Ligne {rowIndex + 1}</span>
+          <span class="text-[11px] font-medium text-muted-foreground">{context.name} {rowIndex + 1}</span>
           <Button.Root type="button" size="icon" variant="ghost" class="size-6 text-muted-foreground hover:text-destructive" aria-label="Supprimer cette ligne" onclick={() => removeRow(rowIndex)}>
             <Trash2 class="size-3.5" />
           </Button.Root>
