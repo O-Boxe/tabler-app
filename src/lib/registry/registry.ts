@@ -182,6 +182,23 @@ export function createIdRegistry<T extends IdRegistryItem>() {
     const dragDisabled = writable<Set<number>>(new Set());
     let nextId = 1;
 
+    function setDraggable(id: number, enabled: boolean) {
+        dragDisabled.update(disabled => {
+            const next = new Set(disabled);
+            if (enabled) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    }
+
+    function enableDrag(id: number) {
+        setDraggable(id, true);
+    }
+
+    function disableDrag(id: number) {
+        setDraggable(id, false);
+    }
+
     return {
         subscribe: store.subscribe,
 
@@ -238,22 +255,9 @@ export function createIdRegistry<T extends IdRegistryItem>() {
         },
 
         /** Controls whether a component can be dragged in the editor. */
-        setDraggable(id: number, enabled: boolean) {
-            dragDisabled.update(disabled => {
-                const next = new Set(disabled);
-                if (enabled) next.delete(id);
-                else next.add(id);
-                return next;
-            });
-        },
-
-        enableDrag(id: number) {
-            this.setDraggable(id, true);
-        },
-
-        disableDrag(id: number) {
-            this.setDraggable(id, false);
-        },
+        setDraggable,
+        enableDrag,
+        disableDrag,
 
         isDraggable(id: number): boolean {
             return !get(dragDisabled).has(id);
