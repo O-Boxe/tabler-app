@@ -40,7 +40,7 @@
 </script>
 
 <section class="repeat-group relative transition-colors" class:mb-2={!context.parentContextId} class:rounded-lg={!context.parentContextId} class:border={!context.parentContextId} class:pl-2={!!context.parentContextId}>
-  <div class="flex items-center justify-between gap-2 border-b p-1">
+  <div class="flex items-center justify-between gap-2 border-b p-1 pl-2">
     <div class="flex min-w-0 items-center gap-2">
       <Repeat2 class="size-4 shrink-0 text-muted-foreground" />
       <div class="min-w-0">
@@ -90,20 +90,10 @@
 </section>
 
 <style>
-  .repeat-group:has(.add-row-trigger:hover),
-  .repeat-group:has(.add-row-trigger:focus-visible) {
-    background: hsl(var(--primary-foreground) / 0.08);
+  .repeat-group:has(:global( > * > .add-row-trigger:hover)),
+  .repeat-group:has(:global( > * > .add-row-trigger:focus-visible)) {
+    background: var(--primary-foreground);
+    border-bottom: 1px solid var(--primary);
   }
 
-  .repeat-group:has(.add-row-trigger:hover)::after,
-  .repeat-group:has(.add-row-trigger:focus-visible)::after {
-    position: absolute;
-    z-index: 2;
-    right: 0.5rem;
-    bottom: 0;
-    left: 0.5rem;
-    border-bottom: 2px solid hsl(var(--primary-foreground));
-    content: '';
-    pointer-events: none;
-  }
 </style>
