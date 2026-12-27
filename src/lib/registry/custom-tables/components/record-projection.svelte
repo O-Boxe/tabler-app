@@ -41,6 +41,7 @@
 		lastInputSignature = nextSignature;
 	});
 
+	const configuration = $derived(serializeProjection(nodes, fields));
 	const configurationJson = $derived(JSON.stringify(configuration, null, 2));
 
 	function emit(nextNodes: ProjectionNode[]) {
