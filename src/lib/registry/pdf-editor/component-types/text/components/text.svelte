@@ -84,6 +84,9 @@
 	function handleDoubleClick(event: MouseEvent) {
 		event.preventDefault();
 		event.stopPropagation();
+        if (isEditing) {
+            return
+        }
 		disableEditorDrag();
 		isEditing = true;
 
@@ -95,7 +98,9 @@
 	}
 
 	function handleEditingClick(event: MouseEvent) {
-		event.stopPropagation();
+		if (isEditing) {
+            event.stopPropagation();
+        }
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
@@ -108,7 +113,12 @@
 	}
 
 	function handleOutsidePointerDown(event: PointerEvent) {
-		if (!editor || editor.contains(event.target as Node)) return;
+		if (!editor || editor.contains(event.target as Node)) {
+            if (isEditing) {
+    		    event.stopPropagation();
+                return
+            }
+        };
 
 		const target = event.target;
 		const canvas = document.querySelector('main[data-pdf-editor-canvas]');
@@ -117,11 +127,10 @@
 		// Les interactions dans les panneaux et les options restent natives.
 		if (!clickedInsideCanvas) return;
 
-        console.log(document.activeElement );
 		// Si le texte a encore le focus, le clic dans le canvas termine l'édition.
 		if (document.activeElement === editor) {
-
 			stopEditing();
+    		    event.stopPropagation();
 			return;
 		}
 
@@ -131,6 +140,7 @@
 		requestAnimationFrame(() => {
 			editor?.focus();
 			handleSelectionChange();
+    		event.stopPropagation();
 		});
 	}
 
