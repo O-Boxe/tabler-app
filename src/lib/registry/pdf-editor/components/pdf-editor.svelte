@@ -751,7 +751,7 @@
 	<AlertDialog.Content class="sm:max-w-md">
 		<AlertDialog.Header class="gap-2">
 			<AlertDialog.Title class="flex items-center gap-2">
-				<CircleAlert class="size-5 shrink-0 text-amber-600" />
+				<CircleAlert class="size-5 shrink-0 text-red-600" />
 				Modifications non enregistrées
 			</AlertDialog.Title>
 			<AlertDialog.Description>
