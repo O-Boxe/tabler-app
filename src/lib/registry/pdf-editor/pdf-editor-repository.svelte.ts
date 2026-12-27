@@ -228,6 +228,7 @@ export function createPdfEditorRepository(
     get contextVersion() { return contextVersion; },
     setPaddingPreview(id: number | null) { paddingPreviewId = id; },
     create,
+    loadDocument,
     updateProps,
     updateVariables,
     addChild,
