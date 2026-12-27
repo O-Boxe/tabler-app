@@ -54,10 +54,10 @@
   </div>
 
   {#if rows.length === 0}
-    <div class="border-b py-3 pl-2 text-[11px] text-muted-foreground">Aucune ligne. Ajoutez une ligne pour commencer.</div>
+    <div class="py-3 pl-2 text-[11px] text-muted-foreground">Aucune ligne. Ajoutez une ligne pour commencer.</div>
   {:else}
     {#each rows as row, rowIndex (rowIndex)}
-      <div class="border-b py-2">
+      <div class="not-last:border-b py-2">
         <div class="mb-1 flex items-center justify-between gap-2">
           <span class="text-[11px] font-medium text-muted-foreground">{context.name} {rowIndex + 1}</span>
           <Button.Root type="button" size="icon" variant="ghost" class="size-6 text-muted-foreground hover:text-destructive" aria-label="Supprimer cette ligne" onclick={() => removeRow(rowIndex)}>
