@@ -14,6 +14,7 @@ export function createPdfEditorRepository(
   components = createPdfComponentsRegistry()
 ) {
   let paddingPreviewId = $state<number | null>(null);
+  let contextVersion = $state(0);
 
   function create(type: string, props: Record<string, unknown> = {}): number {
     if (!pdfComponentTypeRegistry.has(type)) {
@@ -32,6 +33,7 @@ export function createPdfEditorRepository(
     const component = components.get(id);
     if (!component) return;
     components.update(id, { props: { ...component.props, ...props } });
+    contextVersion += 1;
   }
 
   function updateVariables(id: number, variables: PdfComponentVariable[]) {
@@ -54,12 +56,14 @@ export function createPdfEditorRepository(
     const children = [...parent.children];
     children.splice(index ?? children.length, 0, childId);
     components.update(parentId, { children });
+    contextVersion += 1;
   }
 
   function removeChild(parentId: number, childId: number) {
     const parent = components.get(parentId);
     if (!parent) return;
     components.update(parentId, { children: parent.children.filter(id => id !== childId) });
+    contextVersion += 1;
   }
 
   function moveChild(parentId: number, childId: number, targetIndex: number) {
@@ -71,6 +75,7 @@ export function createPdfEditorRepository(
     children.splice(currentIndex, 1);
     children.splice(Math.max(0, Math.min(targetIndex, children.length)), 0, childId);
     components.update(parentId, { children });
+    contextVersion += 1;
   }
 
   function findParentId(childId: number): number | undefined {
@@ -193,6 +198,7 @@ export function createPdfEditorRepository(
   return {
     ...components,
     get paddingPreviewId() { return paddingPreviewId; },
+    get contextVersion() { return contextVersion; },
     setPaddingPreview(id: number | null) { paddingPreviewId = id; },
     create,
     updateProps,
