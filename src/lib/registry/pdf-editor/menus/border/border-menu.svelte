@@ -3,7 +3,7 @@
   import * as Select from '#lib/components/ui/select';
   import * as ButtonGroup from '#lib/components/ui/button-group';
   import { Button } from '#lib/components/ui/button';
-  import { Minus, Plus } from '@lucide/svelte';
+  import { Minus, Plus, Link2, Unlink } from '@lucide/svelte';
   import ColorPicker from '../../components/color-picker/color-picker.svelte';
   import type { PdfEditorMenuRuntimeProps } from '../../pdf-editor-types';
 
@@ -11,23 +11,26 @@
   const componentStore = repository.select(componentId);
   const component = $derived($componentStore);
 
+  let borderLinked = $state(true);
+  let radiusLinked = $state(true);
+
   const borderSides = [
-    { key: 'borderBlockStartWidth', label: 'Haut', legacy: 'borderWidth' },
-    { key: 'borderBlockEndWidth', label: 'Bas', legacy: 'borderWidth' },
-    { key: 'borderInlineStartWidth', label: 'Début', legacy: 'borderWidth' },
-    { key: 'borderInlineEndWidth', label: 'Fin', legacy: 'borderWidth' }
+    { key: 'borderBlockStartWidth', label: 'Haut', position: 'col-start-2 row-start-1' },
+    { key: 'borderInlineEndWidth', label: 'Droite', position: 'col-start-3 row-start-2' },
+    { key: 'borderBlockEndWidth', label: 'Bas', position: 'col-start-2 row-start-3' },
+    { key: 'borderInlineStartWidth', label: 'Gauche', position: 'col-start-1 row-start-2' }
   ] as const;
 
   const radiusCorners = [
-    { key: 'borderStartStartRadius', label: 'Haut · début', legacy: 'borderRadius' },
-    { key: 'borderStartEndRadius', label: 'Haut · fin', legacy: 'borderRadius' },
-    { key: 'borderEndStartRadius', label: 'Bas · début', legacy: 'borderRadius' },
-    { key: 'borderEndEndRadius', label: 'Bas · fin', legacy: 'borderRadius' }
+    { key: 'borderStartStartRadius', label: 'Haut · gauche' },
+    { key: 'borderStartEndRadius', label: 'Haut · droite' },
+    { key: 'borderEndStartRadius', label: 'Bas · gauche' },
+    { key: 'borderEndEndRadius', label: 'Bas · droite' }
   ] as const;
 
   const style = $derived(String(component?.props.borderStyle ?? 'solid'));
   const hasBorder = $derived(
-    borderSides.some((side) => numericValue(side.key, side.legacy) > 0)
+    borderSides.some((side) => numericValue(side.key, 'borderWidth') > 0)
   );
 
   const styleItems = [
@@ -41,9 +44,40 @@
     return Number(component?.props[key] ?? (legacy ? component?.props[legacy] : undefined) ?? 0);
   }
 
-  function updateNumericValue(key: string, delta: number, max: number, legacy?: string): void {
-    const nextValue = Math.min(max, Math.max(0, numericValue(key, legacy) + delta));
+  function updateSide(key: string, nextValue: number): void {
+    if (borderLinked) {
+      onUpdate(Object.fromEntries(borderSides.map((side) => [side.key, nextValue])));
+      return;
+    }
     onUpdate({ [key]: nextValue });
+  }
+
+  function updateRadius(key: string, nextValue: number): void {
+    if (radiusLinked) {
+      onUpdate(Object.fromEntries(radiusCorners.map((corner) => [corner.key, nextValue])));
+      return;
+    }
+    onUpdate({ [key]: nextValue });
+  }
+
+  function toggleBorderLinked(): void {
+    if (!borderLinked) {
+      const sharedValue = numericValue('borderBlockStartWidth', 'borderWidth');
+      onUpdate(Object.fromEntries(borderSides.map((side) => [side.key, sharedValue])));
+    }
+    borderLinked = !borderLinked;
+  }
+
+  function toggleRadiusLinked(): void {
+    if (!radiusLinked) {
+      const sharedValue = numericValue('borderStartStartRadius', 'borderRadius');
+      onUpdate(Object.fromEntries(radiusCorners.map((corner) => [corner.key, sharedValue])));
+    }
+    radiusLinked = !radiusLinked;
+  }
+
+  function updateNumericValue(key: string, delta: number, max: number): void {
+    updateSide(key, Math.min(max, Math.max(0, numericValue(key, 'borderWidth') + delta)));
   }
 
   function addBorder(): void {
@@ -52,15 +86,6 @@
       borderStyle: 'solid',
       borderColor: String(component?.props.borderColor ?? '#d1d5db')
     });
-  }
-
-  function renderNumericControl(
-    key: string,
-    label: string,
-    max: number,
-    legacy?: string
-  ) {
-    return { key, label, max, legacy };
   }
 </script>
 
@@ -81,24 +106,49 @@
   {#if hasBorder}
     <div class="space-y-3">
       <section class="space-y-2">
-        <span class="text-xs font-medium">Épaisseur par côté</span>
-        <div class="grid grid-cols-2 gap-2">
-          {#each borderSides as side}
-            <label class="min-w-0 space-y-1">
-              <span class="text-[11px] text-muted-foreground">{side.label}</span>
-              <ButtonGroup.Root class="w-full">
-                <NumericExpressionInput value={numericValue(side.key, side.legacy)} min={0} max={30} onValueChange={(value) => onUpdate({ [side.key]: value })} />
-                <Button variant="outline" size="icon" class="shrink-0" aria-label="Diminuer" disabled={numericValue(side.key, side.legacy) <= 0} onclick={() => updateNumericValue(side.key, -1, 30, side.legacy)}>
-                  <Minus class="size-3" />
-                </Button>
-                <Button variant="outline" size="icon" class="shrink-0" aria-label="Augmenter" disabled={numericValue(side.key, side.legacy) >= 30} onclick={() => updateNumericValue(side.key, 1, 30, side.legacy)}>
-                  <Plus class="size-3" />
-                </Button>
-              </ButtonGroup.Root>
-            </label>
-          {/each}
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium">Épaisseur</span>
+          <ButtonGroup.Root>
+            {#if borderLinked}
+              <div class="min-w-0">
+                <NumericExpressionInput
+                  value={numericValue('borderBlockStartWidth', 'borderWidth')}
+                  min={0}
+                  max={30}
+                  onValueChange={(next) => updateSide('borderBlockStartWidth', next)}
+                />
+              </div>
+            {:else}
+              <span class="px-2 text-[10px] text-muted-foreground">Personnalisé</span>
+            {/if}
+            <Button variant="outline" size="icon" class="shrink-0" aria-label={borderLinked ? 'Dissocier les côtés' : 'Lier les côtés'} title={borderLinked ? 'Dissocier les côtés' : 'Lier les côtés'} onclick={toggleBorderLinked}>
+              {#if borderLinked}<Link2 class="size-3.5" />{:else}<Unlink class="size-3.5" />{/if}
+            </Button>
+          </ButtonGroup.Root>
         </div>
-        <p class="text-[10px] text-muted-foreground">Début et fin suivent le sens LTR / RTL.</p>
+
+        {#if !borderLinked}
+          <div class="grid grid-cols-3 grid-rows-3 gap-2">
+            {#each borderSides as side}
+              <label class={`min-w-0 space-y-1 ${side.position}`}>
+                <span class="block text-center text-[10px] text-muted-foreground">{side.label}</span>
+                <ButtonGroup.Root class="w-full">
+                  <NumericExpressionInput value={numericValue(side.key, 'borderWidth')} min={0} max={30} onValueChange={(next) => updateSide(side.key, next)} />
+                  <Button variant="outline" size="icon" class="shrink-0" aria-label="Diminuer" disabled={numericValue(side.key, 'borderWidth') <= 0} onclick={() => updateNumericValue(side.key, -1, 30)}>
+                    <Minus class="size-3" />
+                  </Button>
+                  <Button variant="outline" size="icon" class="shrink-0" aria-label="Augmenter" disabled={numericValue(side.key, 'borderWidth') >= 30} onclick={() => updateNumericValue(side.key, 1, 30)}>
+                    <Plus class="size-3" />
+                  </Button>
+                </ButtonGroup.Root>
+              </label>
+            {/each}
+            <div class="col-start-2 row-start-2 flex items-center justify-center text-muted-foreground">
+              <span class="rounded-md border px-2 py-1 text-[10px]">PX</span>
+            </div>
+          </div>
+        {/if}
+        <p class="text-[10px] text-muted-foreground">Les côtés gauche et droit suivent le sens LTR / RTL.</p>
       </section>
 
       <label class="block space-y-1.5">
@@ -124,15 +174,37 @@
   {/if}
 
   <section class="space-y-2">
-    <span class="text-xs font-medium">Arrondi par coin</span>
-    <div class="grid grid-cols-2 gap-2">
-      {#each radiusCorners as corner}
-        <label class="min-w-0 space-y-1">
-          <span class="text-[11px] text-muted-foreground">{corner.label}</span>
-          <NumericExpressionInput value={numericValue(corner.key, corner.legacy)} min={0} max={100} onValueChange={(value) => onUpdate({ [corner.key]: value })} />
-        </label>
-      {/each}
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-medium">Arrondi</span>
+      <ButtonGroup.Root>
+        {#if radiusLinked}
+          <div class="min-w-0">
+            <NumericExpressionInput
+              value={numericValue('borderStartStartRadius', 'borderRadius')}
+              min={0}
+              max={100}
+              onValueChange={(next) => updateRadius('borderStartStartRadius', next)}
+            />
+          </div>
+        {:else}
+          <span class="px-2 text-[10px] text-muted-foreground">Personnalisé</span>
+        {/if}
+        <Button variant="outline" size="icon" class="shrink-0" aria-label={radiusLinked ? 'Dissocier les coins' : 'Lier les coins'} title={radiusLinked ? 'Dissocier les coins' : 'Lier les coins'} onclick={toggleRadiusLinked}>
+          {#if radiusLinked}<Link2 class="size-3.5" />{:else}<Unlink class="size-3.5" />{/if}
+        </Button>
+      </ButtonGroup.Root>
     </div>
+
+    {#if !radiusLinked}
+      <div class="grid grid-cols-2 gap-2">
+        {#each radiusCorners as corner}
+          <label class="min-w-0 space-y-1">
+            <span class="text-[10px] text-muted-foreground">{corner.label}</span>
+            <NumericExpressionInput value={numericValue(corner.key, 'borderRadius')} min={0} max={100} onValueChange={(next) => updateRadius(corner.key, next)} />
+          </label>
+        {/each}
+      </div>
+    {/if}
     <p class="text-[10px] text-muted-foreground">Les coins utilisent les propriétés logiques CSS pour le support RTL.</p>
   </section>
 </div>
