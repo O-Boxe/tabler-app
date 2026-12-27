@@ -373,7 +373,20 @@
 	}
 
 	function confirmLeaveIfNeeded() {
-		if (!hasUnsavedChanges) return true;
+		const currentSnapshot = getDocumentSnapshot();
+		if (currentSnapshot === initialDocumentSnapshot) return true;
+
+		console.group('[PDF Editor] Document considéré comme modifié');
+		console.log('Snapshot initial :', initialDocumentSnapshot);
+		console.log('Snapshot actuel :', currentSnapshot);
+		try {
+			console.log('État initial :', JSON.parse(initialDocumentSnapshot));
+			console.log('État actuel :', JSON.parse(currentSnapshot));
+		} catch (error) {
+			console.error('Impossible de parser les snapshots pour le diagnostic :', error);
+		}
+		console.groupEnd();
+
 		return window.confirm('Ce document contient des modifications non enregistrées. Voulez-vous vraiment quitter sans enregistrer ?');
 	}
 
