@@ -1,6 +1,8 @@
 <script lang="ts">
   import NumericExpressionInput from '../../../components/numeric-expression-input.svelte';
   import * as Select from '#lib/components/ui/select';
+  import * as Button from '#lib/components/ui/button';
+  import { Input } from '#lib/components/ui/input';
   import ColorPicker from '../../../components/color-picker/color-picker.svelte';
   import RichTextEditor from './rich-text-editor.svelte';
   import { Plus, Trash2 } from '@lucide/svelte';
@@ -110,32 +112,35 @@
           <h4 class="text-xs font-semibold">Variables de cet élément</h4>
           <p class="mt-0.5 text-[10px] text-muted-foreground">Déclarations indépendantes des données réelles. Une variable retirée du texte peut être réinsérée.</p>
         </div>
-        <button type="button" class="inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium hover:bg-muted" onclick={addVariable}>
+        <Button.Root type="button" size="sm" variant="outline" class="h-7 gap-1 px-2 text-[11px]" onclick={addVariable}>
           <Plus class="size-3.5" /> Ajouter
-        </button>
+        </Button.Root>
       </div>
       {#if variables.length > 0}
         <div class="space-y-2">
           {#each variables as variable (variable.id)}
             <div class="space-y-2 rounded-md border bg-muted/20 p-2">
               <div class="flex items-center gap-2">
-                <input class="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" value={variable.name} aria-label="Nom de la variable" oninput={(event) => updateVariable(variable.id, { name: event.currentTarget.value })} />
+                <Input class="h-7 min-w-0 flex-1 px-2 text-xs" value={variable.name} aria-label="Nom de la variable" oninput={(event) => updateVariable(variable.id, { name: event.currentTarget.value })} />
                 {#if !textSegments.some((segment) => segment.type === 'variable' && segment.variableId === variable.id)}
-                  <button type="button" class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-primary hover:bg-primary/10" aria-label="Réinsérer la variable" title="Réinsérer cette variable dans le texte" onclick={() => reinsertVariable(variable)}>
+                  <Button.Root type="button" variant="ghost" size="icon" class="size-7 shrink-0 text-primary" aria-label="Réinsérer la variable" title="Réinsérer cette variable dans le texte" onclick={() => reinsertVariable(variable)}>
                     <Plus class="size-3.5" />
-                  </button>
+                  </Button.Root>
                 {/if}
-                <button type="button" class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive" aria-label="Retirer la variable du texte" title="Retirer la variable du texte" onclick={() => removeVariable(variable.id)}>
+                <Button.Root type="button" variant="ghost" size="icon" class="size-7 shrink-0 text-muted-foreground hover:text-destructive" aria-label="Retirer la variable du texte" title="Retirer la variable du texte" onclick={() => removeVariable(variable.id)}>
                   <Trash2 class="size-3.5" />
-                </button>
+                </Button.Root>
               </div>
               <label class="block space-y-1">
                 <span class="text-[10px] font-medium text-muted-foreground">Contexte de la variable</span>
-                <select class="h-7 w-full rounded-md border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" value={variable.contextId ?? ''} onchange={(event) => updateVariableContext(variable.id, event.currentTarget.value)}>
-                  {#each contexts as context (context.id ?? 'global')}
-                    <option value={context.id ?? ''}>{context.name}</option>
-                  {/each}
-                </select>
+                <Select.Root type="single" value={variable.contextId ?? ''} onValueChange={(next) => updateVariableContext(variable.id, next ?? '')}>
+                  <Select.Trigger size="sm" class="h-7 w-full text-xs"><Select.Value placeholder="Contexte global" /></Select.Trigger>
+                  <Select.Content>
+                    {#each contexts as context (context.id ?? 'global')}
+                      <Select.Item value={context.id ?? ''} label={context.name} class="text-xs">{context.name}</Select.Item>
+                    {/each}
+                  </Select.Content>
+                </Select.Root>
                 {#if variable.contextId && !contexts.some((context) => context.id === variable.contextId)}
                   <span class="block text-[10px] text-destructive">Ce contexte n'est plus accessible depuis cet emplacement. La référence est conservée.</span>
                 {/if}
