@@ -9,7 +9,7 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 	import * as Tabs from '#lib/components/ui/tabs';
 	import * as ButtonGroup from '#lib/components/ui/button-group';
-	import { Popover } from 'bits-ui';
+	import * as HoverCard from '#lib/components/ui/hover-card';
 	import VariableStructure from '../variables/variable-structure.svelte';
 	import VariableInjectionDialog from '../variables/variable-injection-dialog.svelte';
 	import type { PdfVariableStructureItem } from '../variables/variable-structure.svelte';
@@ -49,6 +49,7 @@
 	let originalDocumentSnapshot = $state<SerializedPdfNode | null>(null);
 	let originalDocumentName = $state(initialName);
 	let unsavedDialogOpen = $state(false);
+	let restoreDialogOpen = $state(false);
 	let pendingNavigationUrl = $state<string | null>(null);
 	let bypassUnsavedNavigationGuard = false;
 	const hasUnsavedChanges = $derived(comparisonSnapshot !== initialDocumentSnapshot);
@@ -572,12 +573,12 @@
 				<div class="flex shrink-0 items-center gap-1.5">
 					{#if hasUnsavedChanges}
 						<ButtonGroup.Root>
-							<Popover.Root>
-								<Popover.Trigger class="inline-flex h-8 items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 text-[11px] font-medium text-amber-700 transition-colors hover:bg-amber-500/15 dark:text-amber-400">
+							<HoverCard.Root openDelay={150} closeDelay={100}>
+								<HoverCard.Trigger class="inline-flex h-8 items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 text-[11px] font-medium text-amber-700 transition-colors hover:bg-amber-500/15 dark:text-amber-400">
 									<CircleAlert class="size-3.5" />
 									<span>Non enregistré</span>
-								</Popover.Trigger>
-								<Popover.Content align="end" sideOffset={8} class="z-50 w-80 rounded-lg border bg-popover p-4 text-popover-foreground shadow-md">
+								</HoverCard.Trigger>
+								<HoverCard.Content align="end" sideOffset={8} class="z-50 w-80 rounded-lg border bg-popover p-4 text-popover-foreground shadow-md">
 									<div class="flex items-start gap-2.5">
 										<CircleAlert class="mt-0.5 size-4 shrink-0 text-amber-600" />
 										<div class="space-y-1">
@@ -586,13 +587,13 @@
 										</div>
 									</div>
 									<div class="mt-3 border-t pt-3">
-										<Button variant="destructive" size="sm" class="w-full gap-2" onclick={restoreOriginalDocument}>
+										<Button variant="destructive" size="sm" class="w-full gap-2" onclick={() => { restoreDialogOpen = true; }}>
 											<RotateCcw class="size-3.5" />
 											Restaurer la version enregistrée
 										</Button>
 									</div>
-								</Popover.Content>
-							</Popover.Root>
+								</HoverCard.Content>
+							</HoverCard.Root>
 							<Button variant="outline" size="icon" class="size-8" onclick={saveDocument} disabled={savingDocument} title="Enregistrer les modifications" aria-label="Enregistrer les modifications">
 								{#if savingDocument}<LoaderCircle class="size-4 animate-spin" />{:else}<CheckCheck class="size-4" />{/if}
 							</Button>
@@ -765,6 +766,26 @@
 			</AlertDialog.Cancel>
 			<AlertDialog.Action variant="destructive" onclick={leaveWithoutSaving}>
 				Quitter sans enregistrer
+			</AlertDialog.Action>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>
+
+<AlertDialog.Root bind:open={restoreDialogOpen}>
+	<AlertDialog.Content class="sm:max-w-md">
+		<AlertDialog.Header>
+			<AlertDialog.Title class="flex items-center gap-2">
+				<RotateCcw class="size-5 shrink-0 text-destructive" />
+				Restaurer la version enregistrée ?
+			</AlertDialog.Title>
+			<AlertDialog.Description>
+				Toutes les modifications effectuées depuis le dernier enregistrement seront supprimées. Cette action ne peut pas être annulée.
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel>Annuler</AlertDialog.Cancel>
+			<AlertDialog.Action variant="destructive" onclick={restoreOriginalDocument}>
+				Restaurer
 			</AlertDialog.Action>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
