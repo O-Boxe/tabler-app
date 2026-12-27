@@ -60,6 +60,18 @@
     const remainingContent = contentHeight - firstPageContentCapacity;
     return Math.ceil(remainingContent / followingPageContentCapacity);
   });
+  const pageMarkers = $derived.by(() => {
+    const referencePageHeight = pageHeight / pixelScale;
+    const followingPageCapacity = Math.max(
+      1,
+      referencePageHeight - paddingBlockStart - paddingBlockEnd
+    );
+
+    return Array.from({ length: pageBreaks }, (_, index) => ({
+      id: index + 1,
+      position: referencePageHeight + index * followingPageCapacity
+    }));
+  });
 
   // Keep the page geometry and content measurement in the same CSS-pixel scale.
   $effect(() => {
@@ -133,6 +145,16 @@
     style:border-end-end-radius={px(borderEndEndRadius)}
   >
     {@render children?.()}
+
+    {#each pageMarkers as marker (marker.id)}
+      <div
+        class="pdf-page-break-marker"
+        style:top={px(marker.position)}
+        aria-hidden="true"
+      >
+        <span>Estimation approximative</span>
+      </div>
+    {/each}
   </section>
 {/if}
 
@@ -146,15 +168,24 @@
     background-color: white;
   }
 
-  .pdf-page.has-page-breaks {
-    background-image: repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent calc(var(--page-height) - 2px),
-      rgb(234 88 12 / 0.8) calc(var(--page-height) - 2px),
-      rgb(234 88 12 / 0.8) var(--page-height)
-    );
-    background-size: 100% var(--page-height);
+  .pdf-page-break-marker {
+    position: absolute;
+    z-index: 20;
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    border-top: 1px dashed rgb(234 88 12 / 0.9);
+    pointer-events: none;
+  }
+
+  .pdf-page-break-marker span {
+    margin-top: -1px;
+    padding: 1px 5px;
+    background: rgb(255 247 237 / 0.95);
+    color: rgb(194 65 12);
+    font-size: 9px;
+    line-height: 1.2;
   }
 
 </style>
