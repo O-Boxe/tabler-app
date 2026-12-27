@@ -534,7 +534,7 @@
 					</Button>
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors hover:bg-muted">
-							<File class="size-3.5" />Fichier<ChevronDown class="size-3 text-muted-foreground" />
+							<File class="size-3.5" />
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="start" class="w-72 p-0">
 							<div class="space-y-2 border-b p-3">
@@ -599,11 +599,11 @@
 							</HoverCard.Root>
 							<Tooltip.Root>
 								<Tooltip.Trigger>
-									<Button variant="secondary" size="icon-sm" class="bg-green-100 hover:bg-green-500 text-green-500 hover:text-white" onclick={saveDocument} disabled={savingDocument} aria-label="Enregistrer les modifications">
+									<Button variant="secondary" size="icon-sm" class="bg-green-100 hover:bg-green-500 text-green-500 hover:text-white rounded-bl-none! rounded-tl-none!" onclick={saveDocument} disabled={savingDocument} aria-label="Enregistrer les modifications">
 										{#if savingDocument}<LoaderCircle class="size-4 animate-spin" />{:else}<CheckCheck class="size-4" />{/if}
 									</Button>
 								</Tooltip.Trigger>
-								<Tooltip.Content>Enregistrer les modifications</Tooltip.Content>
+								<Tooltip.Content side="bottom">Enregistrer les modifications</Tooltip.Content>
 							</Tooltip.Root>
 						</ButtonGroup.Root>
 					{:else}
