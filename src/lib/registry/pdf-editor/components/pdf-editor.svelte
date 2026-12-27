@@ -10,7 +10,8 @@
 	import VariableStructure from '../variables/variable-structure.svelte';
 	import VariableInjectionDialog from '../variables/variable-injection-dialog.svelte';
 	import type { PdfVariableStructureItem } from '../variables/variable-structure.svelte';
-	import type { PdfVariableInjectionField } from '../variables/variable-injection-form.svelte';
+	import type { PdfVariableInjectionField, PdfVariableRepeatRows, PdfVariableRepeatRow } from '../variables/variable-injection-form.svelte';
+	import type { PdfVariableRepeatContext } from '../variables/variable-injection-context.svelte';
 	import { ChevronDown, Eye, File, Layers3, Variable, Database } from '@lucide/svelte';
 	import { post } from '#lib/api.js';
 	import { toast } from 'svelte-sonner';
@@ -28,7 +29,7 @@
 	let leftPanelTab = $state('layers');
 	let injectionDialogOpen = $state(false);
 	let injectionValues = $state<Record<string, string>>({});
-	let injectionRepeatRows = $state<Record<string, Array<Record<string, string>>>>({});
+	let injectionRepeatRows = $state<PdfVariableRepeatRows>({});
 
 	async function openPdfPreview(document: ReturnType<typeof submit>) {
 		const previewWindow = window.open('about:blank', '_blank');
@@ -57,9 +58,8 @@
 	function openInjectionDialog() {
 		injectionValues = {};
 		injectionRepeatRows = {};
-		for (const item of variableItems) {
-			const contextId = item.variable.contextId;
-			if (contextId && !injectionRepeatRows[contextId]) injectionRepeatRows[contextId] = [{}];
+		for (const context of injectionContexts) {
+			if (!context.parentContextId) injectionRepeatRows[context.id] = [{ values: {}, children: {} }];
 		}
 		injectionDialogOpen = true;
 	}
@@ -71,17 +71,18 @@
 
 		const injectNode = (node: DocumentNode, activeRows: ActiveRows): DocumentNode[] => {
 			const repetition = node.type === 'box'
-				? node.props.repetition as { id?: string } | undefined
+				? node.props.repetition as { id?: string; parentContextId?: string | null } | undefined
 				: undefined;
 
 			if (repetition?.id) {
-				const rows = injectionRepeatRows[repetition.id] ?? [{}];
-				return rows.map((row) => ({
-					...node,
-					children: node.children.flatMap((child) =>
-						injectNode(child, { ...activeRows, [repetition.id!]: row })
-					)
-				}));
+				const rows = resolveRowsForContext(repetition.id, activeRows);
+				return rows.flatMap((row) => node.children.flatMap((child) =>
+					injectNode(child, {
+						...activeRows,
+						[repetition.id!]: row.values,
+						[`__children:${repetition.id}`]: row.children as unknown as Record<string, string>
+					})
+				));
 			}
 
 			const props = { ...node.props };
@@ -106,11 +107,19 @@
 			}];
 		};
 
+		const resolveRowsForContext = (contextId: string, activeRows: ActiveRows): PdfVariableRepeatRow[] => {
+			const context = injectionContexts.find((item) => item.id === contextId);
+			if (!context) return [];
+			if (!context.parentContextId) return injectionRepeatRows[contextId] ?? [];
+			const children = activeRows[`__children:${context.parentContextId}`] as unknown as Record<string, PdfVariableRepeatRow[]> | undefined;
+			return children?.[contextId] ?? [];
+		};
+
+
 		const expandedDocument = injectNode(document, {})[0] ?? document;
 		void openPdfPreview(expandedDocument);
 		injectionDialogOpen = false;
 	}
-
 	function clearCtrlHover() {
 		editorRoot?.querySelectorAll('.pdf-editor-node-ctrl-parent').forEach((node) => {
 			node.classList.remove('pdf-editor-node-ctrl-parent');
@@ -242,6 +251,25 @@
 		};
 		visitVariables(pageId);
 		return items;
+	});
+	const injectionContexts = $derived.by(() => {
+		treeVersion;
+		const contexts: PdfVariableRepeatContext[] = [];
+		const visit = (id: number) => {
+			const component = editor.get(id);
+			if (!component) return;
+			if (component.type === 'box') {
+				const repetition = component.props.repetition as { id?: string; contextName?: string; parentContextId?: string | null } | undefined;
+				if (repetition?.id) contexts.push({
+					id: repetition.id,
+					name: repetition.contextName || 'Répétition sans nom',
+					parentContextId: repetition.parentContextId ?? null
+				});
+			}
+			component.children.forEach(visit);
+		};
+		visit(pageId);
+		return contexts;
 	});
 	const injectionFields = $derived.by(() => {
 		const unique = new Map<string, PdfVariableInjectionField>();
@@ -531,7 +559,7 @@
 	</ContextMenu.Content>
 </ContextMenu.Root>
 
-<VariableInjectionDialog bind:open={injectionDialogOpen} fields={injectionFields} bind:values={injectionValues} bind:repeatRows={injectionRepeatRows} onGenerate={previewPdfWithData} />
+<VariableInjectionDialog bind:open={injectionDialogOpen} fields={injectionFields} contexts={injectionContexts} bind:values={injectionValues} bind:repeatRows={injectionRepeatRows} onGenerate={previewPdfWithData} />
 
 <style>
 	:global(.pdf-component-node.pdf-editor-node-ctrl-parent) {
