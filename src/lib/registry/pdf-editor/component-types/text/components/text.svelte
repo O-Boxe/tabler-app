@@ -31,6 +31,9 @@
 	function stopEditing() {
 		isEditing = false;
 		enableEditorInteractions();
+
+		window.getSelection()?.removeAllRanges();
+		handleSelectionChange();
 	}
 
 	function handleNativeDragStart(event: DragEvent) {
