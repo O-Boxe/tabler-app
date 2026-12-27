@@ -29,7 +29,23 @@ export function createPdfEditorRepository(
     });
   }
 
-  function updateProps(id: number, props: Record<string, unknown>) {
+
+  type SerializedPdfNode = {
+    type: string;
+    props?: Record<string, unknown>;
+    variables?: PdfComponentVariable[];
+    children?: SerializedPdfNode[];
+  };
+
+  function loadDocument(node: SerializedPdfNode): number {
+    const id = create(node.type, structuredClone(node.props ?? {}));
+    updateVariables(id, structuredClone(node.variables ?? []));
+    for (const child of node.children ?? []) {
+      addChild(id, loadDocument(child));
+    }
+    return id;
+  }
+\n  function updateProps(id: number, props: Record<string, unknown>) {
     const component = components.get(id);
     if (!component) return;
     components.update(id, { props: { ...component.props, ...props } });
