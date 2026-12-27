@@ -58,8 +58,8 @@
   });
 
   $effect(() => {
-    value;
-    if (getEditor()) updateSelectionState();
+    const currentValue = value;
+    if (currentValue && getEditor()) updateSelectionState();
   });
 
   const fontFamilies = [
