@@ -31,7 +31,7 @@
   const rootContexts = $derived(contexts.filter((context) => !context.parentContextId));
 </script>
 
-{#if fields.length === 0}
+{#if fields.length === 0 && contexts.length === 0}
   <p class="rounded-md border border-dashed p-5 text-center text-xs text-muted-foreground">Aucune variable à renseigner. Déclarez d’abord des variables dans les blocs Texte.</p>
 {:else}
   <div class="max-h-[72vh] space-y-3 overflow-y-auto pr-1">
