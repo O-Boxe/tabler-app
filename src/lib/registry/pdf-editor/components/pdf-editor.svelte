@@ -641,7 +641,7 @@
 					</Tabs.Root>
 				</aside>
 
-				<main class="min-h-0 overflow-auto bg-muted/50 p-8">
+				<main data-pdf-editor-canvas class="min-h-0 overflow-auto bg-muted/50 p-8">
 					<div class="mx-auto w-full max-w-[794px]">
 						<div class="mb-3 flex items-center justify-between text-xs text-muted-foreground">
 							<span>Page A4 · Aperçu</span>
