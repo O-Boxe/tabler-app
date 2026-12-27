@@ -45,7 +45,6 @@
     fontSize: '24', fontFamily: 'Arial, Helvetica, sans-serif',
     color: '#111827', backgroundColor: '#fff2a8'
   });
-  let skipNextExternalSync = false;
 
   onMount(() => {
     const locate = () => {
@@ -57,8 +56,16 @@
       const detail = (event as CustomEvent<{ componentId: number; element: HTMLElement }>).detail;
       if (detail?.componentId === componentId) { editor = detail.element; updateSelectionState(); }
     };
+    const selectionChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ componentId: number }>).detail;
+      if (detail?.componentId === componentId) updateSelectionState();
+    };
     window.addEventListener('pdf-text-editor-ready', ready);
-    return () => window.removeEventListener('pdf-text-editor-ready', ready);
+    window.addEventListener('pdf-text-selection', selectionChanged);
+    return () => {
+      window.removeEventListener('pdf-text-editor-ready', ready);
+      window.removeEventListener('pdf-text-selection', selectionChanged);
+    };
   });
 
   const fontFamilies = [
