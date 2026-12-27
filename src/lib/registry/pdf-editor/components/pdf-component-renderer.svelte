@@ -158,7 +158,7 @@
   }
 
   /* Ctrl + hover selects the immediate parent as a drop/selection target. */
-  :global(.pdf-editor-ctrl-hover .pdf-component-node:has(> .pdf-component-node:hover):not(:has(> .pdf-component-node:has(> .pdf-component-node:hover)))) {
+  :global(.pdf-editor-ctrl-hover .pdf-component-node:has(> .pdf-component-node:hover:not(:has(.pdf-component-node:hover)))) {
     outline: 1.5px solid var(--primary);
     outline-offset: 2px;
     z-index: 3;
