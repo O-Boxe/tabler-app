@@ -35,8 +35,16 @@
     return orientation === 'landscape' ? 210 / 297 : 297 / 210;
   });
 
+  // The first page only reserves its bottom padding because content starts
+  // after the top padding. Every following page reserves both vertical paddings.
+  const firstPageContentHeight = $derived(Math.max(1, pageHeight - paddingBlockEnd));
+  const nextPageContentHeight = $derived(
+    Math.max(1, pageHeight - paddingBlockStart - paddingBlockEnd)
+  );
   const pageBreaks = $derived(
-    pageHeight > 0 ? Math.max(0, Math.ceil(contentHeight / pageHeight) - 1) : 0
+    contentHeight > firstPageContentHeight
+      ? Math.ceil((contentHeight - firstPageContentHeight) / nextPageContentHeight)
+      : 0
   );
 
   // Recalculate the page height whenever its format or orientation changes.
@@ -50,11 +58,31 @@
     if (width > 0) pageHeight = width * ratio;
   });
 
+  // Padding changes affect the usable height even when the page's outer size
+  // remains unchanged, so recalculate without relying on ResizeObserver.
+  $effect(() => {
+    paddingBlockStart;
+    paddingBlockEnd;
+    if (pageElement) {
+      contentHeight = Math.max(
+        0,
+        pageElement.scrollHeight - paddingBlockStart - paddingBlockEnd
+      );
+    }
+  });
+
   onMount(() => {
     if (!pageElement) return;
 
     const measureContent = () => {
-      if (pageElement) contentHeight = pageElement.scrollHeight;
+      if (!pageElement) return;
+
+      // scrollHeight includes the page paddings; keep only the rendered content
+      // height so the pagination calculation can apply the correct page capacity.
+      contentHeight = Math.max(
+        0,
+        pageElement.scrollHeight - paddingBlockStart - paddingBlockEnd
+      );
     };
 
     const observer = new ResizeObserver(measureContent);
