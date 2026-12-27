@@ -103,12 +103,12 @@
                 max={30}
                 onValueChange={(next) => updateSide('borderBlockStartWidth', next)}
               />
-              <Button variant="outline" size="icon" class="shrink-0" aria-label="Dissocier les côtés" title="Dissocier les côtés" onclick={toggleBorderLinked}>
+              <Button variant="outline" size="icon-xs" class="shrink-0" aria-label="Dissocier les côtés" title="Dissocier les côtés" onclick={toggleBorderLinked}>
                 <Link2 class="size-3.5" />
               </Button>
             </ButtonGroup.Root>
           {:else}
-            <Button variant="outline" size="icon" aria-label="Lier les côtés" title="Lier les côtés" onclick={toggleBorderLinked}>
+            <Button variant="outline" size="icon-xs" aria-label="Lier les côtés" title="Lier les côtés" onclick={toggleBorderLinked}>
               <Unlink class="size-3.5" />
             </Button>
           {/if}
@@ -121,10 +121,10 @@
                 <span class="block text-center text-[10px] text-muted-foreground">{side.label}</span>
                 <ButtonGroup.Root class="w-full">
                   <NumericExpressionInput value={numericValue(side.key, 'borderWidth')} min={0} max={30} onValueChange={(next) => updateSide(side.key, next)} />
-                  <Button variant="outline" size="icon" class="shrink-0" aria-label="Diminuer" disabled={numericValue(side.key, 'borderWidth') <= 0} onclick={() => updateNumericValue(side.key, -1, 30)}>
+                  <Button variant="outline" size="icon-xs" class="shrink-0" aria-label="Diminuer" disabled={numericValue(side.key, 'borderWidth') <= 0} onclick={() => updateNumericValue(side.key, -1, 30)}>
                     <Minus class="size-3" />
                   </Button>
-                  <Button variant="outline" size="icon" class="shrink-0" aria-label="Augmenter" disabled={numericValue(side.key, 'borderWidth') >= 30} onclick={() => updateNumericValue(side.key, 1, 30)}>
+                  <Button variant="outline" size="icon-xs" class="shrink-0" aria-label="Augmenter" disabled={numericValue(side.key, 'borderWidth') >= 30} onclick={() => updateNumericValue(side.key, 1, 30)}>
                     <Plus class="size-3" />
                   </Button>
                 </ButtonGroup.Root>
@@ -141,12 +141,12 @@
       <label class="block space-y-1.5">
         <span class="text-xs font-medium">Style</span>
         <Select.Root type="single" value={style} items={styleItems} onValueChange={(value) => onUpdate({ borderStyle: value })}>
-          <Select.Trigger class="w-full"><Select.Value placeholder="Choisir un style" /></Select.Trigger>
+          <Select.Trigger size="sm" class="w-full text-xs"><Select.Value placeholder="Choisir un style" /></Select.Trigger>
           <Select.Content class="p-1">
             <Select.Group>
-              <Select.Label>Style de bordure</Select.Label>
+              <Select.Label class="text-[10px]">Style de bordure</Select.Label>
               {#each styleItems as item}
-                <Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
+                <Select.Item value={item.value} label={item.label} class="py-1 text-xs">{item.label}</Select.Item>
               {/each}
             </Select.Group>
           </Select.Content>
@@ -171,12 +171,12 @@
             max={100}
             onValueChange={(next) => updateRadius('borderStartStartRadius', next)}
           />
-          <Button variant="outline" size="icon" class="shrink-0" aria-label="Dissocier les coins" title="Dissocier les coins" onclick={toggleRadiusLinked}>
+          <Button variant="outline" size="icon-xs" class="shrink-0" aria-label="Dissocier les coins" title="Dissocier les coins" onclick={toggleRadiusLinked}>
             <Link2 class="size-3.5" />
           </Button>
         </ButtonGroup.Root>
       {:else}
-        <Button variant="outline" size="icon" aria-label="Lier les coins" title="Lier les coins" onclick={toggleRadiusLinked}>
+        <Button variant="outline" size="icon-xs" aria-label="Lier les coins" title="Lier les coins" onclick={toggleRadiusLinked}>
           <Unlink class="size-3.5" />
         </Button>
       {/if}

@@ -34,12 +34,12 @@
   <label class="block space-y-1.5">
     <span class="text-xs font-medium">Alignement</span>
     <Select.Root type="single" value={String(component?.props.textAlign ?? 'left')} items={alignmentItems} onValueChange={(textAlign) => onUpdate({ textAlign })}>
-      <Select.Trigger class="w-full"><Select.Value placeholder="Choisir un alignement" /></Select.Trigger>
+      <Select.Trigger size="sm" class="w-full text-xs"><Select.Value placeholder="Choisir un alignement" /></Select.Trigger>
       <Select.Content class="p-1">
         <Select.Group>
-          <Select.Label>Alignement du texte</Select.Label>
+          <Select.Label class="text-[10px]">Alignement du texte</Select.Label>
           {#each alignmentItems as item}
-            <Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
+            <Select.Item value={item.value} label={item.label} class="py-1 text-xs">{item.label}</Select.Item>
           {/each}
         </Select.Group>
       </Select.Content>

@@ -193,7 +193,7 @@
   {step}
   value={draft}
   aria-invalid={invalid}
-  class={className}
+  class={`h-8 px-2 text-xs ${className ?? ""}`}
   onfocus={() => {
     focused = true;
     onFocusChange?.(true);

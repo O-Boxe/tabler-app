@@ -35,12 +35,12 @@
     <label class="block space-y-1.5">
       <span class="text-xs font-medium">Direction</span>
       <Select.Root type="single" value={String(component.props.direction ?? 'column')} items={directionItems} onValueChange={(value) => update('direction', value)}>
-        <Select.Trigger class="w-full"><Select.Value placeholder="Choisir une direction" /></Select.Trigger>
+        <Select.Trigger size="sm" class="w-full text-xs"><Select.Value placeholder="Choisir une direction" /></Select.Trigger>
         <Select.Content class="p-1">
           <Select.Group>
-            <Select.Label>Direction</Select.Label>
+            <Select.Label class="text-[10px]">Direction</Select.Label>
             {#each directionItems as item}
-              <Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
+              <Select.Item value={item.value} label={item.label} class="py-1 text-xs">{item.label}</Select.Item>
             {/each}
           </Select.Group>
         </Select.Content>
@@ -49,12 +49,12 @@
     <label class="block space-y-1.5">
       <span class="text-xs font-medium">Alignement transversal</span>
       <Select.Root type="single" value={String(component.props.alignItems ?? 'stretch')} items={alignItems} onValueChange={(value) => update('alignItems', value)}>
-        <Select.Trigger class="w-full"><Select.Value placeholder="Choisir un alignement" /></Select.Trigger>
+        <Select.Trigger size="sm" class="w-full text-xs"><Select.Value placeholder="Choisir un alignement" /></Select.Trigger>
         <Select.Content class="p-1">
           <Select.Group>
-            <Select.Label>Alignement</Select.Label>
+            <Select.Label class="text-[10px]">Alignement</Select.Label>
             {#each alignItems as item}
-              <Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
+              <Select.Item value={item.value} label={item.label} class="py-1 text-xs">{item.label}</Select.Item>
             {/each}
           </Select.Group>
         </Select.Content>
@@ -63,12 +63,12 @@
     <label class="block space-y-1.5">
       <span class="text-xs font-medium">Justification</span>
       <Select.Root type="single" value={String(component.props.justifyContent ?? 'flex-start')} items={justifyItems} onValueChange={(value) => update('justifyContent', value)}>
-        <Select.Trigger class="w-full"><Select.Value placeholder="Choisir une justification" /></Select.Trigger>
+        <Select.Trigger size="sm" class="w-full text-xs"><Select.Value placeholder="Choisir une justification" /></Select.Trigger>
         <Select.Content class="p-1">
           <Select.Group>
-            <Select.Label>Justification</Select.Label>
+            <Select.Label class="text-[10px]">Justification</Select.Label>
             {#each justifyItems as item}
-              <Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>
+              <Select.Item value={item.value} label={item.label} class="py-1 text-xs">{item.label}</Select.Item>
             {/each}
           </Select.Group>
         </Select.Content>
