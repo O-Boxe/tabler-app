@@ -9,7 +9,7 @@
 	type PdfDocument = {
 		uuid: string;
 		name: string;
-		content: { type: string; props?: Record<string, unknown>; variables?: unknown[]; children?: unknown[] };
+		content: any;
 	};
 
 	let document = $state<PdfDocument | null>(null);
