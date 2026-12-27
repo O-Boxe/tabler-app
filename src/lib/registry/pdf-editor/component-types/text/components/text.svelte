@@ -4,7 +4,7 @@
   import { registerPdfTextEditor, notifyPdfTextEditorSelectionChange } from './text-editor-bridge';
   import { collectPdfTextEditorSegments, renderPdfTextEditorHtml } from './text-editor-dom';
 
-  let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
+  let { id, repository, class:className, restProps }: PdfComponentRuntimeProps = $props();
   let editor = $state<HTMLDivElement>();
   let skipNextExternalSync = false;
   let isEditing = $state(false);
@@ -151,7 +151,7 @@
   <div
     {...normalInteractionProps}
     {...editingInteractionProps}
-    class="rich-text-input m-0 outline-none"
+    class="rich-text-input m-0 {className}"
     bind:this={editor}
     contenteditable={isEditing}
     role="textbox"
@@ -192,9 +192,9 @@
   .rich-text-input :global([data-pdf-caret-tail]) { display: inline-block; min-width: 0.5em; }
   .rich-text-input :global(.pdf-variable-token) {
     display: inline-block;
-    border: 1px solid hsl(var(--primary) / .35);
+    border: 1px solid var(--primary);
     border-radius: 4px;
-    background: hsl(var(--primary) / .08);
+    background: var(--primary);
     padding: 0 3px;
     cursor: default;
     user-select: all;

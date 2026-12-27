@@ -21,7 +21,7 @@
 		repository: PdfEditorRepository;
 	} = $props();
 
-	const componentStore = repository.select(componentId);
+	const componentStore = $derived(repository.select(componentId));
 	const dragEnabled = $derived(repository.isDragEnabled(componentId));
 	let dropPosition = $state<'inside' | 'before' | 'after' | null>(null);
 	let dropAxis = $state<'vertical' | 'horizontal'>('vertical');
@@ -288,14 +288,14 @@
 	:global(
 		.pdf-component-node:hover:not(.pdf-editor-node-selected):not(.pdf-editor-node-repeating):not(
 				:has(.pdf-component-node:hover)
-			):not(:has(.rich-text-input:hover))
+			)
 	) {
 		outline: 1px dashed var(--primary);
 	}
     :global(
 		.pdf-component-node:hover:not(.pdf-editor-node-selected).pdf-editor-node-repeating:not(
 				:has(.pdf-component-node:hover)
-			):not(:has(.rich-text-input:hover))
+			)
 	) {
 		outline: 1px dashed var(--primary);
 		outline-offset: 0;
