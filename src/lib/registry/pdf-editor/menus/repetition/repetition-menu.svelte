@@ -63,10 +63,16 @@
         value={repetition.parentContextId ?? ''}
         onchange={(event) => setParentContext(event.currentTarget.value)}
       >
+        {#if repetition.parentContextId && !contexts.some((context) => context.id === repetition.parentContextId)}
+          <option value={repetition.parentContextId} disabled>Contexte indisponible</option>
+        {/if}
         {#each contexts as context (context.id ?? 'global')}
           <option value={context.id ?? ''}>{context.name}</option>
         {/each}
       </select>
+      {#if repetition.parentContextId && !contexts.some((context) => context.id === repetition.parentContextId)}
+        <span class="block text-[10px] text-destructive">Le contexte parent n'est plus accessible depuis cet emplacement. La référence est conservée.</span>
+      {/if}
       <span class="block text-[10px] leading-relaxed text-muted-foreground">
         Définit à quel contexte logique cette répétition est rattachée. Aucune source de données ni aucun chemin de tableau n'est défini ici.
       </span>
