@@ -11,7 +11,7 @@
   export interface PdfVariableStructureContext {
     id: string;
     name: string;
-    componentId: number;
+    componentId?: number;
     parentContextId: string | null;
   }
 
