@@ -7,10 +7,8 @@
 	import * as ContextMenu from '#lib/components/ui/context-menu';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 	import * as Tabs from '#lib/components/ui/tabs';
-	import * as Dialog from '#lib/components/ui/dialog';
-	import * as Button from '#lib/components/ui/button';
 	import VariableStructure from '../variables/variable-structure.svelte';
-	import VariableInjectionForm from '../variables/variable-injection-form.svelte';
+	import VariableInjectionDialog from '../variables/variable-injection-dialog.svelte';
 	import type { PdfVariableStructureItem } from '../variables/variable-structure.svelte';
 	import type { PdfVariableInjectionField } from '../variables/variable-injection-form.svelte';
 	import { ChevronDown, Eye, File, Layers3, Variable, Database } from '@lucide/svelte';
@@ -494,19 +492,7 @@
 	</ContextMenu.Content>
 </ContextMenu.Root>
 
-<Dialog.Root bind:open={injectionDialogOpen}>
-	<Dialog.Content class="max-w-xl">
-		<Dialog.Header>
-			<Dialog.Title>Aperçu PDF avec données</Dialog.Title>
-			<Dialog.Description>Renseignez les variables déclarées dans le document pour générer un aperçu personnalisé.</Dialog.Description>
-		</Dialog.Header>
-		<VariableInjectionForm fields={injectionFields} bind:values={injectionValues} />
-		<Dialog.Footer>
-			<Dialog.Close><Button.Root variant="outline">Annuler</Button.Root></Dialog.Close>
-			<Button.Root onclick={previewPdfWithData} disabled={injectionFields.length === 0}><Eye class="mr-2 size-4" />Générer l’aperçu</Button.Root>
-		</Dialog.Footer>
-	</Dialog.Content>
-</Dialog.Root>
+<VariableInjectionDialog bind:open={injectionDialogOpen} fields={injectionFields} bind:values={injectionValues} onGenerate={previewPdfWithData} />
 
 <style>
 	:global(.pdf-component-node.pdf-editor-node-ctrl-parent) {
