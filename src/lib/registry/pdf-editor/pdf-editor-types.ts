@@ -34,6 +34,7 @@ export interface PdfEditorMenuDefinition {
   label: string;
   description: string;
   component: Component<PdfEditorMenuRuntimeProps>;
+  headerAction?: Component<PdfEditorMenuRuntimeProps>;
 }
 
 export interface PdfEditorMenuRegistrar {

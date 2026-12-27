@@ -345,12 +345,15 @@
 								{#if EditorComponent}
 									<section class="mb-5 border-b pb-4 last:border-0">
 										{#if menuDefinition}
-											<div class="mb-3">
+											<div class="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex items-center justify-between gap-2 border-b bg-muted px-4 py-3">
+											<div class="min-w-0">
 												<h3 class="text-xs font-semibold">{menuDefinition.label}</h3>
-												<p class="mt-0.5 text-[11px] text-muted-foreground">
-													{menuDefinition.description}
-												</p>
+												<p class="mt-0.5 text-[11px] text-muted-foreground">{menuDefinition.description}</p>
 											</div>
+											{#if menuDefinition.headerAction}
+												<svelte:component this={menuDefinition.headerAction} componentId={selectedComponent.id} repository={editor} onUpdate={updateProperties} />
+											{/if}
+										</div>
 										{/if}
 										<svelte:component
 											this={EditorComponent}

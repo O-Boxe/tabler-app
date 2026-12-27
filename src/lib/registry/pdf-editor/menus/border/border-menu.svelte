@@ -90,19 +90,6 @@
 </script>
 
 <div class="space-y-3">
-  <div class="flex items-center justify-between">
-    <span class="text-xs font-medium">Bordure</span>
-    {#if hasBorder}
-      <Button variant="ghost" size="icon" class="size-6" aria-label="Supprimer la bordure" title="Supprimer la bordure" onclick={() => onUpdate({ borderWidth: 0, borderBlockStartWidth: 0, borderBlockEndWidth: 0, borderInlineStartWidth: 0, borderInlineEndWidth: 0 })}>
-        <Minus class="size-3" />
-      </Button>
-    {:else}
-      <Button variant="ghost" size="icon" class="size-6" aria-label="Ajouter une bordure" title="Ajouter une bordure" onclick={addBorder}>
-        <Plus class="size-3" />
-      </Button>
-    {/if}
-  </div>
-
   {#if hasBorder}
     <div class="space-y-3">
       <section class="space-y-2">
