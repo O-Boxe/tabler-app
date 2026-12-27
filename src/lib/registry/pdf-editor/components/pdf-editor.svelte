@@ -343,7 +343,7 @@
 									: undefined}
 								{@const EditorComponent = isSharedMenu ? menuDefinition?.component : editorEntry}
 								{#if EditorComponent}
-									<section class="mb-5 border-b pb-4 last:border-0">
+									<section class="mb-5 last:mb-0">
 										{#if menuDefinition}
 											<div class="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex items-center justify-between gap-2 border-b bg-muted px-4 py-3">
 											<div class="min-w-0">

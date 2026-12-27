@@ -18,7 +18,7 @@
 </script>
 
 <section class="space-y-3">
-  <div>
+  <div class="sticky top-0 z-10 -mx-4 -mt-4 mb-3 border-b bg-muted px-4 py-3">
     <h3 class="text-xs font-semibold">Typographie</h3>
     <p class="mt-0.5 text-[11px] text-muted-foreground">Contenu, taille et apparence du texte.</p>
   </div>
