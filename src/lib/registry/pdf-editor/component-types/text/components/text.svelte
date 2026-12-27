@@ -27,6 +27,11 @@
   function handleSelectionChange() {
     notifyPdfTextEditorSelectionChange(id);
   }
+
+  function handleKeydown(event: KeyboardEvent) {
+    // Keep canvas-level shortcuts (delete, duplicate, move) from intercepting text edits.
+    event.stopPropagation();
+  }
   const componentStore = repository.select(id);
   const component = $derived($componentStore);
   const variables = $derived((component?.variables ?? []) as PdfComponentVariable[]);
@@ -89,6 +94,7 @@
     aria-label="Texte du document"
     aria-multiline="true"
     oninput={handleInput}
+    onkeydown={handleKeydown}
     onkeyup={handleSelectionChange}
     onmouseup={handleSelectionChange}
     onfocus={handleSelectionChange}
