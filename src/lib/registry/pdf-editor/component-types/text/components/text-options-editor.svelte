@@ -1,7 +1,4 @@
-  function removeVariable(variableId: string) {
-    repository.updateVariables(componentId, variables.filter((variable) => variable.id !== variableId));
-    saveTextSegments(textSegments.filter((segment) => segment.type !== 'variable' || segment.variableId !== variableId));
-  }<script lang="ts">
+<script lang="ts">
   import NumericExpressionInput from '../../../components/numeric-expression-input.svelte';
   import * as Select from '#lib/components/ui/select';
   import ColorPicker from '../../../components/color-picker/color-picker.svelte';
@@ -64,10 +61,7 @@
 
   function removeVariable(variableId: string) {
     repository.updateVariables(componentId, variables.filter((variable) => variable.id !== variableId));
-    const token = `{{${variableId}}}`;
-    saveTextSegments(textSegments.map((segment) =>
-      createPdfTextSegment(segment.content.replaceAll(token, ''), segment.style)
-    ));
+    saveTextSegments(textSegments.filter((segment) => segment.type !== 'variable' || segment.variableId !== variableId));
   }
 
   function updateVariableContext(variableId: string, value: string) {
