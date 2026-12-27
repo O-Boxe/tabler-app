@@ -201,8 +201,8 @@
 							<DropdownMenu.Group>
 								<DropdownMenu.Label>{definition.name}</DropdownMenu.Label>
 							{#each definition.presets as preset}
-								<DropdownMenu.Item onclick={() => addPreset(definition.type, preset.props)}>
-									<preset.icon class="size-4" />
+								<DropdownMenu.Item onSelect={() => addPreset(definition.type, preset.props)}>
+									<svelte:component this={preset.icon} class="size-4" />
 									<span class="flex min-w-0 flex-col gap-0.5">
 										<span class="text-sm font-medium">{preset.name}</span>
 										<span class="text-xs text-muted-foreground">{preset.description}</span>
