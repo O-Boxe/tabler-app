@@ -1,8 +1,18 @@
 <script lang="ts">
   import type { PdfComponentRuntimeProps, PdfComponentVariable } from '../../../pdf-editor-types';
+  import { registerTextEditor, unregisterTextEditor } from '../text-editor-bridge.svelte';
   import { createPdfTextSegmentsFromContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
 
   let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
+  let editor: HTMLDivElement | undefined = $state();
+
+  $effect(() => {
+    if (!editor) return;
+    registerTextEditor(id, editor);
+    return () => {
+      if (editor) unregisterTextEditor(id, editor);
+    };
+  });
   const componentStore = repository.select(id);
   const component = $derived($componentStore);
   const variables = $derived((component?.variables ?? []) as PdfComponentVariable[]);
@@ -55,7 +65,7 @@
 </script>
 
 {#if component}
-  <p
+  <div
     {...restProps}
     style:font-family="Arial, Helvetica, sans-serif"
     style:font-size={px(fontSize)}
@@ -84,14 +94,28 @@
     style:border-end-start-radius={px(borderEndStartRadius)}
     style:border-end-end-radius={px(borderEndEndRadius)}
   >
-    {#each textSegments as segment, index (index + '-' + segment.content)}
-      {#if segment.style.link}
-        <a href={String(segment.style.link)} style={inlineStyle(segment.style)}>{segment.content}</a>
-      {:else if Object.keys(segment.style).length > 0}
-        <span style={inlineStyle(segment.style)}>{segment.content}</span>
-      {:else}
-        {segment.content}
-      {/if}
-    {/each}
-  </p>
+    <div
+      bind:this={editor}
+      class="rich-text-input min-h-28 max-h-72 overflow-y-auto px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      contenteditable="true"
+      role="textbox"
+      aria-label="Éditeur de texte enrichi"
+      aria-multiline="true"
+    ></div>
+  </div>
 {/if}
+
+
+<style>
+  .rich-text-input :global(span) { white-space: pre-wrap; }
+  .rich-text-input :global([data-pdf-caret-tail]) { display: inline-block; min-width: 0.5em; }
+  .rich-text-input :global(.pdf-variable-token) {
+    display: inline-block;
+    border: 1px solid hsl(var(--primary) / .35);
+    border-radius: 4px;
+    background: hsl(var(--primary) / .08);
+    padding: 0 3px;
+    cursor: default;
+    user-select: all;
+  }
+</style>
