@@ -58,6 +58,13 @@ export function createPdfEditorRepository(
     contextVersion += 1;
   }
 
+  function replaceProps(id: number, props: Record<string, unknown>) {
+    const component = components.get(id);
+    if (!component) return;
+    components.update(id, { props: structuredClone(props) });
+    contextVersion += 1;
+  }
+
   function updateVariables(id: number, variables: PdfComponentVariable[]) {
     const component = components.get(id);
     if (!component) return;
@@ -235,6 +242,7 @@ export function createPdfEditorRepository(
     create,
     loadDocument,
     updateProps,
+    replaceProps,
     updateVariables,
     addChild,
     removeChild,
