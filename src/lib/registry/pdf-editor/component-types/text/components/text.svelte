@@ -83,7 +83,6 @@
   <div
     {...restProps}
     class="rich-text-input m-0 outline-none"
-    style:white-space="pre-wrap"
     bind:this={editor}
     contenteditable="true"
     role="textbox"
