@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   applyPdfTextStyle,
   createPdfTextSegment,
+  createPdfVariableTextSegment,
+  createPdfTextSegmentsFromContent,
   getPdfTextContent,
   normalizePdfTextSegments,
   removePdfTextStyle,
@@ -167,6 +169,54 @@ describe('PDF rich text segments', () => {
       createPdfTextSegment('A'),
       createPdfTextSegment('🐈', { fontWeight: 'bold' }),
       createPdfTextSegment('B')
+    ]);
+  });
+
+  it('keeps a variable atomic when a selection touches only part of it', () => {
+    const source = [
+      createPdfTextSegment('Hello '),
+      createPdfVariableTextSegment('customer-id', '{{customer_name}}', { color: '#222222' }),
+      createPdfTextSegment(', welcome!')
+    ];
+
+    const result = applyPdfTextStyle(source, 9, 12, { fontWeight: 'bold' });
+
+    expect(result).toEqual([
+      createPdfTextSegment('Hello '),
+      createPdfVariableTextSegment('customer-id', '{{customer_name}}', {
+        color: '#222222',
+        fontWeight: 'bold'
+      }),
+      createPdfTextSegment(', welcome!')
+    ]);
+    expect(result.filter((segment) => segment.type === 'variable')).toHaveLength(1);
+    expect(getPdfTextContent(result)).toBe('Hello {{customer_name}}, welcome!');
+  });
+
+  it('keeps variable identity and styles when selection spans text and a variable', () => {
+    const source = [
+      createPdfTextSegment('Hi '),
+      createPdfVariableTextSegment('customer-id', '{{customer_name}}'),
+      createPdfTextSegment('!')
+    ];
+
+    const result = applyPdfTextStyle(source, 1, 8, { color: '#ff0000' });
+
+    expect(result).toEqual([
+      createPdfTextSegment('H', { }),
+      createPdfTextSegment('i ', { color: '#ff0000' }),
+      createPdfVariableTextSegment('customer-id', '{{customer_name}}', { color: '#ff0000' }),
+      createPdfTextSegment('!', {})
+    ]);
+  });
+
+  it('upgrades legacy variable tokens into stable variable segments', () => {
+    expect(createPdfTextSegmentsFromContent('Hello {{abc-123}}!', [
+      { id: 'abc-123', name: 'customer_name' }
+    ])).toEqual([
+      createPdfTextSegment('Hello '),
+      createPdfVariableTextSegment('abc-123', '{{customer_name}}'),
+      createPdfTextSegment('!')
     ]);
   });
 });
