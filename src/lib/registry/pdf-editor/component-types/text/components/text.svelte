@@ -36,7 +36,12 @@
       }
       element.childNodes.forEach((child) => walk(child, style));
     };
-    root.childNodes.forEach((node) => walk(node));
+    root.childNodes.forEach((node, index) => {
+      if (index > 0 && node instanceof HTMLElement && ['DIV', 'P'].includes(node.tagName)) {
+        result.push({ type: 'text', content: '\\n', style: {} });
+      }
+      walk(node);
+    });
     return normalizePdfTextSegments(result);
   }
 
