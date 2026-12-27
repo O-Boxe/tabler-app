@@ -4,6 +4,7 @@
   } from '@lucide/svelte';
   import {
     applyPdfTextStyle,
+    expandPdfTextSelectionToVariables,
     createPdfTextSegment,
     createPdfVariableTextSegment,
     getPdfTextContent,
@@ -167,9 +168,11 @@
   }
 
   function applyStyle(patch: PdfTextStylePatch) {
-    const range = getSelectionOffsets() ?? selection;
-    if (!range || range.start === range.end) return;
-    const next = applyPdfTextStyle(collectSegments(editor), range.start, range.end, patch);
+    const rawRange = getSelectionOffsets() ?? selection;
+    if (!rawRange || rawRange.start === rawRange.end) return;
+    const current = collectSegments(editor);
+    const range = expandPdfTextSelectionToVariables(current, rawRange.start, rawRange.end);
+    const next = applyPdfTextStyle(current, range.start, range.end, patch);
     onChange(next);
     editor.innerHTML = renderHtml(next);
     requestAnimationFrame(() => restoreSelection(range.start, range.end));
@@ -198,9 +201,10 @@
   }
 
   function clearFormatting() {
-    const range = getSelectionOffsets() ?? selection;
-    if (!range || range.start === range.end) return;
+    const rawRange = getSelectionOffsets() ?? selection;
+    if (!rawRange || rawRange.start === rawRange.end) return;
     const segments = collectSegments(editor);
+    const range = expandPdfTextSelectionToVariables(segments, rawRange.start, rawRange.end);
     const next = applyPdfTextStyle(segments, range.start, range.end, {
       fontWeight: null, fontStyle: null, textDecoration: null, fontSize: null,
       fontFamily: null, color: null, backgroundColor: null, link: null
