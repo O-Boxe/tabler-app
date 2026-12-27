@@ -80,7 +80,7 @@
     const last = next.at(-1);
     if (last?.type === 'variable') {
       next.push(createPdfTextSegment(' '));
-    } else if (last?.type === 'text' && last.content.length > 0 && !/\\s$/.test(last.content)) {
+    } else if (last?.type === 'text' && last.content.length > 0 && !/\s$/.test(last.content)) {
       next[next.length - 1] = createPdfTextSegment(last.content + ' ', last.style);
     }
     next.push(createPdfVariableTextSegment(variable.id, `{{${variable.name}}}`));
