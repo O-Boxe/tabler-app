@@ -120,6 +120,31 @@ export function resolvePdfVariablePreview(
   ));
 }
 
+/** Expand a selection to include every variable atom it intersects. */
+export function expandPdfTextSelectionToVariables(
+  segments: readonly PdfRichTextSegment[],
+  selectionStart: number,
+  selectionEnd: number
+): { start: number; end: number } {
+  const source = normalizePdfTextSegments(segments);
+  const totalLength = source.reduce((length, segment) => length + segment.content.length, 0);
+  let start = Math.max(0, Math.min(totalLength, Math.min(selectionStart, selectionEnd)));
+  let end = Math.max(0, Math.min(totalLength, Math.max(selectionStart, selectionEnd)));
+  if (start === end) return { start, end };
+
+  let cursor = 0;
+  for (const segment of source) {
+    const segmentStart = cursor;
+    const segmentEnd = cursor + segment.content.length;
+    cursor = segmentEnd;
+    if (segment.type === 'variable' && start < segmentEnd && end > segmentStart) {
+      start = Math.min(start, segmentStart);
+      end = Math.max(end, segmentEnd);
+    }
+  }
+  return { start, end };
+}
+
 /**
  * Applies formatting to [start, end). Text fragments can split; if the range
  * touches any part of a variable atom, its entire segment receives the style.
