@@ -55,19 +55,25 @@
     event.dataTransfer.effectAllowed = 'move';
   }
 
+  function getDropPosition(event: DragEvent): 'inside' | 'before' | 'after' {
+    const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
+
+    if (!canAcceptChildren) {
+      return event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after';
+    }
+
+    // Containers accept drops inside, except in narrow zones at their edges.
+    // The edge zone scales with the element while staying capped on tall blocks.
+    const edgeSize = Math.min(24, bounds.height * 0.2);
+    if (event.clientY <= bounds.top + edgeSize) return 'before';
+    if (event.clientY >= bounds.bottom - edgeSize) return 'after';
+    return 'inside';
+  }
+
   function handleDragOver(event: DragEvent) {
     event.preventDefault();
     event.stopPropagation();
-    const target = event.currentTarget as HTMLElement;
-    const bounds = target.getBoundingClientRect();
-
-    if (canAcceptChildren) {
-      dropPosition = 'inside';
-    } else {
-      // Non-container components become insertion anchors. Use their midpoint
-      // so tall and short elements both get an intuitive before/after zone.
-      dropPosition = event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after';
-    }
+    dropPosition = getDropPosition(event);
 
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
   }
@@ -81,12 +87,7 @@
     event.preventDefault();
     event.stopPropagation();
 
-    const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const position = canAcceptChildren
-      ? 'inside'
-      : event.clientY < bounds.top + bounds.height / 2
-        ? 'before'
-        : 'after';
+    const position = getDropPosition(event);
     const sourceId = Number(event.dataTransfer?.getData('text/plain'));
 
     // Keep the insertion marker aligned with the actual release position.
