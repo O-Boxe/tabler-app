@@ -5,6 +5,8 @@
 	import type { PdfEditorComponent } from '../pdf-editor-types';
 	import PdfComponentRenderer from './pdf-component-renderer.svelte';
 	import * as ContextMenu from '#lib/components/ui/context-menu';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
+	import { ChevronDown, Plus } from 'lucide-svelte';
 
 	const editor = createPdfEditorRepository();
 	const pageId = editor.create('page', { format: 'A4', orientation: 'portrait', padding: 40 });
@@ -163,43 +165,12 @@
 		refresh(selectedComponent.id);
 	}
 
-	function removeSelected() {
-		if (selectedId === pageId) return;
-		const parentId = editor.findParentId(selectedId);
-		if (parentId !== undefined) editor.removeChild(parentId, selectedId);
-		editor.removeTree(selectedId);
-		selectComponent(parentId ?? pageId);
-	}
-
-	function duplicateSelected() {
-		if (selectedId === pageId) return;
-		const parentId = editor.findParentId(selectedId);
-		if (parentId === undefined) return;
-		const duplicateId = editor.duplicateTree(selectedId);
-		if (duplicateId !== undefined) {
-			const parent = editor.get(parentId);
-			const index = parent?.children.indexOf(selectedId) ?? -1;
-			editor.addChild(parentId, duplicateId, index + 1);
-			selectComponent(duplicateId);
-		}
-	}
-
 	function moveComponent(componentId: number, targetParentId: number) {
 		if (componentId === pageId) return;
 		editor.moveComponent(componentId, targetParentId);
 		selectComponent(componentId);
 	}
 
-	function moveSelected(offset: number) {
-		if (selectedId === pageId) return;
-		const parentId = editor.findParentId(selectedId);
-		if (parentId === undefined) return;
-		const parent = editor.get(parentId);
-		const index = parent?.children.indexOf(selectedId) ?? -1;
-		if (index < 0) return;
-		editor.moveChild(parentId, selectedId, index + offset);
-		refresh();
-	}
 </script>
 
 <svelte:window
@@ -217,69 +188,35 @@
 			class:pdf-editor-ctrl-hover={isCtrlPressed}
 		>
 			<header class="flex min-h-14 items-center justify-between gap-3 border-b px-4">
-				<div class="flex items-center gap-2">
-					<div
-						class="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary"
-					>
-						PDF
-					</div>
-					<div>
-						<div class="text-sm font-semibold">Éditeur PDF</div>
-						<div class="text-xs text-muted-foreground">Document sans titre</div>
-					</div>
-				</div>
-				<div class="flex items-center gap-2">
-					<button
-						class="rounded-md border px-3 py-1.5 text-xs hover:bg-muted"
-						onclick={() => moveSelected(-1)}
-						disabled={selectedId === pageId}>Monter</button
-					>
-					<button
-						class="rounded-md border px-3 py-1.5 text-xs hover:bg-muted"
-						onclick={() => moveSelected(1)}
-						disabled={selectedId === pageId}>Descendre</button
-					>
-					<button
-						class="rounded-md border px-3 py-1.5 text-xs hover:bg-muted"
-						onclick={duplicateSelected}
-						disabled={selectedId === pageId}>Dupliquer</button
-					>
-					<button
-						class="rounded-md border px-3 py-1.5 text-xs text-destructive hover:bg-destructive/10"
-						onclick={removeSelected}
-						disabled={selectedId === pageId}>Supprimer</button
-					>
-				</div>
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger class="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium hover:bg-muted">
+						<span class="flex size-8 items-center justify-center rounded-md bg-muted text-foreground">
+							<Plus class="size-4" />
+						</span>
+						Ajouter un élément
+						<ChevronDown class="size-4 text-muted-foreground" />
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="start" class="w-72">
+						{#each $definitions.filter((definition) => definition.presets.length > 0) as definition (definition.type)}
+							<DropdownMenu.Group>
+								<DropdownMenu.Label>{definition.name}</DropdownMenu.Label>
+							{#each definition.presets as preset}
+								<DropdownMenu.Item onclick={() => addPreset(definition.type, preset.props)}>
+									<preset.icon class="size-4" />
+									<span class="flex min-w-0 flex-col gap-0.5">
+										<span class="text-sm font-medium">{preset.name}</span>
+										<span class="text-xs text-muted-foreground">{preset.description}</span>
+									</span>
+								</DropdownMenu.Item>
+							{/each}
+							</DropdownMenu.Group>
+						{/each}
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
 			</header>
 
 			<div class="grid min-h-0 flex-1 grid-cols-[220px_minmax(0,1fr)_260px]">
 				<aside class="min-h-0 overflow-y-auto border-r bg-muted/20 p-3">
-					<section class="mb-5">
-						<h2
-							class="mb-2 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-						>
-							Ajouter
-						</h2>
-						<div class="space-y-3">
-							{#each $definitions.filter((definition) => definition.presets.length > 0) as definition (definition.type)}
-								<div>
-									<div class="mb-1 px-1 text-xs font-medium">{definition.name}</div>
-									<div class="grid gap-1">
-										{#each definition.presets as preset, index}
-											<button
-												class="flex flex-col rounded-md border bg-background px-2.5 py-2 text-left hover:border-primary hover:bg-accent"
-												onclick={() => addPreset(definition.type, preset.props)}
-											>
-												<span class="text-xs font-medium">{preset.name}</span>
-												<span class="text-[11px] text-muted-foreground">{preset.description}</span>
-											</button>
-										{/each}
-									</div>
-								</div>
-							{/each}
-						</div>
-					</section>
-
 					<section>
 						<h2
 							class="mb-2 px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
