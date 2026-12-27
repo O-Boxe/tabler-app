@@ -1,8 +1,44 @@
 <script lang="ts">
   import type { PdfComponentRuntimeProps, PdfComponentVariable } from '../../../pdf-editor-types';
-  import { createPdfTextSegmentsFromContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
+  import { createPdfTextSegmentsFromContent, getPdfTextContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
+  import { registerPdfTextEditor, notifyPdfTextEditorSelectionChange } from './text-editor-bridge';
+  import { collectPdfTextEditorSegments, renderPdfTextEditorHtml } from './text-editor-dom';
 
   let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
+  let editor = $state<HTMLDivElement>();
+  let skipNextExternalSync = false;
+
+  $effect(() => {
+    const target = editor;
+    if (!target) return;
+    return registerPdfTextEditor(id, target);
+  });
+
+  $effect(() => {
+    const target = editor;
+    const segments = textSegments;
+    if (!target) return;
+    if (skipNextExternalSync) {
+      skipNextExternalSync = false;
+      return;
+    }
+    const html = renderPdfTextEditorHtml(segments);
+    if (target.innerHTML !== html) target.innerHTML = html;
+  });
+
+  function handleInput() {
+    if (!editor) return;
+    const next = collectPdfTextEditorSegments(editor);
+    skipNextExternalSync = true;
+    repository.updateProps(id, {
+      textSegments: next,
+      content: getPdfTextContent(next)
+    });
+  }
+
+  function handleSelectionChange() {
+    notifyPdfTextEditorSelectionChange(id);
+  }
   const componentStore = repository.select(id);
   const component = $derived($componentStore);
   const variables = $derived((component?.variables ?? []) as PdfComponentVariable[]);
@@ -41,22 +77,22 @@
     return 'calc(' + value + ' * var(--px) * 1px)';
   }
 
-  function inlineStyle(style: PdfRichTextSegment['style']): string {
-    const declarations: string[] = [];
-    if (style.fontWeight) declarations.push('font-weight: ' + (style.fontWeight === 'bold' ? '700' : style.fontWeight));
-    if (style.fontStyle) declarations.push('font-style: ' + style.fontStyle);
-    if (style.textDecoration) declarations.push('text-decoration: ' + style.textDecoration);
-    if (style.fontSize) declarations.push('font-size: ' + px(Number(style.fontSize)));
-    if (style.fontFamily) declarations.push('font-family: ' + style.fontFamily);
-    if (style.color) declarations.push('color: ' + style.color);
-    if (style.backgroundColor) declarations.push('background-color: ' + style.backgroundColor);
-    return declarations.join('; ');
-  }
 </script>
 
 {#if component}
-  <p
+  <div
     {...restProps}
+    class="rich-text-input m-0 outline-none"
+    style:white-space="pre-wrap"
+    bind:this={editor}
+    contenteditable="true"
+    role="textbox"
+    aria-label="Texte du document"
+    aria-multiline="true"
+    oninput={handleInput}
+    onkeyup={handleSelectionChange}
+    onmouseup={handleSelectionChange}
+    onfocus={handleSelectionChange}
     style:font-family="Arial, Helvetica, sans-serif"
     style:font-size={px(fontSize)}
     style:font-weight="400"
@@ -83,15 +119,19 @@
     style:border-start-end-radius={px(borderStartEndRadius)}
     style:border-end-start-radius={px(borderEndStartRadius)}
     style:border-end-end-radius={px(borderEndEndRadius)}
-  >
-    {#each textSegments as segment, index (index + '-' + segment.content)}
-      {#if segment.style.link}
-        <a href={String(segment.style.link)} style={inlineStyle(segment.style)}>{segment.content}</a>
-      {:else if Object.keys(segment.style).length > 0}
-        <span style={inlineStyle(segment.style)}>{segment.content}</span>
-      {:else}
-        {segment.content}
-      {/if}
-    {/each}
-  </p>
+  ></div>
 {/if}
+
+<style>
+  .rich-text-input :global(span) { white-space: pre-wrap; }
+  .rich-text-input :global([data-pdf-caret-tail]) { display: inline-block; min-width: 0.5em; }
+  .rich-text-input :global(.pdf-variable-token) {
+    display: inline-block;
+    border: 1px solid hsl(var(--primary) / .35);
+    border-radius: 4px;
+    background: hsl(var(--primary) / .08);
+    padding: 0 3px;
+    cursor: default;
+    user-select: all;
+  }
+</style>
