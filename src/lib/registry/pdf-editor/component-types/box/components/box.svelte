@@ -41,11 +41,23 @@
   function dimension(key: string): string {
     const unit = dimensionUnit(key);
     if (unit === 'max-content') return 'max-content';
+    if (unit === 'fill') return 'auto';
 
     const value = dimensionValue(key);
     if (value === 0) return 'auto';
     return `${value}${unit}`;
   }
+
+  const widthFill = $derived(dimensionUnit('width') === 'fill');
+  const heightFill = $derived(dimensionUnit('height') === 'fill');
+  const mainAxisFill = $derived(
+    (parentDirection === 'row' && widthFill) ||
+    (parentDirection === 'column' && heightFill)
+  );
+  const crossAxisFill = $derived(
+    (parentDirection === 'row' && heightFill) ||
+    (parentDirection === 'column' && widthFill)
+  );
 
   const width = $derived(dimension('width'));
   const height = $derived(dimension('height'));
@@ -71,6 +83,9 @@
     style:box-sizing="border-box"
     style:width={width}
     style:height={height}
+    style:flex-grow={mainAxisFill ? '1' : undefined}
+    style:flex-basis={mainAxisFill ? '0px' : undefined}
+    style:align-self={crossAxisFill ? 'stretch' : undefined}
     style:min-width={minWidth}
     style:max-width={maxWidth}
     style:min-height={minHeight}

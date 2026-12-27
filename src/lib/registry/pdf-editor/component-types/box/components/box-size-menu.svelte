@@ -45,6 +45,10 @@
     return fieldUnit(key) === 'max-content';
   }
 
+  function isFillSize(key: string): boolean {
+    return fieldUnit(key) === 'fill';
+  }
+
   function updateValue(key: string, value: number) {
     onUpdate({ [key]: value });
   }
@@ -93,8 +97,10 @@
         <label class="block min-w-0 space-y-1.5">
           <span class="text-xs font-medium">{field.label}</span>
           <ButtonGroup.Root class="w-full">
-            {#if isContentSize(field.key)}
-                <span class="flex min-w-0 flex-1 items-center px-3 text-xs text-muted-foreground">max-content</span>
+            {#if isContentSize(field.key) || isFillSize(field.key)}
+                <span class="flex min-w-0 flex-1 items-center px-3 text-xs text-muted-foreground">
+                  {isFillSize(field.key) ? 'Prendre toute la place' : 'max-content'}
+                </span>
               {:else}
                 <NumericExpressionInput
                   value={fieldValue(field.key)}
@@ -119,6 +125,9 @@
                 {/each}
                 <Select.Separator />
                 <Select.Item value="max-content" label="max-content" class="text-xs">max-content</Select.Item>
+                <Select.Item value="fill" label="Prendre toute la place" class="text-xs">
+                  Prendre toute la place
+                </Select.Item>
               </Select.Content>
             </Select.Root>
           </ButtonGroup.Root>
@@ -164,7 +173,7 @@
                   <Select.Value />
                 </Select.Trigger>
                 <Select.Content align="end" class="min-w-14">
-                  {#each units.slice(0, 3) as unit}
+                  {#each units.slice(0, 2) as unit}
                     <Select.Item value={unit.value} label={unit.label} class="text-xs">{unit.label}</Select.Item>
                   {/each}
                   <Select.Separator />
