@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PdfComponentVariable } from '../pdf-editor-types';
-  import { Layers3, Variable } from '@lucide/svelte';
+  import { Layers3, Variable, Repeat2 } from '@lucide/svelte';
 
   export interface PdfVariableStructureItem {
     variable: PdfComponentVariable;
@@ -8,52 +8,97 @@
     componentName: string;
     contextName: string;
   }
+  export interface PdfVariableStructureContext {
+    id: string;
+    name: string;
+    componentId: number;
+    parentContextId: string | null;
+  }
 
-  let { items, onSelect }: {
+  let { items, contexts = [], onSelect }: {
     items: PdfVariableStructureItem[];
+    contexts?: PdfVariableStructureContext[];
     onSelect?: (componentId: number) => void;
   } = $props();
 
-  const groupedItems = $derived.by(() => {
-    const groups = new Map<string, { name: string; items: PdfVariableStructureItem[] }>();
+  const groups = $derived.by(() => {
+    const result = new Map<string, {
+      id: string; name: string; componentId?: number; parentContextId: string | null;
+      items: PdfVariableStructureItem[];
+    }>();
+    result.set('global', { id: 'global', name: 'Données globales', parentContextId: null, items: [] });
+    for (const context of contexts) result.set(context.id, {
+      id: context.id, name: context.name, componentId: context.componentId,
+      parentContextId: context.parentContextId, items: []
+    });
     for (const item of items) {
       const key = item.variable.contextId ?? 'global';
-      const group = groups.get(key) ?? { name: item.contextName, items: [] };
+      const group = result.get(key) ?? { id: key, name: item.contextName, parentContextId: null, items: [] };
       group.items.push(item);
-      groups.set(key, group);
+      result.set(key, group);
     }
-    return [...groups.entries()].map(([id, group]) => ({ id, ...group }));
+    const depthOf = (id: string, seen = new Set<string>()): number => {
+      const group = result.get(id);
+      if (!group?.parentContextId || seen.has(id)) return 0;
+      seen.add(id);
+      return 1 + depthOf(group.parentContextId, seen);
+    };
+    return [...result.values()]
+      .filter((group) => group.id === 'global' || contexts.some((context) => context.id === group.id) || group.items.length > 0)
+      .sort((a, b) => a.id === 'global' ? -1 : b.id === 'global' ? 1 : depthOf(a.id) - depthOf(b.id));
   });
 </script>
 
-<div class="space-y-3">
-  {#if items.length === 0}
+<div class="space-y-0.5">
+  {#if groups.length === 1 && groups[0].items.length === 0}
     <div class="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-10 text-center">
       <Variable class="size-7 text-muted-foreground" />
-      <p class="text-xs font-medium">Aucune variable déclarée</p>
-      <p class="max-w-48 text-[11px] text-muted-foreground">Ajoutez des variables depuis les propriétés d’un bloc Texte.</p>
+      <p class="text-xs font-medium">Aucune variable ni répétition</p>
+      <p class="max-w-48 text-[11px] text-muted-foreground">Ajoutez des variables depuis les propriétés d’un bloc Texte ou configurez une répétition sur un bloc.</p>
     </div>
   {:else}
-    {#each groupedItems as group (group.id)}
-      <section class="space-y-1.5">
-        <div class="flex items-center gap-2 px-1 text-[11px] font-semibold text-muted-foreground">
-          {#if group.id === 'global'}<Variable class="size-3.5" />{:else}<Layers3 class="size-3.5" />{/if}
-          <span class="truncate">{group.name}</span>
-          <span class="ml-auto tabular-nums">{group.items.length}</span>
-        </div>
-        <div class="space-y-1">
+    {#each groups as group (group.id)}
+      {#if group.id === 'global'}
+        {#if group.items.length > 0}
+          <div class="flex items-center gap-2 px-2 py-1.5 text-[11px] font-semibold text-muted-foreground">
+            <Variable class="size-3.5" /><span>{group.name}</span>
+            <span class="ml-auto tabular-nums">{group.items.length}</span>
+          </div>
           {#each group.items as item (item.componentId + '-' + item.variable.id)}
-            <button type="button" class="flex w-full items-center gap-2 rounded-md border bg-card px-2.5 py-2 text-left hover:bg-accent" onclick={() => onSelect?.(item.componentId)}>
+            <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent" onclick={() => onSelect?.(item.componentId)}>
               <Variable class="size-3.5 shrink-0 text-muted-foreground" />
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-xs font-medium">{item.variable.name}</span>
-                <span class="block truncate text-[10px] text-muted-foreground">{item.componentName} · {item.variable.type}</span>
-              </span>
-              <span class="shrink-0 rounded border px-1.5 py-0.5 text-[10px] text-muted-foreground">#{item.componentId}</span>
+              <span class="min-w-0 flex-1 truncate">{item.variable.name}</span>
+              <span class="text-[10px] text-muted-foreground">#{item.componentId}</span>
             </button>
           {/each}
-        </div>
-      </section>
+        {/if}
+      {:else}
+        {@const depth = (() => {
+          let current = group, depth = 0;
+          const seen = new Set<string>([group.id]);
+          while (current.parentContextId && !seen.has(current.parentContextId)) {
+            seen.add(current.parentContextId);
+            const parent = groups.find((candidate) => candidate.id === current.parentContextId);
+            if (!parent) break;
+            current = parent;
+            depth++;
+          }
+          return depth;
+        })()}
+        <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent" style:padding-left={8 + depth * 14} onclick={() => group.componentId !== undefined && onSelect?.(group.componentId)}>
+          <Repeat2 class="size-3.5 shrink-0 text-muted-foreground" />
+          <span class="min-w-0 flex-1 truncate font-medium">{group.name}</span>
+          <span class="text-[10px] text-muted-foreground">{group.items.length}</span>
+          {#if group.componentId !== undefined}<span class="text-[10px] text-muted-foreground">#{group.componentId}</span>{/if}
+        </button>
+        {#each group.items as item (item.componentId + '-' + item.variable.id)}
+          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent" style:padding-left={22 + depth * 14} onclick={() => onSelect?.(item.componentId)}>
+            <Variable class="size-3.5 shrink-0 text-muted-foreground" />
+            <span class="min-w-0 flex-1 truncate">{item.variable.name}</span>
+            <span class="text-[10px] text-muted-foreground">#{item.componentId}</span>
+          </button>
+        {/each}
+      {/if}
     {/each}
   {/if}
 </div>
