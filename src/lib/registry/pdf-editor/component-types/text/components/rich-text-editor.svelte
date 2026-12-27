@@ -87,7 +87,7 @@
     if (style.fontWeight) entries.push(`font-weight:${style.fontWeight === 'bold' ? '700' : style.fontWeight}`);
     if (style.fontStyle) entries.push(`font-style:${style.fontStyle}`);
     if (style.textDecoration) entries.push(`text-decoration:${style.textDecoration}`);
-    if (style.fontSize) entries.push(`font-size:${style.fontSize}px`);
+    if (style.fontSize) entries.push(`font-size:calc(${style.fontSize} * var(--px) * 1px)`);
     if (style.fontFamily) entries.push(`font-family:${style.fontFamily}`);
     if (style.color) entries.push(`color:${style.color}`);
     if (style.backgroundColor) entries.push(`background-color:${style.backgroundColor}`);
