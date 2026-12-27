@@ -48,8 +48,8 @@
         <p class="text-[10px] text-muted-foreground">{rows.length} ligne(s)</p>
       </div>
     </div>
-    <Button.Root type="button" size="sm" variant="outline" class="h-7 shrink-0 gap-1 px-2 text-[11px]" onclick={addRow}>
-      <Plus class="size-3.5" />Ajouter une ligne
+    <Button.Root type="button" size="icon-sm" variant="ghost" class="add-row-trigger shrink-0" aria-label="Ajouter une itération" onclick={addRow}>
+      <Plus class="size-4" />
     </Button.Root>
   </div>
 
@@ -92,7 +92,7 @@
 <style>
   .repeat-group:has(.add-row-trigger:hover),
   .repeat-group:has(.add-row-trigger:focus-visible) {
-    background: hsl(var(--muted) / 0.45);
+    background: hsl(var(--primary-foreground) / 0.08);
   }
 
   .repeat-group:has(.add-row-trigger:hover)::after,
@@ -102,7 +102,7 @@
     right: 0.5rem;
     bottom: 0;
     left: 0.5rem;
-    border-bottom: 2px solid hsl(var(--primary) / 0.75);
+    border-bottom: 2px solid hsl(var(--primary-foreground));
     content: '';
     pointer-events: none;
   }
