@@ -1,25 +1,45 @@
-import type { PdfEditorComponent } from './pdf-editor-types';
+import type { PdfComponentVariable, PdfEditorComponent, PdfIteration } from './pdf-editor-types';
 import { pdfComponentTypeRegistry } from './pdf-component-type-registry';
 import {
   pdfComponentsRegistry,
   createPdfComponentsRegistry
 } from './pdf-components-registry';
+import { remapVariableTokens } from './variables/variable-helpers';
+
+function createStableId(): string {
+  return crypto.randomUUID();
+}
 
 export function createPdfEditorRepository(
   components = createPdfComponentsRegistry()
 ) {
   let paddingPreviewId = $state<number | null>(null);
+  let contextVersion = $state(0);
+
   function create(type: string, props: Record<string, unknown> = {}): number {
     if (!pdfComponentTypeRegistry.has(type)) {
       throw new Error(`Unknown PDF component type: ${type}`);
     }
-    return components.create({ type, props, children: [] });
+
+    return components.create({
+      type,
+      props,
+      variables: [],
+      children: []
+    });
   }
 
   function updateProps(id: number, props: Record<string, unknown>) {
     const component = components.get(id);
     if (!component) return;
     components.update(id, { props: { ...component.props, ...props } });
+    contextVersion += 1;
+  }
+
+  function updateVariables(id: number, variables: PdfComponentVariable[]) {
+    const component = components.get(id);
+    if (!component) return;
+    components.update(id, { variables: structuredClone(variables) });
   }
 
   function addChild(parentId: number, childId: number, index?: number) {
@@ -36,12 +56,14 @@ export function createPdfEditorRepository(
     const children = [...parent.children];
     children.splice(index ?? children.length, 0, childId);
     components.update(parentId, { children });
+    contextVersion += 1;
   }
 
   function removeChild(parentId: number, childId: number) {
     const parent = components.get(parentId);
     if (!parent) return;
     components.update(parentId, { children: parent.children.filter(id => id !== childId) });
+    contextVersion += 1;
   }
 
   function moveChild(parentId: number, childId: number, targetIndex: number) {
@@ -53,6 +75,7 @@ export function createPdfEditorRepository(
     children.splice(currentIndex, 1);
     children.splice(Math.max(0, Math.min(targetIndex, children.length)), 0, childId);
     components.update(parentId, { children });
+    contextVersion += 1;
   }
 
   function findParentId(childId: number): number | undefined {
@@ -90,8 +113,6 @@ export function createPdfEditorRepository(
     const targetParent = components.get(targetParentId);
     if (!targetParent || !pdfComponentTypeRegistry.get(targetParent.type)?.canHaveChildren) return;
 
-    // Remove first, then resolve the target index from the updated sibling list.
-    // This keeps the insertion correct when source and target share a parent.
     removeChild(currentParentId, componentId);
     const updatedParent = components.get(targetParentId);
     if (!updatedParent) return;
@@ -112,20 +133,76 @@ export function createPdfEditorRepository(
   function duplicateTree(id: number): number | undefined {
     const source = components.get(id);
     if (!source) return undefined;
-    const duplicateId = create(source.type, { ...source.props });
-    source.children.forEach(childId => {
-      const childDuplicateId = duplicateTree(childId);
-      if (childDuplicateId !== undefined) addChild(duplicateId, childDuplicateId);
-    });
-    return duplicateId;
+
+    const variableIds = new Map<string, string>();
+    const contextIds = new Map<string, string>();
+
+    const collectIds = (componentId: number) => {
+      const component = components.get(componentId);
+      if (!component) return;
+
+      for (const variable of component.variables ?? []) {
+        variableIds.set(variable.id, createStableId());
+      }
+
+      const repetition = component.props.repetition as PdfIteration | undefined;
+      if (repetition?.id) contextIds.set(repetition.id, createStableId());
+
+      component.children.forEach(collectIds);
+    };
+
+    collectIds(id);
+
+    const clone = (componentId: number): number | undefined => {
+      const original = components.get(componentId);
+      if (!original) return undefined;
+
+      const props = structuredClone(original.props);
+      const repetition = props.repetition as PdfIteration | undefined;
+      if (repetition?.id) {
+        props.repetition = {
+          ...repetition,
+          id: contextIds.get(repetition.id)!,
+          parentContextId: repetition.parentContextId
+            ? contextIds.get(repetition.parentContextId) ?? repetition.parentContextId
+            : null
+        };
+      }
+
+      if (typeof props.content === 'string') {
+        props.content = remapVariableTokens(props.content, variableIds);
+      }
+
+      const duplicateId = create(original.type, props);
+      const variables = (original.variables ?? []).map((variable) => ({
+        ...structuredClone(variable),
+        id: variableIds.get(variable.id) ?? createStableId(),
+        contextId: variable.contextId
+          ? contextIds.get(variable.contextId) ?? variable.contextId
+          : null
+      }));
+
+      updateVariables(duplicateId, variables);
+
+      for (const childId of original.children) {
+        const duplicateChildId = clone(childId);
+        if (duplicateChildId !== undefined) addChild(duplicateId, duplicateChildId);
+      }
+
+      return duplicateId;
+    };
+
+    return clone(id);
   }
 
   return {
     ...components,
     get paddingPreviewId() { return paddingPreviewId; },
+    get contextVersion() { return contextVersion; },
     setPaddingPreview(id: number | null) { paddingPreviewId = id; },
     create,
     updateProps,
+    updateVariables,
     addChild,
     removeChild,
     moveChild,

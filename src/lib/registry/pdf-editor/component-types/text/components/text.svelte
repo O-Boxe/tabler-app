@@ -1,11 +1,15 @@
 <script lang="ts">
-  import type { PdfComponentRuntimeProps } from '../../../pdf-editor-types';
+  import type { PdfComponentRuntimeProps, PdfComponentVariable } from '../../../pdf-editor-types';
+  import { renderVariablePreview } from '../../../variables/variable-helpers';
 
   let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
 
   const componentStore = repository.select(id);
   const component = $derived($componentStore);
-  const content = $derived(String(component?.props.content ?? 'Texte'));
+  const variables = $derived((component?.variables ?? []) as PdfComponentVariable[]);
+  const content = $derived(
+    renderVariablePreview(String(component?.props.content ?? 'Texte'), variables)
+  );
   const fontSize = $derived(Number(component?.props.fontSize ?? 14));
   const textAlign = $derived(String(component?.props.textAlign ?? 'left'));
   const color = $derived(String(component?.props.color ?? '#111827'));
@@ -24,6 +28,7 @@
   const borderStartEndRadius = $derived(Number(component?.props.borderStartEndRadius ?? component?.props.borderRadius ?? 0));
   const borderEndStartRadius = $derived(Number(component?.props.borderEndStartRadius ?? component?.props.borderRadius ?? 0));
   const borderEndEndRadius = $derived(Number(component?.props.borderEndEndRadius ?? component?.props.borderRadius ?? 0));
+
   function px(value: number): string {
     return `calc(${value} * var(--px) * 1px)`;
   }
@@ -61,4 +66,3 @@
     {content}
   </p>
 {/if}
-

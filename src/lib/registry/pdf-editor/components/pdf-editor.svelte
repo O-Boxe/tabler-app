@@ -6,8 +6,10 @@
 	import PdfComponentRenderer from './pdf-component-renderer.svelte';
 	import * as ContextMenu from '#lib/components/ui/context-menu';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
-	import { ChevronDown, Plus } from '@lucide/svelte';
-
+	import { ChevronDown, Eye, File } from '@lucide/svelte';
+	import { post } from '#lib/api.js';
+	import { toast } from 'svelte-sonner';
+	
 	const editor = createPdfEditorRepository();
 	const pageId = editor.create('page', { format: 'A4', orientation: 'portrait', padding: 40 });
 
@@ -18,6 +20,36 @@
 	let editorRoot: HTMLDivElement;
 	let contextMenuOpen = $state(false);
 	let contextTargetId = $state<number | null>(null);
+
+	async function previewPdf() {
+		// Open the tab synchronously from the menu interaction to avoid popup blockers.
+		const previewWindow = window.open('about:blank', '_blank');
+		if (!previewWindow) {
+			toast.error('Le navigateur a bloqué la fenêtre d’aperçu PDF.');
+			return;
+		}
+
+		previewWindow.opener = null;
+
+		try {
+			const document = submit();
+			const blob = await post('/pdf', { document }, { responseType: 'blob' });
+			const pdfBlob = blob instanceof Blob
+				? blob
+				: new Blob([blob], { type: 'application/pdf' });
+			const url = URL.createObjectURL(pdfBlob);
+
+			previewWindow.location.href = url;
+			// Keep the URL alive long enough for the browser PDF viewer to load it.
+			window.setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
+		} catch (error) {
+			previewWindow.close();
+			console.error('PDF preview generation failed:', error);
+			toast.error(
+				error instanceof Error ? error.message : 'Impossible de générer l’aperçu PDF.'
+			);
+		}
+	}
 
 	function clearCtrlHover() {
 		editorRoot?.querySelectorAll('.pdf-editor-node-ctrl-parent').forEach((node) => {
@@ -32,7 +64,6 @@
 		const hoveredNodes = editorRoot.querySelectorAll<HTMLElement>('.pdf-component-node:hover');
 		const hoveredNode = hoveredNodes.item(hoveredNodes.length - 1);
 		const parentNode = hoveredNode?.parentElement?.closest<HTMLElement>('.pdf-component-node');
-
 		parentNode?.classList.add('pdf-editor-node-ctrl-parent');
 	}
 
@@ -47,7 +78,6 @@
 		const layerElement = target.closest<HTMLElement>('[data-pdf-layer-id]');
 		const id = Number(componentElement?.dataset.pdfComponentId ?? layerElement?.dataset.pdfLayerId);
 
-		// Prevent the native/context menu from opening on empty workspace.
 		contextTargetId = Number.isSafeInteger(id) && id > 0 ? id : null;
 		if (contextTargetId !== null) {
 			selectComponent(contextTargetId);
@@ -127,12 +157,19 @@
 	);
 	const treeItems = $derived.by(() => {
 		treeVersion;
-		const result: { id: number; depth: number; type: string; name: string }[] = [];
+		const result: { id: number; depth: number; type: string; name: string; repeating: boolean }[] =
+			[];
 		const visit = (id: number, depth: number) => {
 			const component = editor.get(id);
 			if (!component) return;
 			const definition = pdfComponentTypeRegistry.get(component.type);
-			result.push({ id, depth, type: component.type, name: definition?.name ?? component.type });
+			result.push({
+				id,
+				depth,
+				type: component.type,
+				name: definition?.name ?? component.type,
+				repeating: component.type === 'box' && !!component.props.repetition
+			});
 			component.children.forEach((childId) => visit(childId, depth + 1));
 		};
 		visit(pageId, 0);
@@ -141,13 +178,21 @@
 
 	/** Returns the complete editor document as a nested, serializable tree. */
 	export function submit() {
-		type PdfDocumentNode = { type: string; props: Record<string, unknown>; children: PdfDocumentNode[] };
+		type PdfDocumentNode = {
+			type: string;
+			props: Record<string, unknown>;
+			variables: PdfEditorComponent['variables'];
+			children: PdfDocumentNode[];
+		};
+
 		const serialize = (id: number): PdfDocumentNode => {
 			const component = editor.get(id);
 			if (!component) throw new Error(`PDF component not found: ${id}`);
+
 			return {
 				type: component.type,
 				props: structuredClone(component.props),
+				variables: structuredClone(component.variables ?? []),
 				children: component.children.map(serialize)
 			};
 		};
@@ -196,7 +241,6 @@
 
 		selectComponent(componentId);
 	}
-
 </script>
 
 <svelte:window
@@ -213,10 +257,25 @@
 			class="pdf-editor-root flex h-[calc(100vh-4rem)] min-h-[620px] flex-col overflow-hidden bg-background text-foreground"
 			class:pdf-editor-ctrl-hover={isCtrlPressed}
 		>
-			<header class="flex items-center gap-2 border-b p-1">
+			<header class="flex items-center gap-1 border-b p-1">
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger class="inline-flex items-center gap-2 rounded-md py-1 px-2 text-xs font-medium hover:bg-muted">
+						<File class="size-4" />
+						<ChevronDown class="size-3.5 text-muted-foreground" />
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="start" class="w-52">
+						<DropdownMenu.Item onSelect={() => void previewPdf()}>
+							<Eye class="mr-2 size-4" />
+							Aperçu PDF
+					</DropdownMenu.Item>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+				<div class="mx-1 h-5 w-px bg-border"></div>
 				{#each $definitions.filter((definition) => definition.presets.length > 0) as definition (definition.type)}
 					<DropdownMenu.Root>
-						<DropdownMenu.Trigger class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium hover:bg-muted">
+						<DropdownMenu.Trigger
+							class="inline-flex h-full px-2 items-center gap-1.5 rounded-md py-0 text-xs font-medium hover:bg-muted"
+						>
 							<svelte:component this={definition.icon} class="size-4" />
 							<span>{definition.name}</span>
 							<ChevronDown class="size-3.5 text-muted-foreground" />
@@ -251,12 +310,18 @@
 									data-pdf-layer-id={item.id}
 									style:padding-left={`${8 + item.depth * 14}px`}
 									onclick={() => selectComponent(item.id)}
-									oncontextmenu={(event) => openContextMenu(event, item.id)}
 								>
 									<span class="w-3 text-center text-muted-foreground"
 										>{item.type === 'page' ? '▤' : item.type === 'box' ? '□' : 'T'}</span
 									>
 									<span class="truncate">{item.name}</span>
+									{#if item.repeating}
+										<span
+											class="size-1.5 rounded-full bg-pink-500"
+											title="Répétition"
+											aria-label="Répétition"
+										></span>
+									{/if}
 									<span class="ml-auto text-[10px] text-muted-foreground">#{item.id}</span>
 								</button>
 							{/each}
@@ -287,7 +352,9 @@
 						Propriétés
 					</h2>
 					{#if selectedComponent && selectedDefinition}
-						<div class="flex justify-between border-b py-2 px-2 sticky top-0 bg-background z-20">
+						<div
+							class="sticky top-0 z-20 m-1 flex justify-between border-b bg-background px-2 py-2"
+						>
 							<div class="text-xs font-semibold">{selectedDefinition.name}</div>
 							<div class="text-xs text-muted-foreground">#{selectedComponent.id}</div>
 						</div>
@@ -302,15 +369,24 @@
 								{#if EditorComponent}
 									<section>
 										{#if menuDefinition}
-											<div class="sticky top-[33px] z-10 flex items-center justify-between gap-2 border-b bg-muted px-4 py-3">
-											<div class="min-w-0">
-												<h3 class="text-xs font-semibold">{menuDefinition.label}</h3>
-												<p class="mt-0.5 text-[11px] text-muted-foreground">{menuDefinition.description}</p>
+											<div
+												class="sticky top-[33px] z-10 flex items-center justify-between gap-2 border-b bg-muted px-4 py-3"
+											>
+												<div class="min-w-0">
+													<h3 class="text-xs font-semibold">{menuDefinition.label}</h3>
+													<p class="mt-0.5 text-[11px] text-muted-foreground">
+														{menuDefinition.description}
+													</p>
+												</div>
+												{#if menuDefinition.headerAction}
+													<svelte:component
+														this={menuDefinition.headerAction}
+														componentId={selectedComponent.id}
+														repository={editor}
+														onUpdate={updateProperties}
+													/>
+												{/if}
 											</div>
-											{#if menuDefinition.headerAction}
-												<svelte:component this={menuDefinition.headerAction} componentId={selectedComponent.id} repository={editor} onUpdate={updateProperties} />
-											{/if}
-										</div>
 										{/if}
 										<svelte:component
 											this={EditorComponent}

@@ -11,7 +11,7 @@ export function register(registry: PdfComponentTypeRegistrar) {
     component: BoxComponent,
     icon: Box,
     canHaveChildren: true,
-    editors: [BoxSizeMenu, 'layout', 'spacing', 'background', 'border'],
+    editors: [BoxSizeMenu, 'repetition', 'layout', 'spacing', 'background', 'border'],
     presets: [
       { name: 'Colonne', description: 'Organise les éléments verticalement.', props: { direction: 'column', gap: 8, padding: 12, background: '#ffffff' } },
       { name: 'Ligne', description: 'Organise les éléments horizontalement.', props: { direction: 'row', gap: 8, padding: 12, background: '#ffffff' } },

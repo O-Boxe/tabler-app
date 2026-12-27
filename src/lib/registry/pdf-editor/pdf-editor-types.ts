@@ -1,5 +1,5 @@
 import type { Component, Snippet } from 'svelte';
-import type { PdfEditorRepository } from './pdf-editor-repository.svelte.svelte';
+import type { PdfEditorRepository } from './pdf-editor-repository.svelte';
 
 export type PdfComponentType = 'page' | 'box' | 'text';
 
@@ -9,10 +9,27 @@ export interface PdfComponentPreset {
   props: Record<string, unknown>;
 }
 
+/** A logical variable declared by a component, independent from the input data. */
+export interface PdfComponentVariable {
+  id: string;
+  name: string;
+  contextId: string | null;
+  type: string;
+  config?: Record<string, unknown>;
+}
+
+/** A repeatable Box creates a logical context for each item at render time. */
+export interface PdfIteration {
+  id: string;
+  contextName: string;
+  parentContextId: string | null;
+}
+
 export interface PdfEditorComponent {
   id: number;
   type: string;
   props: Record<string, unknown>;
+  variables: PdfComponentVariable[];
   children: number[];
 }
 
