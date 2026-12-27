@@ -57,12 +57,10 @@
             onValueChange={(next) => update('paddingBlockStart', next)}
             onFocusChange={setPaddingPreview}
           />
-        {:else}
-          <span class="px-2 text-[10px] text-muted-foreground">Personnalisé</span>
         {/if}
         <Button
           variant="outline"
-          size="icon"
+          size="icon-sm"
           class="shrink-0"
           aria-label={paddingLinked ? 'Dissocier les côtés' : 'Lier les côtés'}
           title={paddingLinked ? 'Dissocier les côtés' : 'Lier les côtés'}

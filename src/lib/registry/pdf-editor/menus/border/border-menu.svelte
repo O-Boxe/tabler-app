@@ -103,7 +103,7 @@
                 max={30}
                 onValueChange={(next) => updateSide('borderBlockStartWidth', next)}
               />
-              <Button variant="outline" size="icon" class="shrink-0" aria-label="Dissocier les côtés" title="Dissocier les côtés" onclick={toggleBorderLinked}>
+              <Button variant="outline" size="icon-sm" class="shrink-0" aria-label="Dissocier les côtés" title="Dissocier les côtés" onclick={toggleBorderLinked}>
                 <Link2 class="size-3.5" />
               </Button>
             </ButtonGroup.Root>
@@ -119,15 +119,8 @@
             {#each borderSides as side}
               <label class={`min-w-0 space-y-1 ${side.position}`}>
                 <span class="block text-center text-[10px] text-muted-foreground">{side.label}</span>
-                <ButtonGroup.Root class="w-full">
-                  <NumericExpressionInput value={numericValue(side.key, 'borderWidth')} min={0} max={30} onValueChange={(next) => updateSide(side.key, next)} />
-                  <Button variant="outline" size="icon" class="shrink-0" aria-label="Diminuer" disabled={numericValue(side.key, 'borderWidth') <= 0} onclick={() => updateNumericValue(side.key, -1, 30)}>
-                    <Minus class="size-3" />
-                  </Button>
-                  <Button variant="outline" size="icon" class="shrink-0" aria-label="Augmenter" disabled={numericValue(side.key, 'borderWidth') >= 30} onclick={() => updateNumericValue(side.key, 1, 30)}>
-                    <Plus class="size-3" />
-                  </Button>
-                </ButtonGroup.Root>
+                                  <NumericExpressionInput value={numericValue(side.key, 'borderWidth')} min={0} max={30} onValueChange={(next) => updateSide(side.key, next)} />
+
               </label>
             {/each}
             <div class="col-start-2 row-start-2 flex items-center justify-center text-muted-foreground">
@@ -171,7 +164,7 @@
             max={100}
             onValueChange={(next) => updateRadius('borderStartStartRadius', next)}
           />
-          <Button variant="outline" size="icon" class="shrink-0" aria-label="Dissocier les coins" title="Dissocier les coins" onclick={toggleRadiusLinked}>
+          <Button variant="outline" size="icon-sm" class="shrink-0" aria-label="Dissocier les coins" title="Dissocier les coins" onclick={toggleRadiusLinked}>
             <Link2 class="size-3.5" />
           </Button>
         </ButtonGroup.Root>

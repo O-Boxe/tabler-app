@@ -184,10 +184,10 @@
 		<div
 			bind:this={editorRoot}
 			onpointermove={handlePointerMove}
-			class="pdf-editor-root flex h-[calc(100vh-4rem)] min-h-[620px] flex-col overflow-hidden rounded-lg border bg-background text-foreground"
+			class="pdf-editor-root flex h-[calc(100vh-4rem)] min-h-[620px] flex-col overflow-hidden bg-background text-foreground"
 			class:pdf-editor-ctrl-hover={isCtrlPressed}
 		>
-			<header class="flex min-h-14 items-center gap-2 border-b px-4">
+			<header class="flex items-center gap-2 border-b p-1">
 				{#each $definitions.filter((definition) => definition.presets.length > 0) as definition (definition.type)}
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium hover:bg-muted">
