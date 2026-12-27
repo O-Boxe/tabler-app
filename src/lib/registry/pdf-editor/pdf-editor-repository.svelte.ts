@@ -174,9 +174,11 @@ export function createPdfEditorRepository(
       }
 
       if (Array.isArray(props.textSegments)) {
-        props.textSegments = (props.textSegments as Array<{ content: string; [key: string]: unknown }>).map((segment) => ({
+        props.textSegments = (props.textSegments as Array<{ type?: string; variableId?: string; content: string; [key: string]: unknown }>).map((segment) => ({
           ...segment,
-          content: remapVariableTokens(segment.content, variableIds)
+          ...(segment.type === 'variable' && segment.variableId
+            ? { variableId: variableIds.get(segment.variableId) ?? segment.variableId }
+            : { content: remapVariableTokens(segment.content, variableIds) })
         }));
       }
 
