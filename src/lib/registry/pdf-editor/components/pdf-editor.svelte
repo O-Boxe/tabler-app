@@ -139,6 +139,21 @@
 		return result;
 	});
 
+	/** Returns the complete editor document as a nested, serializable tree. */
+	export function submit() {
+		const serialize = (id: number): { type: string; props: Record<string, unknown>; children: ReturnType<typeof serialize>[] } => {
+			const component = editor.get(id);
+			if (!component) throw new Error(`PDF component not found: ${id}`);
+			return {
+				type: component.type,
+				props: structuredClone(component.props),
+				children: component.children.map(serialize)
+			};
+		};
+
+		return serialize(pageId);
+	}
+
 	function refresh(id = selectedId) {
 		selectedComponent = editor.get(id);
 		treeVersion += 1;
