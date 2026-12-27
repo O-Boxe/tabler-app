@@ -108,21 +108,23 @@
       <section class="space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium">Épaisseur</span>
-          <ButtonGroup.Root>
-            {#if borderLinked}
+          {#if borderLinked}
+            <ButtonGroup.Root>
               <NumericExpressionInput
                 value={numericValue('borderBlockStartWidth', 'borderWidth')}
                 min={0}
                 max={30}
                 onValueChange={(next) => updateSide('borderBlockStartWidth', next)}
               />
-            {:else}
-              <span class="px-2 text-[10px] text-muted-foreground">Personnalisé</span>
-            {/if}
-            <Button variant="outline" size="icon" class="shrink-0" aria-label={borderLinked ? 'Dissocier les côtés' : 'Lier les côtés'} title={borderLinked ? 'Dissocier les côtés' : 'Lier les côtés'} onclick={toggleBorderLinked}>
-              {#if borderLinked}<Link2 class="size-3.5" />{:else}<Unlink class="size-3.5" />{/if}
+              <Button variant="outline" size="icon" class="shrink-0" aria-label="Dissocier les côtés" title="Dissocier les côtés" onclick={toggleBorderLinked}>
+                <Link2 class="size-3.5" />
+              </Button>
+            </ButtonGroup.Root>
+          {:else}
+            <Button variant="outline" size="icon" aria-label="Lier les côtés" title="Lier les côtés" onclick={toggleBorderLinked}>
+              <Unlink class="size-3.5" />
             </Button>
-          </ButtonGroup.Root>
+          {/if}
         </div>
 
         {#if !borderLinked}
@@ -174,21 +176,23 @@
   <section class="space-y-2">
     <div class="flex items-center justify-between">
       <span class="text-xs font-medium">Arrondi</span>
-      <ButtonGroup.Root>
-        {#if radiusLinked}
+      {#if radiusLinked}
+        <ButtonGroup.Root>
           <NumericExpressionInput
             value={numericValue('borderStartStartRadius', 'borderRadius')}
             min={0}
             max={100}
             onValueChange={(next) => updateRadius('borderStartStartRadius', next)}
           />
-        {:else}
-          <span class="px-2 text-[10px] text-muted-foreground">Personnalisé</span>
-        {/if}
-        <Button variant="outline" size="icon" class="shrink-0" aria-label={radiusLinked ? 'Dissocier les coins' : 'Lier les coins'} title={radiusLinked ? 'Dissocier les coins' : 'Lier les coins'} onclick={toggleRadiusLinked}>
-          {#if radiusLinked}<Link2 class="size-3.5" />{:else}<Unlink class="size-3.5" />{/if}
+          <Button variant="outline" size="icon" class="shrink-0" aria-label="Dissocier les coins" title="Dissocier les coins" onclick={toggleRadiusLinked}>
+            <Link2 class="size-3.5" />
+          </Button>
+        </ButtonGroup.Root>
+      {:else}
+        <Button variant="outline" size="icon" aria-label="Lier les coins" title="Lier les coins" onclick={toggleRadiusLinked}>
+          <Unlink class="size-3.5" />
         </Button>
-      </ButtonGroup.Root>
+      {/if}
     </div>
 
     {#if !radiusLinked}

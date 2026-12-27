@@ -48,8 +48,8 @@
   <section class="space-y-2">
     <div class="flex items-center justify-between">
       <span class="text-xs font-medium">Marge intérieure</span>
-      <ButtonGroup.Root>
-        {#if paddingLinked}
+      {#if paddingLinked}
+        <ButtonGroup.Root>
           <NumericExpressionInput
             value={value('paddingBlockStart', 'padding')}
             min={0}
@@ -57,20 +57,15 @@
             onValueChange={(next) => update('paddingBlockStart', next)}
             onFocusChange={setPaddingPreview}
           />
-        {:else}
-          <span class="px-2 text-[10px] text-muted-foreground">Personnalisé</span>
-        {/if}
-        <Button
-          variant="outline"
-          size="icon"
-          class="shrink-0"
-          aria-label={paddingLinked ? 'Dissocier les côtés' : 'Lier les côtés'}
-          title={paddingLinked ? 'Dissocier les côtés' : 'Lier les côtés'}
-          onclick={togglePaddingLinked}
-        >
-          {#if paddingLinked}<Link2 class="size-3.5" />{:else}<Unlink class="size-3.5" />{/if}
+          <Button variant="outline" size="icon" class="shrink-0" aria-label="Dissocier les côtés" title="Dissocier les côtés" onclick={togglePaddingLinked}>
+            <Link2 class="size-3.5" />
+          </Button>
+        </ButtonGroup.Root>
+      {:else}
+        <Button variant="outline" size="icon" aria-label="Lier les côtés" title="Lier les côtés" onclick={togglePaddingLinked}>
+          <Unlink class="size-3.5" />
         </Button>
-      </ButtonGroup.Root>
+      {/if}
     </div>
 
     {#if !paddingLinked}
