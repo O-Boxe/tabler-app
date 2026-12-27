@@ -12,12 +12,23 @@
 	import type { PdfVariableStructureItem } from '../variables/variable-structure.svelte';
 	import type { PdfVariableInjectionField, PdfVariableRepeatRows, PdfVariableRepeatRow } from '../variables/variable-injection-form.svelte';
 	import type { PdfVariableRepeatContext } from '../variables/variable-injection-context.svelte';
-	import { ChevronDown, Eye, File, Layers3, Variable, Database } from '@lucide/svelte';
-	import { post } from '#lib/api.js';
+	import { ChevronDown, Eye, File, Layers3, Variable, Database, Save, ArrowLeft } from '@lucide/svelte';
+	import { post, put } from '#lib/api.js';
+	import { goto } from '$app/navigation';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { toast } from 'svelte-sonner';
 	
+	type SerializedPdfNode = { type: string; props?: Record<string, unknown>; variables?: PdfEditorComponent['variables']; children?: SerializedPdfNode[] };
+	type Props = { documentId?: string; initialDocument?: SerializedPdfNode; initialName?: string };
+	let { documentId, initialDocument, initialName = 'Document sans titre' }: Props = $props();
+	let currentDocumentId = $state(documentId);
+	let documentName = $state(initialName);
+	let savingDocument = $state(false);
 	const editor = createPdfEditorRepository();
-	const pageId = editor.create('page', { format: 'A4', orientation: 'portrait', padding: 40 });
+	const pageId = initialDocument
+		? editor.loadDocument(initialDocument)
+		: editor.create('page', { format: 'A4', orientation: 'portrait', padding: 40 });
 
 	let selectedId = $state<number>(pageId);
 	let selectedComponent = $state<PdfEditorComponent | undefined>(editor.get(pageId));
@@ -53,6 +64,30 @@
 
 	function previewPdf() {
 		void openPdfPreview(submit());
+	}
+
+	async function saveDocument() {
+		if (!documentName.trim()) {
+			toast.error('Le nom du document est obligatoire.');
+			return;
+		}
+		savingDocument = true;
+		try {
+			const payload = { name: documentName.trim(), content: submit() };
+			const saved = currentDocumentId
+				? await put(`/pdf/documents/${currentDocumentId}`, payload)
+				: await post('/pdf/documents', payload);
+			currentDocumentId = saved.uuid;
+			documentName = saved.name;
+			toast.success('Document enregistré');
+			if (!documentId) await goto(`/workspace/pdf/${saved.uuid}`, { replaceState: true });
+		} catch (error: any) {
+			toast.error('Impossible d’enregistrer le document.', {
+				description: error?.response?.data?.error ?? error?.message ?? 'Une erreur est survenue.'
+			});
+		} finally {
+			savingDocument = false;
+		}
 	}
 
 	function openInjectionDialog() {
@@ -386,7 +421,16 @@
 			class="pdf-editor-root flex h-[calc(100vh-4rem)] min-h-[620px] flex-col overflow-hidden bg-background text-foreground"
 			class:pdf-editor-ctrl-hover={isCtrlPressed}
 		>
-			<header class="flex items-center gap-1 border-b p-1">
+			<header class="flex flex-wrap items-center gap-2 border-b p-2">
+				<Button variant="ghost" size="icon" onclick={() => goto('/workspace/pdf')} aria-label="Retour aux documents">
+					<ArrowLeft class="size-4" />
+				</Button>
+				<div class="w-px h-6 bg-border"></div>
+				<Input class="h-8 w-56 text-sm" bind:value={documentName} aria-label="Nom du document" placeholder="Nom du document" />
+				<Button size="sm" onclick={saveDocument} disabled={savingDocument}>
+					<Save class="mr-2 size-4" />{savingDocument ? 'Enregistrement…' : 'Enregistrer'}
+				</Button>
+				<div class="w-px h-6 bg-border"></div>
 				<DropdownMenu.Root>
 					<DropdownMenu.Trigger class="inline-flex items-center gap-2 rounded-md py-1 px-2 text-xs font-medium hover:bg-muted">
 						<File class="size-4" />
