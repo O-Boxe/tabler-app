@@ -22,6 +22,7 @@
 	} = $props();
 
 	const componentStore = repository.select(componentId);
+	const dragEnabled = repository.selectDraggable(componentId);
 	let dropPosition = $state<'inside' | 'before' | 'after' | null>(null);
 	let dropAxis = $state<'vertical' | 'horizontal'>('vertical');
 
@@ -53,8 +54,40 @@
 		onSelect?.(componentId);
 	}
 
+	function handleDoubleClick(event: MouseEvent) {
+		if ($componentStore?.type !== 'text') return;
+		event.stopPropagation();
+		repository.disableDrag(componentId);
+
+		const target = event.currentTarget as HTMLElement;
+		requestAnimationFrame(() => {
+			target.focus();
+			const position = document.caretPositionFromPoint?.(event.clientX, event.clientY);
+			if (position) {
+				const range = document.createRange();
+				range.setStart(position.offsetNode, position.offset);
+				range.collapse(true);
+				const selection = window.getSelection();
+				selection?.removeAllRanges();
+				selection?.addRange(range);
+				return;
+			}
+
+			const range = document.caretRangeFromPoint?.(event.clientX, event.clientY);
+			if (range) {
+				const selection = window.getSelection();
+				selection?.removeAllRanges();
+				selection?.addRange(range);
+			}
+		});
+	}
+
 	function handleDragStart(event: DragEvent) {
 		event.stopPropagation();
+		if (!$dragEnabled || (event.target as HTMLElement).closest('[contenteditable="true"]')) {
+			event.preventDefault();
+			return;
+		}
 		if (!event.dataTransfer) return;
 		event.dataTransfer.setData('text/plain', String(componentId));
 		event.dataTransfer.effectAllowed = 'move';
@@ -159,6 +192,7 @@
 			.filter(Boolean)
 			.join(' '),
 		onclick: handleClick,
+		ondblclick: handleDoubleClick,
 		'data-pdf-component-id': componentId,
 		onkeydown: handleKeydown,
 		ondragstart: handleDragStart,
@@ -166,7 +200,7 @@
 		ondragleave: handleDragLeave,
 		ondrop: handleDrop,
 		ondragend: handleDragEnd,
-		draggable: true,
+		draggable: $dragEnabled,
 		tabindex: 0,
 		role: 'group',
 		'aria-label': 'Sélectionner le composant'
