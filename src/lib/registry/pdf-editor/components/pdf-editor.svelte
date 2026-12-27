@@ -45,13 +45,13 @@
     const layerElement = target.closest<HTMLElement>('[data-pdf-layer-id]');
     const id = Number(componentElement?.dataset.pdfComponentId ?? layerElement?.dataset.pdfLayerId);
 
-    // Right-clicking empty workspace must not open the menu.
+    // Prevent the native/context menu from opening on empty workspace.
     contextTargetId = Number.isSafeInteger(id) && id > 0 ? id : null;
-    if (contextTargetId !== null) selectComponent(contextTargetId);
-  }
-
-  function handleContextMenuOpenChange(open: boolean) {
-    contextMenuOpen = open && contextTargetId !== null;
+    if (contextTargetId !== null) {
+      selectComponent(contextTargetId);
+    } else {
+      event.preventDefault();
+    }
   }
 
   function removeComponent(componentId: number) {
