@@ -48,9 +48,9 @@
 
   // The first page only reserves its bottom padding because content starts
   // after the top padding. Every following page reserves both vertical paddings.
-  const firstPageContentHeight = $derived(Math.max(1, pageHeight - paddingBlockEnd));
+  const firstPageContentHeight = $derived(Math.max(1, pageHeight - paddingBlockEnd * pixelScale));
   const nextPageContentHeight = $derived(
-    Math.max(1, pageHeight - paddingBlockStart - paddingBlockEnd)
+    Math.max(1, pageHeight - (paddingBlockStart + paddingBlockEnd) * pixelScale)
   );
   const pageBreaks = $derived(
     contentHeight > firstPageContentHeight
@@ -87,7 +87,7 @@
     if (pageElement) {
       contentHeight = Math.max(
         0,
-        pageElement.scrollHeight - paddingBlockStart - paddingBlockEnd
+        pageElement.scrollHeight - (paddingBlockStart + paddingBlockEnd) * pixelScale
       );
     }
   });
