@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PdfComponentRuntimeProps, PdfComponentVariable } from '../../../pdf-editor-types';
-  import { createPdfTextSegmentsFromContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
+  import RichTextEditor from './rich-text-editor.svelte';
+  import { createPdfTextSegmentsFromContent, getPdfTextContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
 
   let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
   const componentStore = repository.select(id);
@@ -13,6 +14,14 @@
       : createPdfTextSegmentsFromContent(String(component?.props.content ?? 'Texte'), variables);
     return resolvePdfVariablePreview(segments, variables);
   });
+  function saveTextSegments(next: PdfRichTextSegment[]) {
+    const normalized = normalizePdfTextSegments(next);
+    repository.updateProps(id, {
+      textSegments: normalized,
+      content: getPdfTextContent(normalized)
+    });
+  }
+
   const fontSize = $derived.by(() => {
     const segmentSizes = textSegments
       .map((segment) => Number(segment.style.fontSize))
@@ -55,7 +64,7 @@
 </script>
 
 {#if component}
-  <p
+  <div
     {...restProps}
     style:font-family="Arial, Helvetica, sans-serif"
     style:font-size={px(fontSize)}
@@ -84,14 +93,6 @@
     style:border-end-start-radius={px(borderEndStartRadius)}
     style:border-end-end-radius={px(borderEndEndRadius)}
   >
-    {#each textSegments as segment, index (index + '-' + segment.content)}
-      {#if segment.style.link}
-        <a href={String(segment.style.link)} style={inlineStyle(segment.style)}>{segment.content}</a>
-      {:else if Object.keys(segment.style).length > 0}
-        <span style={inlineStyle(segment.style)}>{segment.content}</span>
-      {:else}
-        {segment.content}
-      {/if}
-    {/each}
-  </p>
+    <RichTextEditor value={textSegments} onChange={saveTextSegments} />
+  </div>
 {/if}
