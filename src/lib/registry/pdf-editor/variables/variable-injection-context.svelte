@@ -39,8 +39,8 @@
   }
 </script>
 
-<section class:mb-2={!context.parentContextId} class:rounded-lg={!context.parentContextId} class:border={!context.parentContextId} class:pl-4={!!context.parentContextId}>
-  <div class="flex items-center justify-between gap-2 border-b py-2">
+<section class:mb-2={!context.parentContextId} class:rounded-lg={!context.parentContextId} class:border={!context.parentContextId} class:pl-2={!!context.parentContextId}>
+  <div class="flex items-center justify-between gap-2 border-b p-1">
     <div class="flex min-w-0 items-center gap-2">
       <Repeat2 class="size-4 shrink-0 text-muted-foreground" />
       <div class="min-w-0">
@@ -54,10 +54,10 @@
   </div>
 
   {#if rows.length === 0}
-    <div class="py-3 pl-2 text-[11px] text-muted-foreground">Aucune ligne. Ajoutez une ligne pour commencer.</div>
+    <div class="p-1 pl-2 text-[11px] text-muted-foreground">Aucune ligne. Ajoutez une ligne pour commencer.</div>
   {:else}
     {#each rows as row, rowIndex (rowIndex)}
-      <div class="not-last:border-b py-2">
+      <div class="not-last:border-b p-2">
         <div class="mb-1 flex items-center justify-between gap-2">
           <span class="text-[11px] font-medium text-muted-foreground">{context.name} {rowIndex + 1}</span>
           <Button.Root type="button" size="icon" variant="ghost" class="size-6 text-muted-foreground hover:text-destructive" aria-label="Supprimer cette ligne" onclick={() => removeRow(rowIndex)}>
