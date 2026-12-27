@@ -259,9 +259,8 @@
 		>
 			<header class="flex items-center gap-1 border-b p-1">
 				<DropdownMenu.Root>
-					<DropdownMenu.Trigger class="inline-flex h-8 items-center gap-2 rounded-md px-2.5 text-xs font-medium hover:bg-muted">
+					<DropdownMenu.Trigger class="inline-flex items-center gap-2 rounded-md py-1 px-2 text-xs font-medium hover:bg-muted">
 						<File class="size-4" />
-						<span>Fichier</span>
 						<ChevronDown class="size-3.5 text-muted-foreground" />
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Content align="start" class="w-52">
