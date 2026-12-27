@@ -122,6 +122,9 @@
                     <option value={context.id ?? ''}>{context.name}</option>
                   {/each}
                 </select>
+                {#if variable.contextId && !contexts.some((context) => context.id === variable.contextId)}
+                  <span class="block text-[10px] text-destructive">Ce contexte n'est plus accessible depuis cet emplacement. La référence est conservée.</span>
+                {/if}
               </label>
               <p class="text-[10px] text-muted-foreground">Type : {variable.type}</p>
             </div>
