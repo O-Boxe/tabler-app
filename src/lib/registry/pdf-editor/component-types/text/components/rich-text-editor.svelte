@@ -345,12 +345,12 @@
     </Select.Root>
     <label class="relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border bg-background" title="Couleur du texte" aria-label="Couleur du texte">
       <span class="text-xs font-bold">A</span>
-      <Input type="color" value={textColor} disabled={!hasSelection} class="absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setTextColor(event.currentTarget.value)} />
+      <Input type="color" value={textColor} disabled={!hasSelection} class="hidden absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setTextColor(event.currentTarget.value)} />
       <span class="absolute bottom-1 left-1 right-1 h-1 rounded" style:background={textColor}></span>
     </label>
     <label class="relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border bg-background" title="Surlignage" aria-label="Surlignage">
       <Highlighter size={15} />
-      <Input type="color" value={highlightColor} disabled={!hasSelection} class="absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setHighlight(event.currentTarget.value)} />
+      <Input type="color" value={highlightColor} disabled={!hasSelection} class="hidden absolute inset-0 h-full w-full cursor-pointer opacity-0" onchange={(event) => setHighlight(event.currentTarget.value)} />
     </label>
     <span class="mx-1 h-5 w-px bg-border"></span>
     <Button.Root type="button" variant="ghost" size="icon" class="size-7" disabled={!hasSelection} aria-label="Lien" title="Ajouter un lien" onclick={applyLink}><Link2 size={15} /></Button.Root>
