@@ -141,7 +141,8 @@
 
 	/** Returns the complete editor document as a nested, serializable tree. */
 	export function submit() {
-		const serialize = (id: number): { type: string; props: Record<string, unknown>; children: ReturnType<typeof serialize>[] } => {
+		type PdfDocumentNode = { type: string; props: Record<string, unknown>; children: PdfDocumentNode[] };
+		const serialize = (id: number): PdfDocumentNode => {
 			const component = editor.get(id);
 			if (!component) throw new Error(`PDF component not found: ${id}`);
 			return {
