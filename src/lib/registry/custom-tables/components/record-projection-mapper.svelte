@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Braces, Link2 } from '@lucide/svelte';
-	import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
 	import { customTables } from '../custom-tables-registry';
 	import RecordProjectionMapperNode from './record-projection-mapper-node.svelte';
 
