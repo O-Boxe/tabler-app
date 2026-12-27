@@ -367,26 +367,30 @@
 		return serialize(pageId);
 	}
 
+	/** Serializes objects with recursively sorted keys for stable comparisons. */
+	function stableStringify(value: unknown): string {
+		const sortKeys = (current: unknown): unknown => {
+			if (Array.isArray(current)) return current.map(sortKeys);
+			if (current !== null && typeof current === 'object') {
+				return Object.fromEntries(
+					Object.entries(current)
+						.sort(([a], [b]) => a.localeCompare(b))
+						.map(([key, entry]) => [key, sortKeys(entry)])
+				);
+			}
+			return current;
+		};
+
+		return JSON.stringify(sortKeys(value));
+	}
+
 	function getDocumentSnapshot() {
 		treeVersion;
-		return JSON.stringify({ name: documentName.trim(), content: submit() });
+		return stableStringify({ name: documentName.trim(), content: submit() });
 	}
 
 	function confirmLeaveIfNeeded() {
-		const currentSnapshot = getDocumentSnapshot();
-		if (currentSnapshot === initialDocumentSnapshot) return true;
-
-		console.group('[PDF Editor] Document considéré comme modifié');
-		console.log('Snapshot initial :', initialDocumentSnapshot);
-		console.log('Snapshot actuel :', currentSnapshot);
-		try {
-			console.log('État initial :', JSON.parse(initialDocumentSnapshot));
-			console.log('État actuel :', JSON.parse(currentSnapshot));
-		} catch (error) {
-			console.error('Impossible de parser les snapshots pour le diagnostic :', error);
-		}
-		console.groupEnd();
-
+		if (!hasUnsavedChanges) return true;
 		return window.confirm('Ce document contient des modifications non enregistrées. Voulez-vous vraiment quitter sans enregistrer ?');
 	}
 
