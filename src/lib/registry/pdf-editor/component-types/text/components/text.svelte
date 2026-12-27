@@ -8,6 +8,32 @@
   let editor = $state<HTMLDivElement>();
   let skipNextExternalSync = false;
   let isEditing = $state(false);
+  let disabledDragIds: number[] = [];
+
+  function disableEditorDrag() {
+    if (disabledDragIds.length > 0) return;
+    let currentId: number | undefined = id;
+    while (currentId !== undefined) {
+      repository.disableDrag(currentId);
+      disabledDragIds.push(currentId);
+      currentId = repository.findParentId(currentId);
+    }
+  }
+
+  function enableEditorDrag() {
+    for (const componentId of disabledDragIds) repository.enableDrag(componentId);
+    disabledDragIds = [];
+  }
+
+  function stopEditing() {
+    isEditing = false;
+    enableEditorDrag();
+  }
+
+  function handleNativeDragStart(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
 
   $effect(() => {
     const target = editor;
@@ -52,6 +78,7 @@
   function handleDoubleClick(event: MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
+    disableEditorDrag();
     isEditing = true;
 
     requestAnimationFrame(() => {
@@ -69,14 +96,14 @@
     event.stopPropagation();
     if (event.key === 'Escape') {
       event.preventDefault();
-      isEditing = false;
+      stopEditing();
       editor?.blur();
     }
   }
 
   function handleOutsidePointerDown(event: PointerEvent) {
     if (editor && !editor.contains(event.target as Node)) {
-      isEditing = false;
+      stopEditing();
     }
   }
 
@@ -89,6 +116,7 @@
   const normalInteractionProps = $derived(isEditing ? {} : restProps);
   const editingInteractionProps = $derived(isEditing ? {
     onclick: handleEditingClick,
+    ondragstart: handleNativeDragStart,
     onkeydown: handleKeydown,
     onkeyup: handleSelectionChange,
     onmouseup: handleSelectionChange,
