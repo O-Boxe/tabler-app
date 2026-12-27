@@ -34,22 +34,22 @@
 {#if fields.length === 0 && contexts.length === 0}
   <p class="rounded-md border border-dashed p-5 text-center text-xs text-muted-foreground">Aucune variable à renseigner. Déclarez d’abord des variables dans les blocs Texte.</p>
 {:else}
-  <div class="max-h-[72vh] space-y-3 overflow-y-auto pr-1">
+  <div class="max-h-[72vh] overflow-y-auto pr-1">
     {#if globalFields.length > 0}
-      <section class="space-y-2">
-        <div class="border-b pb-2">
+      <section class="border-b">
+        <div class="border-b py-2">
           <h3 class="text-xs font-semibold">Données globales</h3>
           <p class="text-[11px] text-muted-foreground">Valeurs communes au document</p>
         </div>
-        <div class="grid gap-2 sm:grid-cols-3">
-          {#each globalFields as field (field.variable.id)}
-            <label class="grid min-w-0 gap-1">
-              <span class="truncate text-[11px] font-medium">{field.variable.name}</span>
-              <Input value={values[field.variable.id] ?? ''} oninput={(event) => values = { ...values, [field.variable.id]: (event.currentTarget as HTMLInputElement).value }} placeholder={field.variable.name} />
-              <span class="truncate text-[10px] text-muted-foreground">{field.componentName}</span>
-            </label>
-          {/each}
-        </div>
+        {#each globalFields as field (field.variable.id)}
+          <label class="grid grid-cols-[minmax(9rem,0.8fr)_minmax(0,2fr)] items-center gap-3 border-b py-2 last:border-b-0">
+            <span class="min-w-0">
+              <span class="block truncate text-xs font-medium">{field.variable.name}</span>
+              <span class="block truncate text-[10px] text-muted-foreground">{field.componentName}</span>
+            </span>
+            <Input value={values[field.variable.id] ?? ''} oninput={(event) => values = { ...values, [field.variable.id]: (event.currentTarget as HTMLInputElement).value }} placeholder={field.variable.name} class="h-8 text-xs" />
+          </label>
+        {/each}
       </section>
     {/if}
     {#each rootContexts as context (context.id)}
