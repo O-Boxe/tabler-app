@@ -13,7 +13,12 @@
       : createPdfTextSegmentsFromContent(String(component?.props.content ?? 'Texte'), variables);
     return resolvePdfVariablePreview(segments, variables);
   });
-  const fontSize = $derived(Number(component?.props.fontSize ?? 14));
+  const fontSize = $derived.by(() => {
+    const segmentSizes = textSegments
+      .map((segment) => Number(segment.style.fontSize))
+      .filter((size) => Number.isFinite(size) && size > 0);
+    return segmentSizes.length > 0 ? Math.max(...segmentSizes) : 14;
+  });
   const textAlign = $derived(String(component?.props.textAlign ?? 'left'));
   const color = $derived(String(component?.props.color ?? '#111827'));
   const paddingBlockStart = $derived(Number(component?.props.paddingBlockStart ?? component?.props.padding ?? 0));
