@@ -263,7 +263,7 @@
 				</main>
 
 				<aside class="min-h-0 overflow-y-auto border-l bg-background">
-					<h2 class="mb-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+					<h2 class="m-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
 						Propriétés
 					</h2>
 					{#if selectedComponent && selectedDefinition}
