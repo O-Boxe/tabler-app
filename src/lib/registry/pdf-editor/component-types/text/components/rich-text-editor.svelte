@@ -25,7 +25,7 @@
   }
 
   let { componentId, value, onChange }: Props = $props();
-  let editor: HTMLDivElement;
+  let editor: HTMLDivElement = $state() as HTMLDivElement;
 
   $effect(() => {
     const unsubscribe = textEditorElements.subscribe((elements) => {
