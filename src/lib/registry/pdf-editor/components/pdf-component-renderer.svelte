@@ -17,14 +17,17 @@
     repository: PdfEditorRepository;
   } = $props();
 
-  // The renderer resolves the instance and owns every editor interaction.
-  // The component type only receives the resulting DOM attributes.
   const componentStore = repository.select(componentId);
   let dropPosition = $state<'inside' | 'before' | 'after' | null>(null);
   let dropAxis = $state<'vertical' | 'horizontal'>('vertical');
 
   const canAcceptChildren = $derived(
     !!pdfComponentTypeRegistry.get($componentStore?.type ?? '')?.canHaveChildren
+  );
+  const isRepeating = $derived(
+    $componentStore?.type === 'box' &&
+    !!$componentStore?.props.repetition &&
+    typeof $componentStore.props.repetition === 'object'
   );
 
   function handleClick(event: MouseEvent) {
@@ -41,7 +44,6 @@
 
   function handleKeydown(event: KeyboardEvent) {
     if (event.key !== 'Enter' && event.key !== ' ') return;
-
     event.preventDefault();
     event.stopPropagation();
     onSelect?.(componentId);
@@ -49,9 +51,7 @@
 
   function handleDragStart(event: DragEvent) {
     event.stopPropagation();
-
     if (!event.dataTransfer) return;
-
     event.dataTransfer.setData('text/plain', String(componentId));
     event.dataTransfer.effectAllowed = 'move';
   }
@@ -61,12 +61,8 @@
     axis: 'vertical' | 'horizontal';
   } {
     const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const component = $componentStore;
     const parentId = repository.findParentId(componentId);
     const parent = parentId === undefined ? undefined : repository.get(parentId);
-
-    // Before/after placement is always relative to the hovered component's
-    // siblings, so it must follow the hovered component's parent direction.
     const direction = String(parent?.props.direction ?? 'column');
     const axis = direction === 'row' ? 'horizontal' : 'vertical';
 
@@ -74,11 +70,9 @@
       const isBefore = axis === 'vertical'
         ? event.clientY < bounds.top + bounds.height / 2
         : event.clientX < bounds.left + bounds.width / 2;
-
       return { position: isBefore ? 'before' : 'after', axis };
     }
 
-    // The edge zone follows the layout axis and scales with the target size.
     const size = axis === 'vertical' ? bounds.height : bounds.width;
     const coordinate = axis === 'vertical' ? event.clientY : event.clientX;
     const start = axis === 'vertical' ? bounds.top : bounds.left;
@@ -96,7 +90,6 @@
     const drop = getDropPosition(event);
     dropPosition = drop.position;
     dropAxis = drop.axis;
-
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
   }
 
@@ -110,16 +103,13 @@
     event.stopPropagation();
 
     const drop = getDropPosition(event);
-    const position = drop.position;
+    dropPosition = drop.position;
     dropAxis = drop.axis;
     const sourceId = Number(event.dataTransfer?.getData('text/plain'));
 
-    // Keep the insertion marker aligned with the actual release position.
-    dropPosition = position;
     if (Number.isSafeInteger(sourceId) && sourceId > 0 && sourceId !== componentId) {
-      onMove?.(sourceId, componentId, position);
+      onMove?.(sourceId, componentId, drop.position);
     }
-
     dropPosition = null;
   }
 
@@ -149,6 +139,7 @@
       repository.paddingPreviewId === componentId ? 'pdf-padding-preview' : '',
       'pdf-component-node',
       componentClass,
+      isRepeating ? 'pdf-editor-node-repeating' : '',
       selectedId === componentId ? 'pdf-editor-node-selected' : '',
       dropPosition === 'inside' ? 'pdf-editor-node-drop-inside' : '',
       dropPosition === 'before' ? 'pdf-editor-node-drop-before' : '',
@@ -174,11 +165,7 @@
   {@const definition = pdfComponentTypeRegistry.get($componentStore.type)}
   {#if definition}
     {@const View = definition.component}
-    <View
-      id={componentId}
-      {repository}
-      {restProps}
-    >
+    <View id={componentId} {repository} {restProps}>
       {#snippet children()}
         {#if $componentStore}
           {#each $componentStore.children as childId (childId)}
@@ -222,6 +209,11 @@
   :global(.pdf-component-node.pdf-editor-node-selected) {
     outline: 1.5px solid var(--primary);
     z-index: 1;
+  }
+
+  :global(.pdf-component-node.pdf-editor-node-repeating) {
+    outline: 1px solid #ec4899 !important;
+    outline-offset: 1px;
   }
 
   :global(.pdf-component-node.pdf-editor-node-drop-inside) {
