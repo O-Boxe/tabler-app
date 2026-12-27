@@ -2,8 +2,10 @@
   import NumericExpressionInput from '../../../components/numeric-expression-input.svelte';
   import * as Select from '#lib/components/ui/select';
   import ColorPicker from '../../../components/color-picker/color-picker.svelte';
+  import RichTextEditor from './rich-text-editor.svelte';
   import { Plus, Trash2 } from '@lucide/svelte';
   import { getAncestorRepetitionContexts } from '../../../variables/variable-context';
+  import { createPdfTextSegment, getPdfTextContent, normalizePdfTextSegments, type PdfTextSegment } from '../text-content';
   import type { PdfComponentVariable, PdfEditorMenuRuntimeProps } from '../../../pdf-editor-types';
 
   let { componentId, repository, onUpdate }: PdfEditorMenuRuntimeProps = $props();
@@ -12,6 +14,11 @@
   const color = $derived(String(component?.props.color ?? '#111827'));
   const variables = $derived(component?.variables ?? []);
   const contexts = $derived(getAncestorRepetitionContexts(repository, componentId));
+  const textSegments = $derived.by(() => {
+    const stored = component?.props.textSegments;
+    if (Array.isArray(stored)) return normalizePdfTextSegments(stored as PdfTextSegment[]);
+    return [createPdfTextSegment(String(component?.props.content ?? ''))];
+  });
 
   const alignmentItems = [
     { value: 'left', label: 'Gauche' },
@@ -20,11 +27,15 @@
     { value: 'justify', label: 'Justifié' }
   ];
 
+  function saveTextSegments(next: PdfTextSegment[]) {
+    const normalized = normalizePdfTextSegments(next);
+    onUpdate({ textSegments: normalized, content: getPdfTextContent(normalized) });
+  }
+
   function updateVariable(variableId: string, patch: Partial<PdfComponentVariable>) {
-    const nextVariables = variables.map((variable) =>
+    repository.updateVariables(componentId, variables.map((variable) =>
       variable.id === variableId ? { ...variable, ...patch } : variable
-    );
-    repository.updateVariables(componentId, nextVariables);
+    ));
   }
 
   function addVariable() {
@@ -34,20 +45,20 @@
       contextId: null,
       type: 'value'
     };
-
     repository.updateVariables(componentId, [...variables, variable]);
-    const content = String(component?.props.content ?? '');
-    onUpdate({ content: `${content}${content ? ' ' : ''}{{${variable.id}}}` });
+    const next = [...textSegments];
+    const last = next.at(-1);
+    if (last) next[next.length - 1] = createPdfTextSegment(`${last.content}${last.content ? ' ' : ''}{{${variable.id}}}`, last.style);
+    else next.push(createPdfTextSegment(`{{${variable.id}}}`));
+    saveTextSegments(next);
   }
 
   function removeVariable(variableId: string) {
-    repository.updateVariables(
-      componentId,
-      variables.filter((variable) => variable.id !== variableId)
-    );
-
-    const content = String(component?.props.content ?? '');
-    onUpdate({ content: content.replaceAll(`{{${variableId}}}`, '') });
+    repository.updateVariables(componentId, variables.filter((variable) => variable.id !== variableId));
+    const token = `{{${variableId}}}`;
+    saveTextSegments(textSegments.map((segment) =>
+      createPdfTextSegment(segment.content.replaceAll(token, ''), segment.style)
+    ));
   }
 
   function updateVariableContext(variableId: string, value: string) {
@@ -58,20 +69,14 @@
 <section>
   <div class="sticky top-[33px] z-10 border-b bg-muted px-4 py-3">
     <h3 class="text-xs font-semibold">Typographie</h3>
-    <p class="mt-0.5 text-[11px] text-muted-foreground">Contenu, variables et apparence du texte.</p>
+    <p class="mt-0.5 text-[11px] text-muted-foreground">Contenu enrichi, variables et apparence du texte.</p>
   </div>
   <div class="space-y-4 p-3">
-    <label class="block space-y-1.5">
-      <span class="text-xs font-medium">Contenu</span>
-      <textarea
-        class="min-h-20 w-full resize-y rounded-md border bg-background px-2 py-2 text-sm"
-        value={String(component?.props.content ?? '')}
-        oninput={(event) => onUpdate({ content: event.currentTarget.value })}
-      ></textarea>
-      <span class="block text-[10px] text-muted-foreground">
-        Les variables insérées apparaissent sous la forme d'un jeton dans ce texte.
-      </span>
-    </label>
+    <div class="space-y-1.5">
+      <span class="text-xs font-medium">Contenu du texte</span>
+      <RichTextEditor value={textSegments} onChange={saveTextSegments} />
+      <p class="text-[10px] text-muted-foreground">Les styles s'appliquent uniquement au passage sélectionné. Les variables peuvent être insérées avec le bouton ci-dessous.</p>
+    </div>
 
     <section class="space-y-2 border-t pt-3">
       <div class="flex items-center justify-between gap-2">
@@ -79,45 +84,23 @@
           <h4 class="text-xs font-semibold">Variables de cet élément</h4>
           <p class="mt-0.5 text-[10px] text-muted-foreground">Déclarations indépendantes des données réelles.</p>
         </div>
-        <button
-          type="button"
-          class="inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium hover:bg-muted"
-          onclick={addVariable}
-        >
-          <Plus class="size-3.5" />
-          Ajouter
+        <button type="button" class="inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium hover:bg-muted" onclick={addVariable}>
+          <Plus class="size-3.5" /> Ajouter
         </button>
       </div>
-
       {#if variables.length > 0}
         <div class="space-y-2">
           {#each variables as variable (variable.id)}
             <div class="space-y-2 rounded-md border bg-muted/20 p-2">
               <div class="flex items-center gap-2">
-                <input
-                  class="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  value={variable.name}
-                  aria-label="Nom de la variable"
-                  oninput={(event) => updateVariable(variable.id, { name: event.currentTarget.value })}
-                />
-                <button
-                  type="button"
-                  class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                  aria-label="Supprimer la variable"
-                  title="Supprimer la variable"
-                  onclick={() => removeVariable(variable.id)}
-                >
+                <input class="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" value={variable.name} aria-label="Nom de la variable" oninput={(event) => updateVariable(variable.id, { name: event.currentTarget.value })} />
+                <button type="button" class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive" aria-label="Supprimer la variable" title="Supprimer la variable" onclick={() => removeVariable(variable.id)}>
                   <Trash2 class="size-3.5" />
                 </button>
               </div>
-
               <label class="block space-y-1">
                 <span class="text-[10px] font-medium text-muted-foreground">Contexte de la variable</span>
-                <select
-                  class="h-7 w-full rounded-md border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  value={variable.contextId ?? ''}
-                  onchange={(event) => updateVariableContext(variable.id, event.currentTarget.value)}
-                >
+                <select class="h-7 w-full rounded-md border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring" value={variable.contextId ?? ''} onchange={(event) => updateVariableContext(variable.id, event.currentTarget.value)}>
                   {#each contexts as context (context.id ?? 'global')}
                     <option value={context.id ?? ''}>{context.name}</option>
                   {/each}
@@ -131,33 +114,18 @@
           {/each}
         </div>
       {:else}
-        <p class="rounded-md border border-dashed px-3 py-4 text-center text-[11px] text-muted-foreground">
-          Aucune variable déclarée sur cet élément.
-        </p>
+        <p class="rounded-md border border-dashed px-3 py-4 text-center text-[11px] text-muted-foreground">Aucune variable déclarée sur cet élément.</p>
       {/if}
     </section>
 
     <label class="block space-y-1.5 border-t pt-3">
-      <span class="text-xs font-medium">Taille du texte</span>
-      <NumericExpressionInput
-        value={Number(component?.props.fontSize ?? 14)}
-        min={6}
-        max={180}
-        onValueChange={(fontSize) => onUpdate({ fontSize })}
-      />
+      <span class="text-xs font-medium">Taille par défaut</span>
+      <NumericExpressionInput value={Number(component?.props.fontSize ?? 14)} min={6} max={180} onValueChange={(fontSize) => onUpdate({ fontSize })} />
     </label>
-
     <label class="block space-y-1.5">
       <span class="text-xs font-medium">Alignement</span>
-      <Select.Root
-        type="single"
-        value={String(component?.props.textAlign ?? 'left')}
-        items={alignmentItems}
-        onValueChange={(textAlign) => onUpdate({ textAlign })}
-      >
-        <Select.Trigger size="sm" class="w-full text-xs">
-          <Select.Value placeholder="Choisir un alignement" />
-        </Select.Trigger>
+      <Select.Root type="single" value={String(component?.props.textAlign ?? 'left')} items={alignmentItems} onValueChange={(textAlign) => onUpdate({ textAlign })}>
+        <Select.Trigger size="sm" class="w-full text-xs"><Select.Value placeholder="Choisir un alignement" /></Select.Trigger>
         <Select.Content class="p-1">
           <Select.Group>
             <Select.Label class="text-[10px]">Alignement du texte</Select.Label>
@@ -168,9 +136,8 @@
         </Select.Content>
       </Select.Root>
     </label>
-
     <div class="space-y-1.5">
-      <span class="text-xs font-medium">Couleur du texte</span>
+      <span class="text-xs font-medium">Couleur par défaut</span>
       <ColorPicker value={color} onValueChange={(next) => onUpdate({ color: next })} />
     </div>
   </div>
