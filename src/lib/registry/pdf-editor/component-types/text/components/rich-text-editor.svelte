@@ -57,11 +57,6 @@
     color: '#111827', backgroundColor: '#fff2a8'
   });
 
-  $effect(() => {
-    const currentValue = value;
-    if (currentValue && getEditor()) updateSelectionState();
-  });
-
   const fontFamilies = [
     { label: 'Arial', value: 'Arial, Helvetica, sans-serif' },
     { label: 'Inter', value: 'Inter, Arial, sans-serif' },
