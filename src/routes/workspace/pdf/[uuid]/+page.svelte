@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { get } from '#lib/api.js';
 	import { toast } from 'svelte-sonner';
 	import { LoaderCircle } from '@lucide/svelte';
@@ -11,13 +12,12 @@
 		content: { type: string; props?: Record<string, unknown>; variables?: unknown[]; children?: unknown[] };
 	};
 
-	let { params } = $props<{ params: { uuid: string } }>();
 	let document = $state<PdfDocument | null>(null);
 	let loading = $state(true);
 
 	onMount(async () => {
 		try {
-			document = await get(`/pdf/documents/${params.uuid}`) as PdfDocument;
+			document = await get(`/pdf/documents/${page.params.uuid}`) as PdfDocument;
 		} catch (error: any) {
 			toast.error('Impossible de charger le document.', {
 				description: error?.response?.data?.error ?? error?.message ?? 'Une erreur est survenue.'
