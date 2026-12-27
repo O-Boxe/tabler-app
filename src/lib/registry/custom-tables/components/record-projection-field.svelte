@@ -1,0 +1,157 @@
+<script lang="ts">
+	import { ChevronDown, ChevronRight, GripVertical, Layers2, ListTree, Trash2 } from '@lucide/svelte';
+	import Button from '#lib/components/ui/button/button.svelte';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
+	import {
+		getProjectionChildFields,
+		isProjectionRelation,
+		type ProjectionNode
+	} from './record-projection-types';
+	import RecordProjectionField from './record-projection-field.svelte';
+
+	let {
+		node,
+		fields,
+		depth = 0,
+		onChange,
+		onRemove
+	}: {
+		node: ProjectionNode;
+		fields: CustomTableField[];
+		depth?: number;
+		onChange: (node: ProjectionNode) => void;
+		onRemove: () => void;
+	} = $props();
+
+	const field = $derived(fields.find((item) => item.uuid === node.fieldUuid));
+	const relation = $derived(field ? isProjectionRelation(field) : false);
+	const childFields = $derived(field ? getProjectionChildFields(field) : []);
+	const [expanded, setExpanded] = $state([true]);
+
+	function update(patch: Partial<ProjectionNode>) {
+		onChange({ ...node, ...patch });
+	}
+
+	function addField(selected: CustomTableField) {
+		const child: ProjectionNode = {
+			id: `projection-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+			fieldUuid: selected.uuid,
+			outputName: selected.normalized_name,
+			forceArray: false,
+			children: []
+		};
+		update({ children: [...node.children, child] });
+	}
+
+	function updateChild(index: number, child: ProjectionNode) {
+		const children = [...node.children];
+		children[index] = child;
+		update({ children });
+	}
+
+	function removeChild(index: number) {
+		update({ children: node.children.filter((_, i) => i !== index) });
+	}
+</script>
+
+<div class="min-w-0 space-y-2">
+	<div class="flex min-w-0 items-center gap-2 rounded-lg border bg-card p-2">
+		<div class="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+			{#if relation}<Layers2 class="size-4" />{:else}<ListTree class="size-4" />{/if}
+		</div>
+
+		<div class="min-w-0 flex-1">
+			<div class="truncate text-xs font-medium">{field?.name ?? 'Champ indisponible'}</div>
+			<div class="text-[11px] text-muted-foreground">{field?.normalized_name}</div>
+		</div>
+
+		<div class="w-32 shrink-0">
+			<Input
+				value={node.outputName}
+				placeholder="Nom de sortie"
+				class="h-8 text-xs"
+				oninput={(event) => update({ outputName: event.currentTarget.value })}
+			/>
+		</div>
+
+		{#if relation}
+			<Button
+				variant="outline"
+				size="sm"
+				class="h-8 gap-1.5 px-2 text-xs"
+				onclick={() => update({ forceArray: !node.forceArray })}
+				aria-pressed={node.forceArray}
+				title="Forcer le résultat sous forme de tableau"
+			>
+				<ListTree class="size-3.5" />
+				{node.forceArray ? 'Tableau' : 'Objet'}
+			</Button>
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				class="size-8"
+				aria-label={expanded[0] ? 'Réduire la relation' : 'Développer la relation'}
+				onclick={() => (expanded = [!expanded[0]])}
+			>
+				{#if expanded[0]}<ChevronDown class="size-4" />{:else}<ChevronRight class="size-4" />{/if}
+			</Button>
+		{/if}
+
+		<Button variant="ghost" size="icon-sm" class="size-8 text-muted-foreground" aria-label="Supprimer le champ" onclick={onRemove}>
+			<Trash2 class="size-4" />
+		</Button>
+	</div>
+
+	{#if relation && expanded[0]}
+		<div class="ms-4 space-y-2 border-s-2 border-dashed border-border ps-3">
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<div>
+					<p class="text-xs font-medium">Champs de {field?.name}</p>
+					<p class="text-[11px] text-muted-foreground">
+						{node.forceArray ? 'La relation sera toujours renvoyée dans un tableau.' : field?.field_type === 'relation_multiple' ? 'Les enregistrements liés seront renvoyés dans un tableau.' : 'La relation sera renvoyée comme objet.'}
+					</p>
+				</div>
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button {...props} variant="outline" size="sm" class="h-8 gap-1.5 text-xs">
+								<span class="text-base leading-none">+</span>
+								Ajouter un champ
+							</Button>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="end" class="max-h-72 overflow-y-auto">
+						{#each childFields as childField (childField.uuid)}
+							<DropdownMenu.Item onSelect={() => addField(childField)}>
+								<span class="truncate">{childField.name}</span>
+								<span class="ms-2 text-[11px] text-muted-foreground">{childField.field_type}</span>
+							</DropdownMenu.Item>
+						{:else}
+							<p class="px-2 py-1.5 text-xs text-muted-foreground">Aucun champ disponible.</p>
+						{/each}
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			</div>
+
+			{#if node.children.length === 0}
+				<div class="rounded-md border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">
+					Ajoutez les champs à inclure dans cette relation.
+				</div>
+			{:else}
+				<div class="space-y-2">
+					{#each node.children as child, index (child.id)}
+						<RecordProjectionField
+							node={child}
+							fields={childFields}
+							depth={depth + 1}
+							onChange={(updated) => updateChild(index, updated)}
+							onRemove={() => removeChild(index)}
+						/>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	{/if}
+</div>
