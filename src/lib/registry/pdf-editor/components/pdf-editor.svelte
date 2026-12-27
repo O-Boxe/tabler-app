@@ -8,6 +8,7 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 	import { ChevronDown, Eye, File } from '@lucide/svelte';
 	import { post } from '#lib/api.js';
+	import { toast } from 'svelte-sonner';
 	
 	const editor = createPdfEditorRepository();
 	const pageId = editor.create('page', { format: 'A4', orientation: 'portrait', padding: 40 });
@@ -24,7 +25,8 @@
 		// Open the tab synchronously from the menu interaction to avoid popup blockers.
 		const previewWindow = window.open('about:blank', '_blank');
 		if (!previewWindow) {
-			throw new Error('Le navigateur a bloqué la fenêtre d’aperçu PDF.');
+			toast.error('Le navigateur a bloqué la fenêtre d’aperçu PDF.');
+			return;
 		}
 
 		previewWindow.opener = null;
@@ -39,10 +41,13 @@
 
 			previewWindow.location.href = url;
 			// Keep the URL alive long enough for the browser PDF viewer to load it.
-			window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+			window.setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
 		} catch (error) {
 			previewWindow.close();
-			throw error;
+			console.error('PDF preview generation failed:', error);
+			toast.error(
+				error instanceof Error ? error.message : 'Impossible de générer l’aperçu PDF.'
+			);
 		}
 	}
 
