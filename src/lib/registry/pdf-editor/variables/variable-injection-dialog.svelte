@@ -23,7 +23,7 @@
 </script>
 
 <Dialog.Root bind:open>
-  <Dialog.Content class="max-w-xl">
+  <Dialog.Content class="w-[min(94vw,1100px)] max-w-5xl">
     <Dialog.Header>
       <Dialog.Title>Aperçu PDF avec données</Dialog.Title>
       <Dialog.Description>Renseignez les variables déclarées dans le document pour générer un aperçu personnalisé.</Dialog.Description>
