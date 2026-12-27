@@ -32,9 +32,16 @@
 {#if component}
   <p
     {...restProps}
+    style:font-family="Arial, Helvetica, sans-serif"
     style:font-size={px(fontSize)}
+    style:font-weight="400"
+    style:font-style="normal"
+    style:line-height="1.2"
+    style:letter-spacing="0px"
+    style:font-kerning="normal"
     style:text-align={textAlign}
     style:color={color}
+    style:font-synthesis="none"
     style:padding-block-start={px(paddingBlockStart)}
     style:padding-block-end={px(paddingBlockEnd)}
     style:padding-inline-start={px(paddingInlineStart)}
