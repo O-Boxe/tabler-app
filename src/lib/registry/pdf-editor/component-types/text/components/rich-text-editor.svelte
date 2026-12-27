@@ -5,6 +5,7 @@
   import * as Button from '#lib/components/ui/button';
   import * as Select from '#lib/components/ui/select';
   import { Input } from '#lib/components/ui/input';
+  import { textEditorElements } from '../text-editor-bridge.svelte';
   import {
     applyPdfTextStyle,
     expandPdfTextSelectionToVariables,
@@ -18,12 +19,20 @@
   } from '../text-content';
 
   interface Props {
+    componentId: string;
     value: PdfRichTextSegment[];
     onChange: (value: PdfRichTextSegment[]) => void;
   }
 
-  let { value, onChange }: Props = $props();
+  let { componentId, value, onChange }: Props = $props();
   let editor: HTMLDivElement;
+
+  $effect(() => {
+    const unsubscribe = textEditorElements.subscribe((elements) => {
+      editor = elements.get(componentId)!;
+    });
+    return unsubscribe;
+  });
   let selection: { start: number; end: number } | null = $state(null);
   let fontSize = $state('24');
   let fontFamily = $state('Arial, Helvetica, sans-serif');
@@ -357,18 +366,6 @@
     <Button.Root type="button" variant="ghost" size="icon" class="size-7" disabled={!hasSelection} aria-label="Effacer le formatage" title="Effacer le formatage" onclick={clearFormatting}><RemoveFormatting size={15} /></Button.Root>
   </div>
 
-  <div
-    bind:this={editor}
-    class="rich-text-input min-h-28 max-h-72 overflow-y-auto px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-    contenteditable="true"
-    role="textbox"
-    aria-label="Éditeur de texte enrichi"
-    aria-multiline="true"
-    oninput={handleInput}
-    onkeyup={updateSelectionState}
-    onmouseup={updateSelectionState}
-    onfocus={updateSelectionState}
-  ></div>
   <div class="flex items-center justify-between border-t bg-muted/30 px-2 py-1 text-[10px] text-muted-foreground">
     <span>Sélectionne un passage pour appliquer un style.</span>
     <span>{getPdfTextContent(value).length} caractères</span>
