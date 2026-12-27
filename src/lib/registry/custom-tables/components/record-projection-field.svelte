@@ -78,22 +78,26 @@
 		</div>
 
 		{#if relation}
-			<Button
-				variant="outline"
-				size="sm"
-				class="h-8 gap-1.5 px-2 text-xs"
-				onclick={() => update({ forceArray: !node.forceArray })}
-				aria-pressed={node.forceArray}
-				title="Forcer le résultat sous forme de tableau"
-			>
-				<ListTree class="size-3.5" />
-				{node.forceArray ? 'Tableau' : 'Objet'}
-			</Button>
+			{#if field?.field_type === 'relation'}
+				<Button
+					variant="outline"
+					size="sm"
+					class="h-8 gap-1.5 px-2 text-xs"
+					onclick={() => update({ forceArray: !node.forceArray })}
+					aria-pressed={node.forceArray}
+					title="Forcer le résultat sous forme de tableau"
+				>
+					<ListTree class="size-3.5" />
+					{node.forceArray ? 'Tableau' : 'Objet'}
+				</Button>
+			{:else}
+				<span class="rounded-md bg-muted px-2 py-1.5 text-[11px] text-muted-foreground">Tableau automatique</span>
+			{/if}
 			<Button
 				variant="ghost"
 				size="icon-sm"
 				class="size-8"
-				aria-label={expanded[0] ? 'Réduire la relation' : 'Développer la relation'}
+				aria-label={expanded ? 'Réduire la relation' : 'Développer la relation'}
 				onclick={() => (expanded = !expanded)}
 			>
 				{#if expanded}<ChevronDown class="size-4" />{:else}<ChevronRight class="size-4" />{/if}
@@ -105,7 +109,7 @@
 		</Button>
 	</div>
 
-	{#if relation && expanded[0]}
+	{#if relation && expanded}
 		<div class="ms-4 space-y-2 border-s-2 border-dashed border-border ps-3">
 			<div class="flex flex-wrap items-center justify-between gap-2">
 				<div>
