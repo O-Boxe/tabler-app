@@ -616,4 +616,13 @@
 		outline-offset: 2px;
 		z-index: 3;
 	}
+	:global(.pdf-component-node.pdf-editor-node-ctrl-parent.pdf-editor-node-repeating) {
+		outline: 1.5px solid var(--primary) !important;
+		outline-offset: 0px;
+		box-shadow: 
+            0 0 0 1.5px transparent,
+            0 0 0 2px #ec489a63
+        ;
+		z-index: 3;
+	}
 </style>
