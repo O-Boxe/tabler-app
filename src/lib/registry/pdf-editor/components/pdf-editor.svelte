@@ -76,13 +76,17 @@
 
 			if (repetition?.id) {
 				const rows = resolveRowsForContext(repetition.id, activeRows);
-				return rows.flatMap((row) => node.children.flatMap((child) =>
-					injectNode(child, {
-						...activeRows,
-						[repetition.id!]: row.values,
-						[`__children:${repetition.id}`]: row.children as unknown as Record<string, string>
-					})
-				));
+				return rows.map((row) => ({
+					...node,
+					props: Object.fromEntries(Object.entries(node.props).filter(([key]) => key !== 'repetition')),
+					children: node.children.flatMap((child) =>
+						injectNode(child, {
+							...activeRows,
+							[repetition.id!]: row.values,
+							[`__children:${repetition.id}`]: row.children as unknown as Record<string, string>
+						})
+					)
+				}));
 			}
 
 			const props = { ...node.props };
