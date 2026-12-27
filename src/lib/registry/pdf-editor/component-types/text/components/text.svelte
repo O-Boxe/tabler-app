@@ -4,7 +4,7 @@
   import { registerPdfTextEditor, notifyPdfTextEditorSelectionChange } from './text-editor-bridge';
   import { collectPdfTextEditorSegments, renderPdfTextEditorHtml } from './text-editor-dom';
 
-  let { id, repository, class:className, restProps }: PdfComponentRuntimeProps = $props();
+  let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
   let editor = $state<HTMLDivElement>();
   let skipNextExternalSync = false;
   let isEditing = $state(false);
@@ -151,7 +151,7 @@
   <div
     {...normalInteractionProps}
     {...editingInteractionProps}
-    class="rich-text-input m-0 {className}"
+    class={["rich-text-input m-0", restProps?.class].filter(Boolean).join(" ")}
     bind:this={editor}
     contenteditable={isEditing}
     role="textbox"
