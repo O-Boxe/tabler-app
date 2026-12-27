@@ -97,7 +97,7 @@
         <label class="block min-w-0 space-y-1.5">
           <span class="text-xs font-medium">{field.label}</span>
           <ButtonGroup.Root class="w-full">
-              {#if !isContentSize(field.key)}
+              {#if !isContentSize(field.key) && !isFillSize(field.key)}
                 <NumericExpressionInput
                   value={fieldValue(field.key)}
                   min={0}
@@ -148,7 +148,7 @@
               </button>
             </span>
             <ButtonGroup.Root class="w-full">
-              {#if !isContentSize(field.key)}
+              {#if !isContentSize(field.key) && !isFillSize(field.key)}
                 <NumericExpressionInput
                   value={fieldValue(field.key)}
                   min={0}
