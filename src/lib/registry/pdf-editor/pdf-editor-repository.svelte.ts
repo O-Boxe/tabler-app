@@ -15,20 +15,18 @@ export function createPdfEditorRepository(
 ) {
   let paddingPreviewId = $state<number | null>(null);
   let contextVersion = $state(0);
-  let dragDisabledIds = $state<Set<number>>(new Set());
+  let interactionsDisabled = $state(false);
 
-  function disableDrag(id: number) {
-    dragDisabledIds = new Set(dragDisabledIds).add(id);
+  function disableInteractions() {
+    interactionsDisabled = true;
   }
 
-  function enableDrag(id: number) {
-    const next = new Set(dragDisabledIds);
-    next.delete(id);
-    dragDisabledIds = next;
+  function enableInteractions() {
+    interactionsDisabled = false;
   }
 
-  function isDragEnabled(id: number): boolean {
-    return !dragDisabledIds.has(id);
+  function areInteractionsEnabled(): boolean {
+    return !interactionsDisabled;
   }
 
   function create(type: string, props: Record<string, unknown> = {}): number {
@@ -254,9 +252,9 @@ export function createPdfEditorRepository(
     get paddingPreviewId() { return paddingPreviewId; },
     get contextVersion() { return contextVersion; },
     setPaddingPreview(id: number | null) { paddingPreviewId = id; },
-    disableDrag,
-    enableDrag,
-    isDragEnabled,
+    disableInteractions,
+    enableInteractions,
+    areInteractionsEnabled,
     create,
     loadDocument,
     updateProps,
