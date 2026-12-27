@@ -40,6 +40,7 @@ export function createPdfEditorRepository(
     const component = components.get(id);
     if (!component) return;
     components.update(id, { variables: structuredClone(variables) });
+    contextVersion += 1;
   }
 
   function addChild(parentId: number, childId: number, index?: number) {
