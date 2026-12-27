@@ -38,9 +38,14 @@ export function createPdfEditorRepository(
   };
 
   function loadDocument(node: SerializedPdfNode): number {
-    const id = create(node.type, structuredClone(node.props ?? {}));
-    updateVariables(id, structuredClone(node.variables ?? []));
-    for (const child of node.children ?? []) {
+    // Svelte 5 wraps data held in $state with proxies; snapshot them before cloning.
+    const props = structuredClone($state.snapshot(node.props ?? {}));
+    const variables = structuredClone($state.snapshot(node.variables ?? []));
+    const children = $state.snapshot(node.children ?? []);
+
+    const id = create(node.type, props);
+    updateVariables(id, variables);
+    for (const child of children) {
       addChild(id, loadDocument(child));
     }
     return id;
