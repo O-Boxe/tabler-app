@@ -71,8 +71,9 @@
     saveTextSegments(next);
   }
 
-  function removeVariable(variableId: string) {
-    // Keep the declaration: it can be reinserted later with the same identity and context.
+  function deleteVariable(variableId: string) {
+    // Explicit deletion removes both the declaration and every occurrence in the text.
+    repository.updateVariables(componentId, variables.filter((variable) => variable.id !== variableId));
     saveTextSegments(textSegments.filter((segment) => segment.type !== 'variable' || segment.variableId !== variableId));
   }
 
@@ -109,7 +110,7 @@
       <div class="flex items-center justify-between gap-2">
         <div>
           <h4 class="text-xs font-semibold">Variables de cet élément</h4>
-          <p class="mt-0.5 text-[10px] text-muted-foreground">Déclarations indépendantes des données réelles. Une variable retirée du texte peut être réinsérée.</p>
+          <p class="mt-0.5 text-[10px] text-muted-foreground">Une variable supprimée depuis le texte enrichi peut être réinsérée ici. Supprimer avec la corbeille efface définitivement sa déclaration.</p>
         </div>
         <Button.Root type="button" size="sm" variant="outline" class="h-7 gap-1 px-2 text-[11px]" onclick={addVariable}>
           <Plus class="size-3.5" /> Ajouter
@@ -126,7 +127,7 @@
                     <Plus class="size-3.5" />
                   </Button.Root>
                 {/if}
-                <Button.Root type="button" variant="ghost" size="icon" class="size-7 shrink-0 text-muted-foreground hover:text-destructive" aria-label="Retirer la variable du texte" title="Retirer la variable du texte" onclick={() => removeVariable(variable.id)}>
+                <Button.Root type="button" variant="ghost" size="icon" class="size-7 shrink-0 text-muted-foreground hover:text-destructive" aria-label="Supprimer définitivement la variable" title="Supprimer définitivement la variable" onclick={() => deleteVariable(variable.id)}>
                   <Trash2 class="size-3.5" />
                 </Button.Root>
               </div>
