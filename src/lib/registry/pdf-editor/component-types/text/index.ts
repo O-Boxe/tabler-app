@@ -1,6 +1,6 @@
 import TextComponent from './components/text.svelte';
 import TextOptionsEditor from './components/text-options-editor.svelte';
-import { Type } from '@lucide/svelte';
+import { Type, Heading, AlignLeft, AlignCenter } from '@lucide/svelte';
 import type { PdfComponentTypeRegistrar } from '../../pdf-editor-types';
 
 export function register(registry: PdfComponentTypeRegistrar) {
@@ -15,7 +15,8 @@ export function register(registry: PdfComponentTypeRegistrar) {
     presets: [
       {
         name: 'Titre',
-        description: 'Titre de section.',
+        description: '',
+        icon: Heading,
         props: {
           textSegments: [{ type: 'text', content: 'Titre', style: { fontSize: 24, color: '#111827' } }],
           textAlign: 'left'
@@ -23,7 +24,8 @@ export function register(registry: PdfComponentTypeRegistrar) {
       },
       {
         name: 'Paragraphe',
-        description: 'Texte courant.',
+        description: '',
+        icon: AlignLeft,
         props: {
           textSegments: [{ type: 'text', content: 'Votre texte ici…', style: { fontSize: 14, color: '#374151' } }],
           textAlign: 'left'
@@ -31,7 +33,8 @@ export function register(registry: PdfComponentTypeRegistrar) {
       },
       {
         name: 'Texte centré',
-        description: 'Texte aligné au centre.',
+        description: '',
+        icon: AlignCenter,
         props: {
           textSegments: [{ type: 'text', content: 'Votre texte ici…', style: { fontSize: 14, color: '#374151' } }],
           textAlign: 'center'
