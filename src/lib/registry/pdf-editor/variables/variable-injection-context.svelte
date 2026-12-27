@@ -9,6 +9,7 @@
     id: string;
     name: string;
     parentContextId: string | null;
+    componentId?: number;
   }
 
   let {
