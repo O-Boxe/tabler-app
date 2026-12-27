@@ -10,6 +10,7 @@
     applyPdfTextStyle,
     expandPdfTextSelectionToVariables,
     type PdfRichTextSegment,
+    type PdfTextStyle,
     type PdfTextStylePatch
   } from '../text-content';
   import { getPdfTextEditor } from './text-editor-bridge';
