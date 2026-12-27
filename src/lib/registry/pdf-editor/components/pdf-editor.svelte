@@ -548,10 +548,6 @@
 							<span class="hidden sm:inline">Enregistré</span>
 						</div>
 					{/if}
-					<Button size="sm" class="h-8 gap-1.5 px-2.5" onclick={saveDocument} disabled={savingDocument || !hasUnsavedChanges}>
-						{#if savingDocument}<LoaderCircle class="size-3.5 animate-spin" />{:else}<Save class="size-3.5" />{/if}
-						<span class="text-xs">{savingDocument ? 'En cours…' : 'Enregistrer'}</span>
-					</Button>
 				</div>
 			</header>
 
