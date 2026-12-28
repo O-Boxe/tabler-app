@@ -49,12 +49,46 @@
 		});
 	});
 
+	const groupedOperationIndexes = $derived(new Set(groups.flatMap((group) => group.operations.map((item) => item.index))));
+	const standaloneOperations = $derived(definition.operations
+		.map((operation, index) => ({ operation, index }))
+		.filter((item) => !groupedOperationIndexes.has(item.index)));
+
 	function operationLabel(operation: DefinitionOperation) {
 		switch (operation.op) {
 			case 'create_custom_table': return 'Table';
 			case 'create_custom_table_field': return String(operation.data.name ?? 'Champ sans nom');
 			case 'create_custom_table_record': return 'Enregistrement';
+			case 'create_role': return String(operation.data.name ?? 'Rôle');
+			case 'create_pdf_document': return String(operation.data.name ?? 'Document PDF');
+			case 'create_pdf_projection_mapping': return 'Mapping de projection PDF';
+			case 'create_navigation_group': return String(operation.data.name ?? 'Groupe de navigation');
+			case 'link_custom_table_to_navigation_group': return 'Lien table / navigation';
+			case 'link_dashboard_sheet_to_navigation_group': return 'Lien feuille / navigation';
+			case 'hide_custom_table': return 'Masquer une table';
+			case 'create_portal_access': return 'Accès au portail';
+			case 'create_dashboard_sheet': return String(operation.data.name ?? 'Feuille de calcul');
+			case 'create_dashboard_row': return 'Rangée de feuille';
+			case 'create_dashboard_widget': return String(operation.data.name ?? 'Widget');
 			default: return operation.op;
+		}
+	}
+
+	function operationDescription(operation: DefinitionOperation) {
+		const data = operation.data;
+		switch (operation.op) {
+			case 'create_role': return 'Création d’un rôle et de ses permissions';
+			case 'create_pdf_document': return 'Création d’un document PDF';
+			case 'create_pdf_projection_mapping': return 'Association d’une projection à un document PDF';
+			case 'create_navigation_group': return 'Création d’un groupe de navigation';
+			case 'link_custom_table_to_navigation_group': return 'Ajout d’un onglet de tableau au groupe';
+			case 'link_dashboard_sheet_to_navigation_group': return 'Ajout d’un onglet de feuille au groupe';
+			case 'hide_custom_table': return 'Masquage de la table dans la navigation';
+			case 'create_portal_access': return 'Configuration de l’accès portail pour une table';
+			case 'create_dashboard_sheet': return 'Création d’une feuille de calcul';
+			case 'create_dashboard_row': return 'Création d’une rangée dans la feuille';
+			case 'create_dashboard_widget': return `${String(data.widget_type ?? 'Widget')} · ${Array.isArray(data.searches) ? data.searches.length : 0} recherche(s)`;
+			default: return operation.op === 'create_custom_table' ? 'Configuration de la table' : '';
 		}
 	}
 
@@ -180,7 +214,33 @@
 		</section>
 	{/each}
 
-	{#if groups.length === 0}
+	{#if standaloneOperations.length > 0}
+		<section class="overflow-hidden rounded-xl border border-border bg-card">
+			<header class="flex items-center gap-2.5 border-b border-border bg-muted/25 px-3 py-2.5">
+				<div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Database class="size-4" /></div>
+				<div><h4 class="text-sm font-semibold">Autres éléments du module</h4><p class="text-[11px] text-muted-foreground">{standaloneOperations.length} opération(s)</p></div>
+			</header>
+			<div class="divide-y divide-border/70">
+				{#each standaloneOperations as item (item.index)}
+					{@const operation = item.operation}
+					{@const ignored = Boolean(operation.data.ignore)}
+					<div class="flex min-w-0 items-center gap-3 px-3 py-2.5 {ignored ? 'bg-muted/30 opacity-60' : ''}">
+						<div class="min-w-0 flex-1">
+							<p class="truncate text-xs font-medium {ignored ? 'line-through' : ''}">{operationLabel(operation)}</p>
+							<p class="mt-0.5 truncate text-[10px] text-muted-foreground">{operationDescription(operation)}</p>
+						</div>
+						{#if operation.op !== 'create_role'}
+							<label class="flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground">
+								<input type="checkbox" checked={ignored} onchange={(event) => setIgnored(item.index, event.currentTarget.checked)} class="size-3.5 rounded border-input accent-primary" />
+								Ignorer
+							</label>
+						{/if}
+					</div>
+				{/each}
+			</div>
+		</section>
+	{/if}
+	{#if groups.length === 0 && standaloneOperations.length === 0}
 		<p class="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aucune opération à configurer.</p>
 	{/if}
 </div>
