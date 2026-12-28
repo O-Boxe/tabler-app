@@ -32,7 +32,8 @@
 		Check,
 		ChevronRight,
 		FolderPlusCorner,
-		MoreHorizontal
+		MoreHorizontal,
+		ArrowUpRight
 	} from '@lucide/svelte';
 
 	let { mode = 'settings' }: { mode?: 'settings' | 'sidebar' } = $props();
@@ -535,9 +536,12 @@
 								<div class="flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted">
 									<Database class="size-4 text-muted-foreground" />
 									<span class="min-w-0 flex-1 truncate">{table.plural_name}</span>
-									<Button size="sm" variant="outline" onclick={() => showTable(table.uuid)}
-										><Eye class="mr-2 size-4" />Afficher</Button
-									>
+									<Button size="icon" variant="ghost" class="size-8" aria-label={`Afficher ${table.plural_name} dans la navigation`} title="Afficher dans la navigation" onclick={() => showTable(table.uuid)}>
+										<Eye class="size-4" />
+									</Button>
+									<Button href={localizeHref(`${path.home}/tables/${table.uuid}`)} size="icon" variant="ghost" class="size-8" aria-label={`Ouvrir ${table.plural_name}`} title="Ouvrir le tableau">
+										<ArrowUpRight class="size-4" />
+									</Button>
 								</div>
 							{/if}
 						{/each}
