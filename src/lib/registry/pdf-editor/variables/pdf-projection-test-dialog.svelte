@@ -197,12 +197,8 @@
     <div class="flex items-center gap-2 border-b pb-4">
       {#each [{ id: 1, label: 'Choisir un PDF' }, { id: 2, label: 'Associer les champs' }, { id: 3, label: 'Résultat' }] as item}
         <div class="flex min-w-0 flex-1 items-center gap-2">
-          <div class="flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold"
-            class:bg-primary={stage === item.id}
-            class:text-primary-foreground={stage === item.id}
-            class:border-primary={stage === item.id}
-            class:bg-primary/10={stage > item.id}
-            class:text-primary={stage > item.id}>
+          <div
+            class={`flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${stage === item.id ? 'border-primary bg-primary text-primary-foreground' : stage > item.id ? 'border-primary/30 bg-primary/10 text-primary' : ''}`}>
             {#if stage > item.id}<Check class="size-3.5" />{:else}{item.id}{/if}
           </div>
           <span class="truncate text-xs" class:font-semibold={stage === item.id} class:text-muted-foreground={stage !== item.id}>
