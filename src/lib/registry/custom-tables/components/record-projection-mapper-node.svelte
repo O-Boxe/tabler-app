@@ -10,6 +10,7 @@
 	let {
 		value,
 		fields,
+		mode = 'normalized_name',
 		prefix = '',
 		path = '$',
 		relationBindings,
@@ -19,6 +20,7 @@
 	}: {
 		value: unknown;
 		fields: CustomTableField[];
+		mode?: 'uuid' | 'normalized_name';
 		prefix?: string;
 		path?: string;
 		relationBindings: Record<string, string>;
@@ -46,13 +48,14 @@
 
 		const inferred = fields.find((field) => {
 			if (field.field_type !== 'relation_multiple') return false;
-			const relationPath = `${scopePrefix}${field.normalized_name}`;
+			const identifier = mode === 'uuid' ? field.uuid : field.normalized_name;
+			const relationPath = `${scopePrefix}${identifier}`;
 			return mappedPaths.some((mappedPath) =>
 				mappedPath === relationPath || mappedPath.startsWith(`${relationPath}.`)
 			);
 		});
 
-		return inferred?.normalized_name ?? null;
+		return inferred ? (mode === 'uuid' ? inferred.uuid : inferred.normalized_name) : null;
 	}
 
 	const selectedRelationName = $derived(
@@ -60,13 +63,13 @@
 	);
 	const selectedRelation = $derived(
 		selectedRelationName
-			? fields.find((field) => field.normalized_name === selectedRelationName && field.field_type === 'relation_multiple')
+			? fields.find((field) => (mode === 'uuid' ? field.uuid : field.normalized_name) === selectedRelationName && field.field_type === 'relation_multiple')
 			: undefined
 	);
 	const selectedRelationFields = $derived(getChildFields(selectedRelation));
 	const relationOptions = $derived(
 		fields.filter((field) => field.field_type === 'relation_multiple')
-			.map((field) => ({ value: field.normalized_name, label: field.name }))
+			.map((field) => ({ value: mode === 'uuid' ? field.uuid : field.normalized_name, label: field.name }))
 	);
 	const entries = $derived(
 		isArray
@@ -86,19 +89,20 @@
 		return sourceFields
 			.filter((field) => field.field_type !== 'relation' && field.field_type !== 'relation_multiple')
 			.map((field) => {
-				const fieldPath = pathPrefix ? `${pathPrefix}.${field.normalized_name}` : field.normalized_name;
+				const identifier = mode === 'uuid' ? field.uuid : field.normalized_name;
+				const fieldPath = pathPrefix ? `${pathPrefix}.${identifier}` : identifier;
 				return { value: fieldPath, label: fieldPath };
 			});
 	}
 
 	function getRelationScope(key: string) {
 		const relationField = fields.find(
-			(field) => field.normalized_name === key && (field.field_type === 'relation' || field.field_type === 'relation_multiple')
+			(field) => (mode === 'uuid' ? field.uuid : field.normalized_name) === key && (field.field_type === 'relation' || field.field_type === 'relation_multiple')
 		);
 		if (!relationField) return null;
 		return {
 			fields: getChildFields(relationField),
-			prefix: prefix ? `${prefix}.${relationField.normalized_name}` : relationField.normalized_name
+			prefix: prefix ? `${prefix}.${mode === 'uuid' ? relationField.uuid : relationField.normalized_name}` : (mode === 'uuid' ? relationField.uuid : relationField.normalized_name)
 		};
 	}
 
@@ -176,7 +180,7 @@
 				</div>
 			{:else}
 				<div class="border-s-2 border-dashed ps-3">
-					<RecordProjectionMapperNode value={(value as unknown[])[0] ?? {}} fields={selectedRelationFields}
+					<RecordProjectionMapperNode value={(value as unknown[])[0] ?? {}} fields={selectedRelationFields} mode={mode}
 						prefix={prefix ? `${prefix}.${selectedRelation.normalized_name}` : selectedRelation.normalized_name}
 						path={`${path}[]`} relationBindings={relationBindings}
 						onRelationBindingChange={onRelationBindingChange} depth={depth + 1}
@@ -213,7 +217,7 @@
 								Impossible de déterminer la relation source pour « {key} ». Associez les objets imbriqués à une relation de la table courante.
 							</div>
 						{:else}
-							<RecordProjectionMapperNode value={child} fields={childScope?.fields ?? fields}
+							<RecordProjectionMapperNode value={child} fields={childScope?.fields ?? fields} mode={mode}
 								prefix={childScope?.prefix ?? prefix} path={`${path}.${key}`}
 								relationBindings={relationBindings} onRelationBindingChange={onRelationBindingChange}
 								depth={depth + 1} onChange={(next) => updateEntry(index, next)} />
