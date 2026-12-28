@@ -15,12 +15,14 @@
 	let {
 		node,
 		fields,
+		mode = 'normalized_name',
 		depth = 0,
 		onChange,
 		onRemove
 	}: {
 		node: ProjectionNode;
 		fields: CustomTableField[];
+		mode?: 'uuid' | 'normalized_name';
 		depth?: number;
 		onChange: (node: ProjectionNode) => void;
 		onRemove: () => void;
@@ -150,6 +152,7 @@
 						<RecordProjectionField
 							node={child}
 							fields={childFields}
+							{mode}
 							depth={depth + 1}
 							onChange={(updated) => updateChild(index, updated)}
 							onRemove={() => removeChild(index)}
