@@ -18,9 +18,17 @@
 	const tables = customTables.selectAll();
 	const table = $derived($tables.find((item) => item.uuid === tableUuid));
 	const fields = $derived(table?.custom_fields ?? []);
+	let relationBindings = $state<Record<string, string>>({});
 
 	function handleChange(next: ProjectionConfig) {
 		onChange?.(next);
+	}
+
+	function handleRelationBindingChange(path: string, relation: string | null) {
+		const next = { ...relationBindings };
+		if (relation) next[path] = relation;
+		else delete next[path];
+		relationBindings = next;
 	}
 </script>
 
@@ -53,6 +61,9 @@
 			<RecordProjectionMapperNode
 				value={configuration}
 				fields={fields}
+				path="$"
+				relationBindings={relationBindings}
+				onRelationBindingChange={handleRelationBindingChange}
 				depth={0}
 				onChange={handleChange}
 			/>
