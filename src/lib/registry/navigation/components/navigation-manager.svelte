@@ -536,10 +536,27 @@
 								<div class="flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted">
 									<Database class="size-4 text-muted-foreground" />
 									<span class="min-w-0 flex-1 truncate">{table.plural_name}</span>
-									<Button size="icon" variant="secondary" class="size-8" aria-label={`Afficher ${table.plural_name} dans la navigation`} title="Afficher dans la navigation" onclick={() => showTable(table.uuid)}>
+									<Button
+										size="icon"
+										variant="secondary"
+										class="size-8"
+										aria-label={`Afficher ${table.plural_name} dans la navigation`}
+										title="Afficher dans la navigation"
+										onclick={() => showTable(table.uuid)}
+									>
 										<Eye class="size-4" />
 									</Button>
-									<Button href={localizeHref(`${path.home}/tables/${table.uuid}`)} onclick={()=>{hiddenDialogOpen = false}} size="icon" variant="secondary" class="size-8" aria-label={`Ouvrir ${table.plural_name}`} title="Ouvrir le tableau">
+									<Button
+										href={localizeHref(`${path.home}/tables/${table.uuid}`)}
+										onclick={() => {
+											hiddenDialogOpen = false;
+										}}
+										size="icon"
+										variant="secondary"
+										class="size-8"
+										aria-label={`Ouvrir ${table.plural_name}`}
+										title="Ouvrir le tableau"
+									>
 										<ArrowUpRight class="size-4" />
 									</Button>
 								</div>
@@ -809,27 +826,8 @@
 					</Sidebar.Menu>
 				</Sidebar.Group>
 			{/if}
-
-			{#if isSettings && $hidden.length > 0}
-				<section class="space-y-2">
-					<h3 class="text-sm font-semibold">Tableaux masqués</h3>
-					<div class="divide-y rounded-lg border">
-						{#each $hidden as item (item.uuid)}
-							{@const table = $tables.find((t) => t.uuid === item.uuid)}
-							{#if table}
-								<div class="flex items-center gap-2 px-3 py-2 text-sm">
-									<Database class="size-4 text-muted-foreground" /><span class="flex-1"
-										>{table.plural_name}</span
-									><Button size="sm" variant="outline" onclick={() => showTable(table.uuid)}
-										><Eye class="mr-2 size-4" />Afficher</Button
-									>
-								</div>
-							{/if}
-						{/each}
-					</div>
-				</section>
-			{/if}
 		{/each}
+
 		{#if isSettings}
 			<section
 				class="rounded-lg border border-dashed p-3"
@@ -942,6 +940,25 @@
 					</Sidebar.Menu>
 				</Sidebar.GroupContent>
 			</Sidebar.Group>
+		{/if}
+		{#if isSettings && $hidden.length > 0}
+			<section class="space-y-2">
+				<h3 class="text-sm font-semibold">Tableaux masquéss</h3>
+				<div class="divide-y rounded-lg border">
+					{#each $hidden as item (item.uuid)}
+						{@const table = $tables.find((t) => t.uuid === item.uuid)}
+						{#if table}
+							<div class="flex items-center gap-2 px-3 py-2 text-sm">
+								<Database class="size-4 text-muted-foreground" /><span class="flex-1"
+									>{table.plural_name}</span
+								><Button size="sm" variant="outline" onclick={() => showTable(table.uuid)}
+									><Eye class="mr-2 size-4" />Afficher</Button
+								>
+							</div>
+						{/if}
+					{/each}
+				</div>
+			</section>
 		{/if}
 	</div>
 {/if}
