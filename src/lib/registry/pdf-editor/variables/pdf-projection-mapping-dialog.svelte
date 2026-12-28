@@ -1,0 +1,251 @@
+<script lang="ts">
+  import { toast } from 'svelte-sonner';
+  import { get, post } from '#lib/api.js';
+  import * as Dialog from '#lib/components/ui/dialog';
+  import * as Select from '#lib/components/ui/select';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { ArrowLeft, ArrowRight, Check, FileText, LoaderCircle, Save } from '@lucide/svelte';
+  import { createPdfEditorRepository } from '../pdf-editor-repository.svelte';
+  import RecordProjectionMapper from '#lib/registry/custom-tables/components/record-projection-mapper.svelte';
+
+  type PdfDocumentSummary = {
+    uuid: string;
+    name: string;
+    updated_at: string;
+  };
+
+  type PdfDocument = PdfDocumentSummary & {
+    content: {
+      type: string;
+      props?: Record<string, unknown>;
+      variables?: unknown[];
+      children?: PdfDocument['content'][];
+    };
+  };
+
+  type ProjectionConfig = Record<string, unknown> | unknown[];
+
+  let {
+    table_uuid,
+    open = $bindable(false)
+  }: {
+    table_uuid: string;
+    open?: boolean;
+  } = $props();
+
+  let documents = $state<PdfDocumentSummary[]>([]);
+  let selected_pdf_uuid = $state('');
+  let selected_document = $state<PdfDocument | null>(null);
+  let mapping = $state<ProjectionConfig>({});
+  let stage = $state<1 | 2>(1);
+  let loading_documents = $state(false);
+  let loading_document = $state(false);
+  let saving = $state(false);
+
+  const busy = $derived(loading_documents || loading_document || saving);
+
+  function getErrorMessage(error: unknown): string {
+    const value = error as {
+      response?: { data?: { error?: string; message?: string } };
+      message?: string;
+    };
+    return value?.response?.data?.error
+      ?? value?.response?.data?.message
+      ?? value?.message
+      ?? 'Une erreur est survenue.';
+  }
+
+  async function loadDocuments() {
+    loading_documents = true;
+    try {
+      documents = await get('/pdf/documents') as PdfDocumentSummary[];
+    } catch (error) {
+      toast.error('Impossible de charger les modèles PDF.', {
+        description: getErrorMessage(error)
+      });
+    } finally {
+      loading_documents = false;
+    }
+  }
+
+  async function choosePdf() {
+    if (!selected_pdf_uuid) return;
+
+    loading_document = true;
+    selected_document = null;
+
+    try {
+      const document = await get(`/pdf/documents/${selected_pdf_uuid}`) as PdfDocument;
+      if (!document?.content) {
+        throw new Error('Le modèle PDF ne contient aucun document.');
+      }
+
+      const repository = createPdfEditorRepository();
+      repository.loadDocument(document.content);
+      mapping = repository.getExpectedProjection();
+      selected_document = document;
+      stage = 2;
+    } catch (error) {
+      toast.error('Impossible de préparer le mapping.', {
+        description: getErrorMessage(error)
+      });
+    } finally {
+      loading_document = false;
+    }
+  }
+
+  function handleMappingChange(configuration: ProjectionConfig) {
+    mapping = configuration;
+  }
+
+  async function saveMapping() {
+    if (!selected_document) return;
+
+    saving = true;
+    try {
+      await post('/pdf/projection-mappings', {
+        table_uuid,
+        pdf_uuid: selected_document.uuid,
+        mapping
+      });
+      toast.success('Mapping PDF enregistré.');
+      open = false;
+    } catch (error) {
+      toast.error('Impossible d’enregistrer le mapping.', {
+        description: getErrorMessage(error)
+      });
+    } finally {
+      saving = false;
+    }
+  }
+
+  function reset() {
+    stage = 1;
+    selected_pdf_uuid = '';
+    selected_document = null;
+    mapping = {};
+  }
+
+  function goBack() {
+    if (stage === 2) {
+      selected_document = null;
+      mapping = {};
+      stage = 1;
+    }
+  }
+
+  $effect(() => {
+    if (open) {
+      void loadDocuments();
+    } else {
+      reset();
+    }
+  });
+</script>
+
+<Dialog.Root bind:open>
+  <Dialog.Content class="flex max-h-[90vh] w-[min(96vw,1000px)] max-w-5xl flex-col overflow-hidden">
+    <Dialog.Header>
+      <Dialog.Title class="flex items-center gap-2">
+        <FileText class="size-5" />
+        Configurer un mapping PDF
+      </Dialog.Title>
+      <Dialog.Description>
+        Associez un modèle PDF à cette table et définissez les champs qui alimenteront ses variables.
+      </Dialog.Description>
+    </Dialog.Header>
+
+    <div class="flex items-center gap-2 border-b pb-4">
+      {#each [{ id: 1, label: 'Sélection du PDF' }, { id: 2, label: 'Mapping des champs' }] as item}
+        <div class="flex min-w-0 flex-1 items-center gap-2">
+          <div class="flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold"
+            class:border-primary={stage === item.id || stage > item.id}
+            class:bg-primary={stage === item.id}
+            class:text-primary-foreground={stage === item.id}
+            class:bg-primary/10={stage > item.id}
+            class:text-primary={stage > item.id}>
+            {#if stage > item.id}<Check class="size-3.5" />{:else}{item.id}{/if}
+          </div>
+          <span class="truncate text-xs" class:font-semibold={stage === item.id} class:text-muted-foreground={stage !== item.id}>
+            {item.label}
+          </span>
+        </div>
+      {/each}
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-y-auto py-4">
+      {#if stage === 1}
+        <div class="mx-auto max-w-2xl space-y-4">
+          <div class="space-y-1.5">
+            <label for="pdf-projection-mapping-document" class="text-sm font-medium">Modèle PDF</label>
+            <Select.Root
+              type="single"
+              value={selected_pdf_uuid}
+              items={documents.map((document) => ({ value: document.uuid, label: document.name }))}
+              onValueChange={(value) => selected_pdf_uuid = value ?? ''}
+            >
+              <Select.Trigger id="pdf-projection-mapping-document" class="w-full">
+                <Select.Value placeholder="Sélectionner un document PDF" />
+              </Select.Trigger>
+              <Select.Content>
+                {#each documents as document (document.uuid)}
+                  <Select.Item value={document.uuid} label={document.name}>{document.name}</Select.Item>
+                {/each}
+              </Select.Content>
+            </Select.Root>
+          </div>
+
+          {#if loading_documents}
+            <div class="flex items-center justify-center gap-2 rounded-lg border border-dashed p-8 text-sm text-muted-foreground">
+              <LoaderCircle class="size-4 animate-spin" />Chargement des modèles…
+            </div>
+          {:else if documents.length === 0}
+            <div class="rounded-lg border border-dashed p-8 text-center">
+              <FileText class="mx-auto mb-2 size-7 text-muted-foreground" />
+              <p class="text-sm font-medium">Aucun modèle PDF disponible</p>
+              <p class="mt-1 text-xs text-muted-foreground">Créez d’abord un modèle dans la section Documents PDF.</p>
+            </div>
+          {/if}
+        </div>
+      {:else}
+        <div class="space-y-4">
+          <div class="rounded-lg bg-muted/50 px-3 py-2">
+            <p class="text-sm font-medium">{selected_document?.name}</p>
+            <p class="text-xs text-muted-foreground">Associez chaque variable PDF à un champ de la table et sélectionnez les relations multiples pour les listes imbriquées.</p>
+          </div>
+          <RecordProjectionMapper
+            {table_uuid}
+            tableUuid={table_uuid}
+            configuration={mapping}
+            onChange={handleMappingChange}
+          />
+        </div>
+      {/if}
+    </div>
+
+    <Dialog.Footer class="flex-row items-center justify-between gap-2 border-t pt-4">
+      <div>
+        {#if stage === 2}
+          <Button variant="outline" onclick={goBack} disabled={busy}>
+            <ArrowLeft class="mr-2 size-4" />Retour
+          </Button>
+        {:else}
+          <Dialog.Close><Button variant="outline">Annuler</Button></Dialog.Close>
+        {/if}
+      </div>
+      <div class="flex items-center gap-2">
+        {#if stage === 1}
+          <Button onclick={choosePdf} disabled={!selected_pdf_uuid || busy}>
+            {#if loading_document}<LoaderCircle class="mr-2 size-4 animate-spin" />{:else}<ArrowRight class="mr-2 size-4" />{/if}
+            Continuer
+          </Button>
+        {:else}
+          <Button onclick={saveMapping} disabled={busy}>
+            {#if saving}<LoaderCircle class="mr-2 size-4 animate-spin" />{:else}<Save class="mr-2 size-4" />{/if}
+            Enregistrer le mapping
+          </Button>
+        {/if}
+      </div>
+    </Dialog.Footer>
+  </Dialog.Content>
+</Dialog.Root>
