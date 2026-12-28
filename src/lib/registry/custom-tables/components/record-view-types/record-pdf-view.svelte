@@ -65,7 +65,7 @@
 
     Promise.all([
       get(`/pdf/projection-mappings?table_uuid=${encodeURIComponent(currentTableUuid)}`) as Promise<ProjectionMapping[]>,
-      get('/pdf/documents') as Promise<PdfDocument[]>
+      get('/pdf/documents') as Promise<PdfDocumentSummary[]>
     ])
       .then(([mappingRows, pdfDocuments]) => {
         if (cancelled) return;
