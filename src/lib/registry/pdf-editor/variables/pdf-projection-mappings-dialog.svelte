@@ -104,6 +104,7 @@
 
   function handleEditorSaved() {
     void loadMappings();
+    open = true;
   }
 
   $effect(() => {
