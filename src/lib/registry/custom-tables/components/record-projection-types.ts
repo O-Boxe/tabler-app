@@ -1,6 +1,8 @@
 import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
 import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
 
+export type ProjectionMode = 'uuid' | 'normalized_name';
+
 export interface ProjectionNode {
 	id: string;
 	fieldUuid: string;
@@ -62,6 +64,7 @@ function removeRelationPrefix(value: unknown, prefix: string): unknown {
 export function parseProjection(
 	configuration: unknown,
 	fields: CustomTableField[],
+	mode: ProjectionMode = 'normalized_name',
 	depth = 0
 ): ProjectionNode[] {
 	if (!isObject(configuration) || depth > 16) return [];
@@ -69,7 +72,7 @@ export function parseProjection(
 	const result: ProjectionNode[] = [];
 	for (const [outputName, selector] of Object.entries(configuration)) {
 		if (typeof selector === 'string') {
-			const field = fields.find((item) => item.normalized_name === selector);
+			const field = fields.find((item) => (mode === 'uuid' ? item.uuid : item.normalized_name) === selector);
 			if (!field) continue;
 			result.push({
 				id: createProjectionId(),
@@ -83,7 +86,7 @@ export function parseProjection(
 
 		const relationName = firstRelationName(selector);
 		const relationField = relationName
-			? fields.find((field) => field.normalized_name === relationName && isProjectionRelation(field))
+			? fields.find((field) => (mode === 'uuid' ? field.uuid : field.normalized_name) === relationName && isProjectionRelation(field))
 			: undefined;
 		if (!relationField) continue;
 
@@ -97,7 +100,7 @@ export function parseProjection(
 			fieldUuid: relationField.uuid,
 			outputName,
 			forceArray: wrapped,
-			children: parseProjection(stripped, childFields, depth + 1)
+			children: parseProjection(stripped, childFields, mode, depth + 1)
 		});
 	}
 	return result;
@@ -106,6 +109,7 @@ export function parseProjection(
 export function serializeProjection(
 	nodes: ProjectionNode[],
 	fields: CustomTableField[],
+	mode: ProjectionMode = 'normalized_name',
 	pathPrefix = '',
 	depth = 0
 ): Record<string, unknown> {
@@ -121,13 +125,14 @@ export function serializeProjection(
 			const nested = serializeProjection(
 				node.children,
 				childFields,
-				`${pathPrefix}${field.normalized_name}.`,
+				`${pathPrefix}${mode === 'uuid' ? field.uuid : field.normalized_name}.`,
+				mode,
 				depth + 1
 			);
 			if (Object.keys(nested).length === 0) continue;
 			output[node.outputName || field.normalized_name] = node.forceArray ? [nested] : nested;
 		} else {
-			output[node.outputName || field.normalized_name] = `${pathPrefix}${field.normalized_name}`;
+			output[node.outputName || field.normalized_name] = `${pathPrefix}${mode === 'uuid' ? field.uuid : field.normalized_name}`;
 		}
 	}
 	return output;
