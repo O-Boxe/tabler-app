@@ -33,7 +33,10 @@
 		Download,
 		CopyPlus,
 
-		CircleGauge
+		CircleGauge,
+
+		FileTextSparkles
+
 
 
 	} from '@lucide/svelte';
@@ -48,6 +51,8 @@
 	import DuplicateTableDialog from '#lib/registry/custom-tables/components/duplicate-table-dialog.svelte';
 	import FilterPerformanceDialog from './filter-performance-dialog.svelte';
 	import { serializeApiFilter } from '#lib/registry/custom-tables/components/advanced-filter-types.ts';
+	import PdfProjectionMappingsDialog from '#lib/registry/pdf-editor/variables/pdf-projection-mappings-dialog.svelte';
+
 
 	let {
 		ctx = $bindable(null),
@@ -70,6 +75,7 @@
 	let filterPerformanceDialogOpen = $state(false);
 	let advancedFilterDialogOpen = $state(false);
 	let draftAdvancedFilter = $state(null);
+    let pdfMappingTableIsOpen = $state(false);
 
 	const allConstants = constants.selectAll();
 
@@ -385,6 +391,10 @@
 								<DoorOpen />
 								Accès au portail
 							</DropdownMenu.Item>
+							<DropdownMenu.Item onclick={() => (pdfMappingTableIsOpen = true)}>
+								<FileTextSparkles />
+								Relié les pdfs
+							</DropdownMenu.Item>
 						</DropdownMenu.SubContent>
 					</DropdownMenu.Sub>
                     <DropdownMenu.Separator></DropdownMenu.Separator>
@@ -530,3 +540,8 @@
 <DuplicateTableDialog bind:open={duplicateTableDialogOpen} table_uuid={ctx.table.uuid} />
 
 <FilterPerformanceDialog bind:open={filterPerformanceDialogOpen} table_uuid={ctx.table.uuid} table_name={ctx.table.plural_name} />
+
+<PdfProjectionMappingsDialog
+  table_uuid={ctx.table.uuid}
+    bind:open={pdfMappingTableIsOpen}
+/>
