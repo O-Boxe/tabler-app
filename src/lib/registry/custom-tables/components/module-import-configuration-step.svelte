@@ -92,17 +92,6 @@
 		}
 	}
 
-	function operationDescription(operation: DefinitionOperation) {
-		if (operation.op === 'create_custom_table_record') {
-			const values = operation.data.values;
-			if (values && typeof values === 'object') return JSON.stringify(values);
-		}
-		if (operation.op === 'create_custom_table_field') {
-			return String(operation.data.field_type ?? 'Type inconnu');
-		}
-		return operation.op === 'create_custom_table' ? 'Configuration de la table' : '';
-	}
-
 	function updateOperation(index: number, patch: Record<string, unknown>) {
 		const next = JSON.parse(JSON.stringify(definition)) as ModuleDefinition;
 		next.operations[index].data = { ...next.operations[index].data, ...patch };
