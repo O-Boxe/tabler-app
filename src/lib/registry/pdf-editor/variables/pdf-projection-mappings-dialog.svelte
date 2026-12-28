@@ -24,7 +24,7 @@
 
   let {
     table_uuid,
-    mode = 'uuid',
+    mode = 'normalized_name',
     open = $bindable(false)
   }: {
     table_uuid: string;
