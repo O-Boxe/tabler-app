@@ -7,9 +7,12 @@
   import { createPdfEditorRepository } from '../../../pdf-editor/pdf-editor-repository.svelte';
   import type { RecordViewTypeProps } from '../record-view-type-registry';
 
-  type PdfDocument = {
+  type PdfDocumentSummary = {
     uuid: string;
     name: string;
+  };
+
+  type PdfDocument = PdfDocumentSummary & {
     content: {
       type: string;
       props?: Record<string, unknown>;
@@ -29,7 +32,7 @@
   let { tableUuid, recordId }: RecordViewTypeProps = $props();
 
   let mappings = $state<ProjectionMapping[]>([]);
-  let documents = $state<PdfDocument[]>([]);
+  let documents = $state<PdfDocumentSummary[]>([]);
   let selectedMappingUuid = $state('');
   let loading = $state(false);
   let generating = $state(false);
@@ -99,13 +102,16 @@
 
     generating = true;
     try {
+      const document = await get(`/pdf/documents/${encodeURIComponent(selectedMapping.pdf_uuid)}`) as PdfDocument;
+      if (!document?.content) throw new Error('Le modèle PDF associé est vide ou introuvable.');
+
       const projection = await post(
         `/custom-tables/${encodeURIComponent(tableUuid)}/records/${encodeURIComponent(String(recordId))}/projection`,
         { configuration: selectedMapping.mapping }
       ) as Record<string, unknown>;
 
       const repository = createPdfEditorRepository();
-      repository.loadDocument(selectedDocument.content);
+      repository.loadDocument(document.content);
       const payload = repository.createPdfPayload(projection);
       const response = await api.post('/pdf', payload, { responseType: 'blob' });
       const blob = response.data instanceof Blob
