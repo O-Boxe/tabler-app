@@ -29,7 +29,35 @@
 
 	const isArray = $derived(Array.isArray(value));
 	const isObject = $derived(typeof value === 'object' && value !== null && !Array.isArray(value));
-	const selectedRelationName = $derived(relationBindings[path] ?? null);
+	function collectMappedPaths(node: unknown): string[] {
+		if (typeof node === 'string') return [node];
+		if (Array.isArray(node)) return node.flatMap(collectMappedPaths);
+		if (typeof node === 'object' && node !== null) {
+			return Object.values(node as Record<string, unknown>).flatMap(collectMappedPaths);
+		}
+		return [];
+	}
+
+	function inferSelectedRelationName(): string | null {
+		if (!Array.isArray(value)) return null;
+
+		const mappedPaths = collectMappedPaths(value);
+		const scopePrefix = prefix ? `${prefix}.` : '';
+
+		const inferred = fields.find((field) => {
+			if (field.field_type !== 'relation_multiple') return false;
+			const relationPath = `${scopePrefix}${field.normalized_name}`;
+			return mappedPaths.some((mappedPath) =>
+				mappedPath === relationPath || mappedPath.startsWith(`${relationPath}.`)
+			);
+		});
+
+		return inferred?.normalized_name ?? null;
+	}
+
+	const selectedRelationName = $derived(
+		relationBindings[path] ?? inferSelectedRelationName()
+	);
 	const selectedRelation = $derived(
 		selectedRelationName
 			? fields.find((field) => field.normalized_name === selectedRelationName && field.field_type === 'relation_multiple')
