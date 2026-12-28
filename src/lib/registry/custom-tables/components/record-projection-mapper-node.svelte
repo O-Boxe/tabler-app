@@ -181,7 +181,7 @@
 			{:else}
 				<div class="border-s-2 border-dashed ps-3">
 					<RecordProjectionMapperNode value={(value as unknown[])[0] ?? {}} fields={selectedRelationFields} mode={mode}
-						prefix={prefix ? `${prefix}.${selectedRelation.normalized_name}` : selectedRelation.normalized_name}
+						prefix={prefix ? `${prefix}.${mode === 'uuid' ? selectedRelation.uuid : selectedRelation.normalized_name}` : (mode === 'uuid' ? selectedRelation.uuid : selectedRelation.normalized_name)}
 						path={`${path}[]`} relationBindings={relationBindings}
 						onRelationBindingChange={onRelationBindingChange} depth={depth + 1}
 						onChange={(next) => {
