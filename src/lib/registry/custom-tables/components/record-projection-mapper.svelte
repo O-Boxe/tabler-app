@@ -7,10 +7,12 @@
 
 	let {
 		tableUuid,
+		mode = 'normalized_name',
 		configuration,
 		onChange
 	}: {
 		tableUuid: string;
+		mode?: 'uuid' | 'normalized_name';
 		configuration: ProjectionConfig;
 		onChange?: (configuration: ProjectionConfig) => void;
 	} = $props();
@@ -61,6 +63,7 @@
 			<RecordProjectionMapperNode
 				value={configuration}
 				fields={fields}
+				{mode}
 				path="$"
 				relationBindings={relationBindings}
 				onRelationBindingChange={handleRelationBindingChange}
