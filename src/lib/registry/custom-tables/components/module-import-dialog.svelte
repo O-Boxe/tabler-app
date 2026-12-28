@@ -187,6 +187,32 @@
 			});
 	}
 
+	function getImportOperations(): GenericOperation[] {
+		if (!definition || !importResult) return [];
+		const sourceOperations = definition.operations as DefinitionOperation[];
+		return importResult.operations.map((result) => {
+			const source = sourceOperations[result.operation_index - 1];
+			const data = source?.data ?? {};
+			const labels: Record<string, string> = {
+				create_custom_table: 'Table',
+				create_custom_table_field: 'Champ',
+				create_custom_table_record: 'Enregistrement',
+				create_role: 'Rôle',
+				create_pdf_document: 'Document PDF',
+				create_pdf_projection_mapping: 'Mapping de projection PDF',
+				create_navigation_group: 'Groupe de navigation',
+				link_custom_table_to_navigation_group: 'Lien table / navigation',
+				link_dashboard_sheet_to_navigation_group: 'Lien feuille / navigation',
+				hide_custom_table: 'Masquer une table',
+				create_portal_access: 'Accès au portail',
+				create_dashboard_sheet: 'Feuille de calcul',
+				create_dashboard_row: 'Rangée de feuille',
+				create_dashboard_widget: 'Widget'
+			};
+			return { ...result, label: String(data.name ?? labels[source?.op ?? ''] ?? source?.op ?? result.operation) };
+		});
+	}
+
 	function reset() {
 		step = 'file';
 		selectedFile = null;
@@ -346,6 +372,18 @@
 							{/each}
 						</div>
 					{/if}
+					<section class="rounded-xl border border-border bg-card p-3">
+						<h4 class="mb-2 text-xs font-semibold">Détail des opérations exécutées</h4>
+						<div class="space-y-1.5">
+							{#each getImportOperations() as operation (operation.operation_index)}
+								<div class="flex items-center gap-2 rounded-md bg-muted/30 px-2.5 py-2">
+									<CircleCheck class="size-3.5 shrink-0 text-emerald-600" />
+									<span class="min-w-0 flex-1 truncate text-xs font-medium">{operation.label}</span>
+									<span class="text-[10px] text-muted-foreground">#{operation.operation_index}</span>
+								</div>
+							{/each}
+						</div>
+					</section>
 				</div>
 			{/if}
 		</div>
