@@ -8,7 +8,7 @@
 	import { del, get, post, put } from '#lib/api.js';
 	import type { CustomTable } from '../custom-table-type';
 	import RecordViewLayoutEditor from './record-view-layout-editor.svelte';
-	import RecordViewLayoutRenderer from './record-view-layout-renderer.svelte';
+	import { recordViewTypeRegistry, type RecordViewType } from './record-view-type-registry';
 	import {
 		cloneViewLayout,
 		createDefaultViewLayout,
@@ -34,6 +34,7 @@
 	let record = $state<CustomTableRecord | null>(null);
 	let views = $state<CustomTableView[]>([]);
 	let activeViewUuid = $state<string | null>(null);
+	let activeViewType = $state<RecordViewType>('record');
 	let loading = $state(false);
 	let saving = $state(false);
 	let deleting = $state(false);
@@ -46,6 +47,7 @@
 	let requestSequence = 0;
 
 	const activeView = $derived(views.find((view) => view.uuid === activeViewUuid));
+	const activeViewTypeDefinition = $derived(recordViewTypeRegistry[activeViewType]);
 	const defaultLayout = $derived(createDefaultViewLayout(table.custom_fields));
 	const activeLayout = $derived(activeView?.layout ?? defaultLayout);
 	const recordTitle = $derived(`${table.singular_name} #${recordId ?? ''}`);
@@ -86,6 +88,7 @@
 		loading = true;
 		error = '';
 		editing = false;
+		activeViewType = 'record';
 
 		const recordUrl = `/custom-tables/${encodeURIComponent(tableUuid)}/records/${encodeURIComponent(String(selectedRecordId))}`;
 		const viewsUrl = `/custom-tables/${encodeURIComponent(tableUuid)}/views`;
@@ -219,64 +222,78 @@
 					<DropdownMenu.Trigger>
 						{#snippet child({ props })}
 							<Button {...props} variant="outline" size="sm" class="min-w-40 justify-between">
-								<span class="truncate">{activeView?.name ?? 'Vue par défaut'}</span>
-							</Button>
+								<span class="truncate">{activeViewTypeDefinition.label}</span>
+						</Button>
 						{/snippet}
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Content align="start">
 						<DropdownMenu.RadioGroup
-							value={activeViewUuid ?? DEFAULT_VIEW_VALUE}
+							value={activeViewType}
 							onValueChange={(value) => {
-								activeViewUuid = value === DEFAULT_VIEW_VALUE ? null : value;
+								activeViewType = value as RecordViewType;
 								editing = false;
 							}}
 						>
-							<DropdownMenu.RadioItem value={DEFAULT_VIEW_VALUE} closeOnSelect>
-								Vue par défaut
-							</DropdownMenu.RadioItem>
-							{#each views as view (view.uuid)}
-								<DropdownMenu.RadioItem value={view.uuid} closeOnSelect>
-									{view.name}
+							{#each Object.values(recordViewTypeRegistry) as viewType (viewType.type)}
+								<DropdownMenu.RadioItem value={viewType.type} closeOnSelect>
+									{viewType.label}
 								</DropdownMenu.RadioItem>
 							{/each}
 						</DropdownMenu.RadioGroup>
 					</DropdownMenu.Content>
 				</DropdownMenu.Root>
 
-				{#if !editing}
-					<Button variant="outline" size="sm" class="gap-1" onclick={beginCreateView}>
-						<Plus class="size-3" />
-						Créer une vue
-					</Button>
-					{#if activeView}
-						<Button variant="ghost" size="sm" class="gap-1" onclick={beginEditView}>
-							<Pencil class="size-3" />
-							Configurer
+				{#if activeViewType === 'record'}
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<Button {...props} variant="outline" size="sm" class="min-w-40 justify-between">
+									<span class="truncate">{activeView?.name ?? 'Vue par défaut'}</span>
+								</Button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="start">
+							<DropdownMenu.RadioGroup
+								value={activeViewUuid ?? DEFAULT_VIEW_VALUE}
+								onValueChange={(value) => {
+									activeViewUuid = value === DEFAULT_VIEW_VALUE ? null : value;
+									editing = false;
+								}}
+							>
+								<DropdownMenu.RadioItem value={DEFAULT_VIEW_VALUE} closeOnSelect>Vue par défaut</DropdownMenu.RadioItem>
+								{#each views as view (view.uuid)}
+									<DropdownMenu.RadioItem value={view.uuid} closeOnSelect>{view.name}</DropdownMenu.RadioItem>
+								{/each}
+							</DropdownMenu.RadioGroup>
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
+
+					{#if !editing}
+						<Button variant="outline" size="sm" class="gap-1" onclick={beginCreateView}>
+							<Plus class="size-3" />Créer une vue
 						</Button>
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							class="text-destructive"
-							aria-label={`Supprimer la vue ${activeView.name}`}
-							onclick={() => (deleteConfirmationOpen = true)}
-						>
-							<Trash2 class="size-4" />
+						{#if activeView}
+							<Button variant="ghost" size="sm" class="gap-1" onclick={beginEditView}>
+								<Pencil class="size-3" />Configurer
+							</Button>
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								class="text-destructive"
+								aria-label={`Supprimer la vue ${activeView.name}`}
+								onclick={() => (deleteConfirmationOpen = true)}
+							>
+								<Trash2 class="size-4" />
+							</Button>
+						{/if}
+					{:else}
+						<Button variant="ghost" size="sm" class="gap-1" onclick={cancelEditing}>
+							<X class="size-3" />Annuler
+						</Button>
+						<Button size="sm" class="gap-1" disabled={saving} onclick={saveView}>
+							{#if saving}<LoaderCircle class="size-3 animate-spin" />Enregistrement...{:else}<Save class="size-3" />Enregistrer{/if}
 						</Button>
 					{/if}
-				{:else}
-					<Button variant="ghost" size="sm" class="gap-1" onclick={cancelEditing}>
-						<X class="size-3" />
-						Annuler
-					</Button>
-					<Button size="sm" class="gap-1" disabled={saving} onclick={saveView}>
-						{#if saving}
-							<LoaderCircle class="size-3 animate-spin" />
-							Enregistrement...
-						{:else}
-							<Save class="size-3" />
-							Enregistrer
-						{/if}
-					</Button>
 				{/if}
 			</div>
 
@@ -300,13 +317,14 @@
 						/>
 					</div>
 				{:else}
-					<div class="space-y-4">
-						<RecordViewLayoutRenderer
-							components={activeLayout}
-							fields={table.custom_fields}
-							{record}
-						/>
-					</div>
+					{@const ViewComponent = activeViewTypeDefinition.Component}
+					<ViewComponent
+						tableUuid={table.uuid}
+						recordId={record.id}
+						fields={table.custom_fields}
+						{record}
+						layout={activeLayout}
+					/>
 				{/if}
 			</div>
 		{/if}
