@@ -174,7 +174,7 @@
 </script>
 
 <Dialog.Root bind:open>
-  <Dialog.Content class="flex max-h-[90vh] w-[min(96vw,1000px)] max-w-5xl flex-col overflow-hidden">
+  <Dialog.Content class="flex h-[92vh] max-h-[96vh] w-[min(98vw,1400px)] max-w-[1400px] flex-col overflow-hidden">
     <Dialog.Header>
       <Dialog.Title class="flex items-center gap-2">
         <FileText class="size-5" />
