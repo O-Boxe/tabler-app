@@ -303,12 +303,19 @@ export function createPdfEditorRepository(
    * Resolves the PDF template with a projection result and returns the exact
    * request body expected by POST /pdf.
    */
-  function createPdfPayload(resolvedProjection: ProjectionRecord): { document: SerializedPdfNode } {
+  type PdfProjectionDocumentNode = {
+    type: string;
+    props: Record<string, unknown>;
+    variables: PdfComponentVariable[];
+    children: PdfProjectionDocumentNode[];
+  };
+
+  function createPdfPayload(resolvedProjection: ProjectionRecord): { document: PdfProjectionDocumentNode } {
     const roots = components.getAll().filter((component) => findParentId(component.id) === undefined);
     const root = roots.find((component) => component.type === 'page') ?? roots[0];
     if (!root) throw new Error('PDF document root not found.');
 
-    const serialize = (id: number): SerializedPdfNode => {
+    const serialize = (id: number): PdfProjectionDocumentNode => {
       const component = components.get(id);
       if (!component) throw new Error(`PDF component not found: ${id}`);
       return {
@@ -322,7 +329,7 @@ export function createPdfEditorRepository(
     const expand = (
       node: SerializedPdfNode,
       scopes: Record<string, ProjectionRecord>
-    ): SerializedPdfNode[] => {
+    ): PdfProjectionDocumentNode[] => {
       const repetition = node.type === 'box'
         ? node.props.repetition as PdfIteration | undefined
         : undefined;
