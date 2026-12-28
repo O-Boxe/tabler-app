@@ -17,7 +17,8 @@
 		fields: FieldPreview[];
 		records: { create: number; update: number; unchanged: number; ignored: number };
 	};
-	type ModulePreview = { module_uuid: string; tables: TablePreview[] };
+	type PdfPreview = { original_pdf_uuid: string; name: string; action: PreviewAction };
+	type ModulePreview = { module_uuid: string; tables: TablePreview[]; pdfs?: PdfPreview[] };
 	type TestOperation = {
 		operation_index: number;
 		operation: string;
@@ -28,6 +29,7 @@
 	type TestResult = { preview: ModulePreview; success: boolean; operations: TestOperation[] };
 	type DefinitionOperation = { op?: string; data?: Record<string, unknown> };
 	type TableOperation = TestOperation & { label: string; kind: 'table' | 'field' | 'record' };
+	type GenericOperation = TestOperation & { label: string };
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
@@ -138,6 +140,7 @@
 
 		return testResult.operations.filter((result) => {
 			const source = sourceOperations[result.operation_index - 1];
+			if (!['create_custom_table', 'create_custom_table_field', 'create_custom_table_record'].includes(source?.op ?? '')) return false;
 			const data = source?.data;
 			const sourceTableUuid = source?.op === 'create_custom_table' ? data?.uuid : data?.table_uuid;
 			return sourceTableUuid === tableUuid;
@@ -157,6 +160,31 @@
 			recordIndexes.set(tableUuid, nextIndex);
 			return { ...result, label: `Enregistrement ${nextIndex}`, kind: 'record' as const };
 		});
+	}
+
+	function getGenericOperations(): GenericOperation[] {
+		if (!definition || !testResult) return [];
+		const sourceOperations = definition.operations as DefinitionOperation[];
+		const labels: Record<string, string> = {
+			create_role: 'Rôle',
+			create_pdf_document: 'Document PDF',
+			create_pdf_projection_mapping: 'Mapping de projection PDF',
+			create_navigation_group: 'Groupe de navigation',
+			link_custom_table_to_navigation_group: 'Lien table / navigation',
+			link_dashboard_sheet_to_navigation_group: 'Lien feuille / navigation',
+			hide_custom_table: 'Masquer une table',
+			create_portal_access: 'Accès au portail',
+			create_dashboard_sheet: 'Feuille de calcul',
+			create_dashboard_row: 'Rangée de feuille',
+			create_dashboard_widget: 'Widget'
+		};
+		return testResult.operations
+			.filter((result) => !['create_custom_table', 'create_custom_table_field', 'create_custom_table_record'].includes(sourceOperations[result.operation_index - 1]?.op ?? ''))
+			.map((result) => {
+				const source = sourceOperations[result.operation_index - 1];
+				const data = source?.data ?? {};
+				return { ...result, label: String(data.name ?? labels[source?.op ?? ''] ?? source?.op ?? result.operation) };
+			});
 	}
 
 	function reset() {
@@ -249,8 +277,19 @@
 						<ModuleImportTablePreviewCard {table} />
 					{/each}
 				</div>
-				{#if preview.tables.length === 0}
-					<p class="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aucune table à importer.</p>
+				{#if preview.pdfs?.length}
+					<section class="rounded-xl border border-border bg-card p-3">
+						<h4 class="mb-2 text-xs font-semibold">Documents PDF</h4>
+						{#each preview.pdfs as pdf (pdf.original_pdf_uuid)}
+							<div class="flex items-center justify-between gap-3 border-t border-border/70 py-2">
+								<span class="truncate text-xs font-medium">{pdf.name}</span>
+								<span class="shrink-0 rounded-full bg-muted px-2 py-1 text-[10px]">{pdf.action}</span>
+							</div>
+						{/each}
+					</section>
+				{/if}
+				{#if preview.tables.length === 0 && !preview.pdfs?.length}
+					<p class="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aucune table ni document PDF dans cette prévisualisation. Les autres opérations seront détaillées dans le test.</p>
 				{/if}
 			{:else if step === 'test' && testResult}
 				<div class="flex items-start gap-2 rounded-xl border p-3 {testResult.success ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-destructive/30 bg-destructive/5'}">
@@ -266,15 +305,32 @@
 						<ModuleImportTableTestCard {table} operations={getTableOperations(table.original_table_uuid)} />
 					{/each}
 				</div>
-				{#if testResult.preview.tables.length === 0}
-					<p class="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aucune table dans ce test.</p>
+				{#if getGenericOperations().length > 0}
+					<section class="rounded-xl border border-border bg-card p-3">
+						<h4 class="mb-2 text-xs font-semibold">Autres opérations</h4>
+						<div class="space-y-2">
+							{#each getGenericOperations() as operation (operation.operation_index)}
+								<div class="rounded-md border border-border/70 px-3 py-2">
+									<div class="flex items-center gap-2">
+										{#if operation.success}<CircleCheck class="size-3.5 shrink-0 text-emerald-600" />{:else}<CircleX class="size-3.5 shrink-0 text-destructive" />{/if}
+										<span class="min-w-0 flex-1 truncate text-xs font-medium">{operation.label}</span>
+										<span class="text-[10px] text-muted-foreground">#{operation.operation_index}</span>
+									</div>
+									{#if operation.error}<p class="mt-1 text-[11px] text-destructive">{operation.error}</p>{/if}
+								</div>
+							{/each}
+						</div>
+					</section>
+				{/if}
+				{#if testResult.preview.tables.length === 0 && getGenericOperations().length === 0}
+					<p class="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aucune opération dans ce test.</p>
 				{/if}
 			{:else if step === 'done' && importResult}
 				<div class="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
 					<CircleCheck class="mt-0.5 size-5 shrink-0 text-emerald-600" />
 					<div class="min-w-0">
 						<p class="text-sm font-semibold">Module importé avec succès</p>
-						<p class="text-xs text-muted-foreground">Les tables, champs et enregistrements ont été enregistrés définitivement.</p>
+						<p class="text-xs text-muted-foreground">Les éléments du module ont été enregistrés définitivement.</p>
 						<p class="mt-2 text-xs tabular-nums text-muted-foreground">{importResult.operations.length} opérations traitées.</p>
 					</div>
 				</div>
@@ -282,6 +338,14 @@
 					{#each importResult.preview.tables as table (table.original_table_uuid)}
 						<ModuleImportTablePreviewCard {table} />
 					{/each}
+					{#if importResult.preview.pdfs?.length}
+						<div class="rounded-xl border border-border bg-card p-3">
+							<h4 class="mb-2 text-xs font-semibold">Documents PDF importés</h4>
+							{#each importResult.preview.pdfs as pdf (pdf.original_pdf_uuid)}
+								<p class="border-t border-border/70 py-2 text-xs">{pdf.name}</p>
+							{/each}
+						</div>
+					{/if}
 				</div>
 			{/if}
 		</div>
