@@ -542,6 +542,7 @@
 <FilterPerformanceDialog bind:open={filterPerformanceDialogOpen} table_uuid={ctx.table.uuid} table_name={ctx.table.plural_name} />
 
 <PdfProjectionMappingsDialog
+mode="uuid"
   table_uuid={ctx.table.uuid}
     bind:open={pdfMappingTableIsOpen}
 />

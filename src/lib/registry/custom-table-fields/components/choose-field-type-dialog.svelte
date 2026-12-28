@@ -20,7 +20,7 @@
 	const categories = [
 		{
 			label: 'Texte et contenu',
-			types: ['text', 'select', 'multiselect', 'json']
+			types: ['text', 'select', 'multi_select', 'json']
 		},
 		{
 			label: 'Nombres et calculs',
@@ -28,7 +28,7 @@
 		},
 		{
 			label: 'Dates',
-			types: ['date', 'datetime', 'created_at', 'updated_at']
+			types: ['date', 'date_time', 'created_at', 'updated_at']
 		},
 		{
 			label: 'Relations',
@@ -36,29 +36,18 @@
 		},
 		{
 			label: 'Identifiants et autres',
-			types: ['boolean', 'uuid', 'id']
+			types: ['boolean', 'uuid']
 		}
 	];
 
-	const visibleFieldTypes = $derived(
-		allowedFieldTypes === 'all' || allowedFieldTypes === '*'
-			? $fieldTypes
-			: $fieldTypes.filter((fieldType) => allowedFieldTypes.includes(fieldType.type))
-	);
 
 	const groupedFieldTypes = $derived(
 		categories
 			.map((category) => ({
 				label: category.label,
-				fields: visibleFieldTypes.filter((fieldType) => category.types.includes(fieldType.type))
+				fields: $fieldTypes.filter((fieldType) => category.types.includes(fieldType.type))
 			}))
 			.filter((category) => category.fields.length > 0)
-	);
-
-	const uncategorizedFieldTypes = $derived(
-		visibleFieldTypes.filter(
-			(fieldType) => !categories.some((category) => category.types.includes(fieldType.type))
-		)
 	);
 </script>
 
@@ -88,27 +77,6 @@
 					{/each}
 				</section>
 			{/each}
-
-			{#if uncategorizedFieldTypes.length > 0}
-				<section class="space-y-1">
-					<h3 class="px-3 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-						Autres
-					</h3>
-					{#each uncategorizedFieldTypes as fieldType}
-						<Button
-							onclick={() => {
-								onSelectFieldType(fieldType);
-								open = false;
-							}}
-							variant="ghost"
-							class="flex w-full items-center justify-between gap-x-1"
-						>
-							{fieldType.label}
-							<ArrowRight />
-						</Button>
-					{/each}
-				</section>
-			{/if}
 		</div>
 		<Drawer.Footer>
 			<Drawer.Close class={buttonVariants({ variant: 'outline' })}>Annuler</Drawer.Close>
