@@ -14,10 +14,12 @@
 
 	let {
 		tableUuid,
+		mode = 'normalized_name',
 		value = null,
 		onChange
 	}: {
 		tableUuid: string;
+		mode?: 'uuid' | 'normalized_name';
 		value?: Record<string, unknown> | null;
 		onChange?: (configuration: Record<string, unknown>) => void;
 	} = $props();
@@ -37,16 +39,16 @@
 	$effect(() => {
 		const nextSignature = signature(value);
 		if (nextSignature === lastInputSignature) return;
-		nodes = parseProjection(value, fields);
+		nodes = parseProjection(value, fields, mode);
 		lastInputSignature = nextSignature;
 	});
 
-	const configuration = $derived(serializeProjection(nodes, fields));
+	const configuration = $derived(serializeProjection(nodes, fields, mode));
 	const configurationJson = $derived(JSON.stringify(configuration, null, 2));
 
 	function emit(nextNodes: ProjectionNode[]) {
 		nodes = nextNodes;
-		const next = serializeProjection(nextNodes, fields);
+		const next = serializeProjection(nextNodes, fields, mode);
 		lastInputSignature = signature(next);
 		onChange?.(next);
 	}
@@ -149,6 +151,7 @@
 						<RecordProjectionField
 							{node}
 							{fields}
+							{mode}
 							onChange={(updated) => updateNode(index, updated)}
 							onRemove={() => removeNode(index)}
 						/>
