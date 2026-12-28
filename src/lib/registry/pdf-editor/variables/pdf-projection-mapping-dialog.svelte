@@ -214,7 +214,6 @@
             <p class="text-xs text-muted-foreground">Associez chaque variable PDF à un champ de la table et sélectionnez les relations multiples pour les listes imbriquées.</p>
           </div>
           <RecordProjectionMapper
-            {table_uuid}
             tableUuid={table_uuid}
             configuration={mapping}
             onChange={handleMappingChange}
