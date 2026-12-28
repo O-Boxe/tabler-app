@@ -245,6 +245,7 @@
           </div>
           <RecordProjectionMapper
             tableUuid={table_uuid}
+            mode="uuid"
             configuration={mapping}
             onChange={handleMappingChange}
           />
