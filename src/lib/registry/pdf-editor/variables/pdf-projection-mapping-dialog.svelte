@@ -27,7 +27,7 @@
 
   let {
     table_uuid,
-    mode = 'uuid',
+    mode = 'normalized_name',
     mapping_uuid = null,
     onSaved,
     open = $bindable(false)
