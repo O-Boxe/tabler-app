@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { toast } from 'svelte-sonner';
   import { api, get, post } from '#lib/api.js';
   import * as Dialog from '#lib/components/ui/dialog';
@@ -221,6 +220,7 @@
             <Select.Root
               type="single"
               value={selectedDocumentUuid}
+              items={documents.map((document) => ({ value: document.uuid, label: document.name }))}
               onValueChange={(value) => selectedDocumentUuid = value ?? ''}
             >
               <Select.Trigger id="pdf-projection-document" class="w-full">
@@ -228,7 +228,7 @@
               </Select.Trigger>
               <Select.Content>
                 {#each documents as document (document.uuid)}
-                  <Select.Item value={document.uuid}>{document.name}</Select.Item>
+                  <Select.Item value={document.uuid} label={document.name}>{document.name}</Select.Item>
                 {/each}
               </Select.Content>
             </Select.Root>
