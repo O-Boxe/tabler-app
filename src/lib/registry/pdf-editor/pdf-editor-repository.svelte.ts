@@ -247,6 +247,141 @@ export function createPdfEditorRepository(
     return clone(id);
   }
 
+  type ProjectionRecord = Record<string, unknown>;
+
+  function getProjectionKey(name: string): string {
+    const key = name.trim().toLowerCase()
+      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    if (!key) throw new Error('A repetition context must have a non-empty name.');
+    return key;
+  }
+
+  /**
+   * Builds the null-valued data shape required by this PDF's variables.
+   * Repetition contexts become arrays, nested according to parentContextId.
+   */
+  function getExpectedProjection(): ProjectionRecord {
+    const all = components.getAll();
+    const variables = all.flatMap((component) => component.variables ?? []);
+    const repetitions = all.flatMap((component) => {
+      if (component.type !== 'box') return [];
+      const repetition = component.props.repetition as PdfIteration | undefined;
+      return repetition?.id ? [{ ...repetition, componentId: component.id }] : [];
+    });
+
+    const addVariables = (target: ProjectionRecord, contextId: string | null) => {
+      for (const variable of variables.filter((item) => item.contextId === contextId)) {
+        if (Object.prototype.hasOwnProperty.call(target, variable.name)) {
+          throw new Error(`Duplicate PDF projection key: ${variable.name}`);
+        }
+        target[variable.name] = null;
+      }
+    };
+
+    const addChildContexts = (target: ProjectionRecord, parentContextId: string | null) => {
+      const children = repetitions.filter((item) => item.parentContextId === parentContextId);
+      for (const context of children) {
+        const key = getProjectionKey(context.contextName || 'element');
+        if (Object.prototype.hasOwnProperty.call(target, key)) {
+          throw new Error(`Duplicate PDF repetition key: ${key}`);
+        }
+        const item: ProjectionRecord = {};
+        addVariables(item, context.id);
+        addChildContexts(item, context.id);
+        target[key] = [item];
+      }
+    };
+
+    const projection: ProjectionRecord = {};
+    addVariables(projection, null);
+    addChildContexts(projection, null);
+    return projection;
+  }
+
+  /**
+   * Resolves the PDF template with a projection result and returns the exact
+   * request body expected by POST /pdf.
+   */
+  function createPdfPayload(resolvedProjection: ProjectionRecord): { document: SerializedPdfNode } {
+    const roots = components.getAll().filter((component) => findParentId(component.id) === undefined);
+    const root = roots.find((component) => component.type === 'page') ?? roots[0];
+    if (!root) throw new Error('PDF document root not found.');
+
+    const serialize = (id: number): SerializedPdfNode => {
+      const component = components.get(id);
+      if (!component) throw new Error(`PDF component not found: ${id}`);
+      return {
+        type: component.type,
+        props: structuredClone(component.props),
+        variables: structuredClone(component.variables ?? []),
+        children: component.children.map(serialize)
+      };
+    };
+
+    const expand = (
+      node: SerializedPdfNode,
+      scopes: Record<string, ProjectionRecord>
+    ): SerializedPdfNode[] => {
+      const repetition = node.type === 'box'
+        ? node.props.repetition as PdfIteration | undefined
+        : undefined;
+
+      if (repetition?.id) {
+        const source = repetition.parentContextId
+          ? scopes[repetition.parentContextId]
+          : resolvedProjection;
+        const rows = source?.[getProjectionKey(repetition.contextName || 'element')];
+        if (!Array.isArray(rows)) {
+          throw new Error(`Missing array in PDF projection for "${repetition.contextName}".`);
+        }
+
+        return rows.map((rawRow) => {
+          if (!rawRow || typeof rawRow !== 'object' || Array.isArray(rawRow)) {
+            throw new Error(`Invalid row in PDF projection for "${repetition.contextName}".`);
+          }
+          const nextScopes = { ...scopes, [repetition.id]: rawRow as ProjectionRecord };
+          return {
+            ...node,
+            props: Object.fromEntries(Object.entries(node.props).filter(([key]) => key !== 'repetition')),
+            variables: node.variables ?? [],
+            children: node.children.flatMap((child) => expand(child, nextScopes))
+          };
+        });
+      }
+
+      const props = { ...node.props };
+      if (Array.isArray(props.textSegments)) {
+        const variables = node.variables ?? [];
+        props.textSegments = props.textSegments.map((rawSegment) => {
+          if (!rawSegment || typeof rawSegment !== 'object') return rawSegment;
+          const segment = rawSegment as Record<string, unknown>;
+          if (segment.type !== 'variable' || typeof segment.variableId !== 'string') return segment;
+          const variable = variables.find((item) => item.id === segment.variableId);
+          if (!variable) return segment;
+          const value = variable.contextId
+            ? scopes[variable.contextId]?.[variable.name]
+            : resolvedProjection[variable.name];
+          return value === undefined || value === null
+            ? segment
+            : { ...segment, content: String(value) };
+        });
+        props.content = (props.textSegments as Array<{ content?: unknown }>)
+          .map((segment) => String(segment?.content ?? '')).join('');
+      }
+
+      return [{
+        ...node,
+        props,
+        children: node.children.flatMap((child) => expand(child, scopes))
+      }];
+    };
+
+    const document = expand(serialize(root.id), {})[0];
+    if (!document) throw new Error('Unable to build the PDF document.');
+    return { document };
+  }
+
   return {
     ...components,
     get paddingPreviewId() { return paddingPreviewId; },
@@ -267,7 +402,9 @@ export function createPdfEditorRepository(
     moveComponent,
     moveComponentRelative,
     removeTree,
-    duplicateTree
+    duplicateTree,
+    getExpectedProjection,
+    createPdfPayload
   };
 }
 
