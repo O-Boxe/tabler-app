@@ -33,7 +33,7 @@
 	let lastInputSignature = '';
 
 	function signature(input: unknown) {
-		return `${tableUuid}:${JSON.stringify(input ?? {})}:${fields.map((field) => field.uuid).join(',')}`;
+		return `${tableUuid}:${mode}:${JSON.stringify(input ?? {})}:${fields.map((field) => field.uuid).join(',')}`;
 	}
 
 	$effect(() => {
