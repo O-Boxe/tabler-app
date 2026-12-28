@@ -1,6 +1,6 @@
 <script lang="ts">
   import { toast } from 'svelte-sonner';
-  import { get, post } from '#lib/api.js';
+  import { get, post, put } from '#lib/api.js';
   import * as Dialog from '#lib/components/ui/dialog';
   import * as Select from '#lib/components/ui/select';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -27,9 +27,13 @@
 
   let {
     table_uuid,
+    mapping_uuid = null,
+    onSaved,
     open = $bindable(false)
   }: {
     table_uuid: string;
+    mapping_uuid?: string | null;
+    onSaved?: () => void;
     open?: boolean;
   } = $props();
 
@@ -68,6 +72,28 @@
     }
   }
 
+  async function loadExistingMapping() {
+    if (!mapping_uuid) return;
+    loading_document = true;
+    try {
+      const existing = await get(`/pdf/projection-mappings/${mapping_uuid}`) as {
+        table_uuid: string; pdf_uuid: string; mapping: ProjectionConfig;
+      };
+      if (existing.table_uuid !== table_uuid) throw new Error('Ce mapping n’appartient pas à cette table.');
+      const document = await get(`/pdf/documents/${existing.pdf_uuid}`) as PdfDocument;
+      if (!document?.content) throw new Error('Le modèle PDF associé est introuvable ou vide.');
+      selected_pdf_uuid = existing.pdf_uuid;
+      selected_document = document;
+      mapping = existing.mapping;
+      stage = 2;
+    } catch (error) {
+      toast.error('Impossible de charger le mapping.', { description: getErrorMessage(error) });
+      open = false;
+    } finally {
+      loading_document = false;
+    }
+  }
+
   async function choosePdf() {
     if (!selected_pdf_uuid) return;
 
@@ -103,12 +129,15 @@
 
     saving = true;
     try {
-      await post('/pdf/projection-mappings', {
-        table_uuid,
-        pdf_uuid: selected_document.uuid,
-        mapping
-      });
-      toast.success('Mapping PDF enregistré.');
+      const payload = { table_uuid, pdf_uuid: selected_document.uuid, mapping };
+      if (mapping_uuid) {
+        await put(`/pdf/projection-mappings/${mapping_uuid}`, payload);
+        toast.success('Mapping PDF modifié.');
+      } else {
+        await post('/pdf/projection-mappings', payload);
+        toast.success('Mapping PDF créé.');
+      }
+      onSaved?.();
       open = false;
     } catch (error) {
       toast.error('Impossible d’enregistrer le mapping.', {
@@ -137,6 +166,7 @@
   $effect(() => {
     if (open) {
       void loadDocuments();
+      if (mapping_uuid) void loadExistingMapping();
     } else {
       reset();
     }
@@ -148,10 +178,10 @@
     <Dialog.Header>
       <Dialog.Title class="flex items-center gap-2">
         <FileText class="size-5" />
-        Configurer un mapping PDF
+        {mapping_uuid ? 'Modifier un mapping PDF' : 'Configurer un mapping PDF'}
       </Dialog.Title>
       <Dialog.Description>
-        Associez un modèle PDF à cette table et définissez les champs qui alimenteront ses variables.
+        {mapping_uuid ? 'Modifiez le modèle et les associations de champs de ce profil.' : 'Associez un modèle PDF à cette table et définissez les champs qui alimenteront ses variables.'}
       </Dialog.Description>
     </Dialog.Header>
 
@@ -174,7 +204,11 @@
     </div>
 
     <div class="min-h-0 flex-1 overflow-y-auto py-4">
-      {#if stage === 1}
+      {#if loading_document && mapping_uuid}
+        <div class="flex items-center justify-center gap-2 p-12 text-sm text-muted-foreground">
+          <LoaderCircle class="size-4 animate-spin" />Chargement du profil…
+        </div>
+      {:else if stage === 1}
         <div class="mx-auto max-w-2xl space-y-4">
           <div class="space-y-1.5">
             <label for="pdf-projection-mapping-document" class="text-sm font-medium">Modèle PDF</label>
@@ -241,7 +275,7 @@
         {:else}
           <Button onclick={saveMapping} disabled={busy}>
             {#if saving}<LoaderCircle class="mr-2 size-4 animate-spin" />{:else}<Save class="mr-2 size-4" />{/if}
-            Enregistrer le mapping
+            {mapping_uuid ? 'Enregistrer les modifications' : 'Créer le mapping'}
           </Button>
         {/if}
       </div>
