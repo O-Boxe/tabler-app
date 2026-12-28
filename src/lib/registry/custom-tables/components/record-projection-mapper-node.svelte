@@ -148,10 +148,16 @@
 				</div>
 			{:else}
 				<div class="border-s-2 border-dashed ps-3">
-					<RecordProjectionMapperNode value={value} fields={selectedRelationFields}
+					<RecordProjectionMapperNode value={(value as unknown[])[0] ?? {}} fields={selectedRelationFields}
 						prefix={prefix ? `${prefix}.${selectedRelation.normalized_name}` : selectedRelation.normalized_name}
 						path={`${path}[]`} relationBindings={relationBindings}
-						onRelationBindingChange={onRelationBindingChange} depth={depth + 1} onChange={onChange} />
+						onRelationBindingChange={onRelationBindingChange} depth={depth + 1}
+						onChange={(next) => {
+							const items = [...(value as unknown[])];
+						if (items.length === 0) items.push(next);
+						else items[0] = next;
+						onChange(items);
+						}} />
 				</div>
 			{/if}
 		{/if}
@@ -169,7 +175,8 @@
 		{#if expanded}
 			<div class="space-y-2 border-s-2 border-dashed ps-3">
 				{#each entries as [key, child], index (key)}
-					{@const childIsObject = typeof child === 'object' && child !== null}
+					{@const childIsArray = Array.isArray(child)}
+					{@const childIsObject = typeof child === 'object' && child !== null && !childIsArray}
 					{@const childScope = childIsObject ? getRelationScope(key) : null}
 					<div class="space-y-1">
 						<p class="px-1 text-xs font-semibold text-foreground">{key}</p>
