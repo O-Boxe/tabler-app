@@ -187,6 +187,31 @@
 			});
 	}
 
+	function getAdditionalPreviewOperations() {
+		if (!definition) return [];
+		const sourceOperations = definition.operations as DefinitionOperation[];
+		const labels: Record<string, string> = {
+			create_role: 'Rôle',
+			create_pdf_document: 'Document PDF',
+			create_pdf_projection_mapping: 'Mapping de projection PDF',
+			create_navigation_group: 'Groupe de navigation',
+			link_custom_table_to_navigation_group: 'Lien table / navigation',
+			link_dashboard_sheet_to_navigation_group: 'Lien feuille / navigation',
+			hide_custom_table: 'Masquer une table',
+			create_portal_access: 'Accès au portail',
+			create_dashboard_sheet: 'Feuille de calcul',
+			create_dashboard_row: 'Rangée de feuille',
+			create_dashboard_widget: 'Widget'
+		};
+		return sourceOperations.map((operation, index) => ({ operation, index }))
+			.filter(({ operation }) => !['create_custom_table', 'create_custom_table_field', 'create_custom_table_record'].includes(operation.op ?? ''))
+			.map(({ operation, index }) => ({
+				index: index + 1,
+				label: String(operation.data?.name ?? labels[operation.op ?? ''] ?? operation.op ?? 'Opération'),
+				ignored: Boolean(operation.data?.ignore)
+			}));
+	}
+
 	function getImportOperations(): GenericOperation[] {
 		if (!definition || !importResult) return [];
 		const sourceOperations = definition.operations as DefinitionOperation[];
@@ -314,8 +339,22 @@
 						{/each}
 					</section>
 				{/if}
-				{#if preview.tables.length === 0 && !preview.pdfs?.length}
-					<p class="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aucune table ni document PDF dans cette prévisualisation. Les autres opérations seront détaillées dans le test.</p>
+				{#if getAdditionalPreviewOperations().length > 0}
+					<section class="rounded-xl border border-border bg-card p-3">
+						<h4 class="mb-2 text-xs font-semibold">Autres opérations prévues</h4>
+						<div class="space-y-1.5">
+							{#each getAdditionalPreviewOperations() as operation (operation.index)}
+								<div class="flex items-center gap-2 rounded-md bg-muted/30 px-2.5 py-2">
+									<span class="min-w-0 flex-1 truncate text-xs font-medium {operation.ignored ? 'text-muted-foreground line-through' : ''}">{operation.label}</span>
+									<span class="shrink-0 text-[10px] text-muted-foreground">{operation.ignored ? 'Ignorée' : 'Prévue'}</span>
+									<span class="text-[10px] text-muted-foreground">#{operation.index}</span>
+								</div>
+							{/each}
+						</div>
+					</section>
+				{/if}
+				{#if preview.tables.length === 0 && !preview.pdfs?.length && getAdditionalPreviewOperations().length === 0}
+					<p class="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aucune opération à prévisualiser.</p>
 				{/if}
 			{:else if step === 'test' && testResult}
 				<div class="flex items-start gap-2 rounded-xl border p-3 {testResult.success ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-destructive/30 bg-destructive/5'}">
