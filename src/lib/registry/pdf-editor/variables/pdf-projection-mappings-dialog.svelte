@@ -24,9 +24,11 @@
 
   let {
     table_uuid,
+    mode = 'uuid',
     open = $bindable(false)
   }: {
     table_uuid: string;
+    mode?: 'uuid' | 'normalized_name';
     open?: boolean;
   } = $props();
 
@@ -210,6 +212,7 @@
 
 <PdfProjectionMappingDialog
   table_uuid={table_uuid}
+  {mode}
   mapping_uuid={editing_uuid}
   bind:open={editor_open}
   onSaved={handleEditorSaved}
