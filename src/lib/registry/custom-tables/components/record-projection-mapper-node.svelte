@@ -244,7 +244,7 @@
 							</div>
 						{:else}
 							<RecordProjectionMapperNode value={child} fields={childScope?.fields ?? fields} mode={mode}
-								prefix={childScope?.prefix ?? prefix} inheritedScopes={[...inheritedScopes, { fields, prefix, depth: relationDepth }]} path={`${path}.${key}`}
+								prefix={childScope?.prefix ?? prefix} inheritedScopes={childScope ? [...inheritedScopes, { fields, prefix, depth: relationDepth }] : inheritedScopes} path={`${path}.${key}`}
 								relationBindings={relationBindings} onRelationBindingChange={onRelationBindingChange}
 								depth={depth + 1} relationDepth={childScope ? relationDepth + (childScope.field.field_type === 'relation' ? 1 : 0) : relationDepth}
 								onChange={(next) => updateEntry(index, next)} />
