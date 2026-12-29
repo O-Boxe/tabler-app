@@ -46,7 +46,7 @@
 		new CalendarDate(anchorDate.getFullYear(), anchorDate.getMonth() + 1, anchorDate.getDate())
 	);
 	let datePickerOpen = $state(false);
-	let orientation = $state(props.orientation === 'horizontal' ? 'horizontal' : 'vertical');
+	let orientation = $state(props.orientation === 'vertical' ? 'vertical' : 'horizontal');
 	let records = $state([]);
 	let scrollContainer = $state(null);
 	let eventElements = {};
@@ -541,7 +541,7 @@
 						]}
 						<div
 							use:registerEventElement={item.record.id}
-							class={`z-10 m-1 min-w-0 self-stretch scroll-mt-16 rounded-md px-2 py-1 ${colors[item.index % colors.length]}`}
+							class={`z-10 m-1 min-w-0 self-stretch scroll-ml-16 rounded-md px-2 py-1 ${colors[item.index % colors.length]}`}
 							style="grid-row: {item.startHour + 2} / {item.endHour + 2}; grid-column: {item.lane +
 								3};"
 						>
