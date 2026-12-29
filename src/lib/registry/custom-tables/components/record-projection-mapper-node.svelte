@@ -7,6 +7,7 @@
 	import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
 
 	type FieldOption = { value: string; label: string };
+	type FieldScope = { fields: CustomTableField[]; prefix: string };
 	const MAX_RELATION_DEPTH = 7;
 
 	let {
@@ -14,7 +15,7 @@
 		fields,
 		mode = 'normalized_name',
 		prefix = '',
-		inheritedOptions = [],
+		inheritedScopes = [],
 		path = '',
 		relationBindings,
 		onRelationBindingChange,
@@ -26,7 +27,7 @@
 		fields: CustomTableField[];
 		mode?: 'uuid' | 'normalized_name';
 		prefix?: string;
-		inheritedOptions?: FieldOption[];
+		inheritedScopes?: FieldScope[];
 		path?: string;
 		relationBindings: Record<string, string>;
 		onRelationBindingChange: (path: string, relation: string | null) => void;
@@ -87,13 +88,26 @@
 			? (value as unknown[]).map((item, index) => [String(index), item] as const)
 			: isObject ? Object.entries(value as Record<string, unknown>) : []
 	);
-	const options = $derived(inheritedOptions);
+	const options = $derived(inheritedScopes);
 
 	let expanded = $state(true);
 
 	function fieldPath(field: CustomTableField, pathPrefix: string) {
 		const identifier = identifierOf(field);
 		return pathPrefix ? `${pathPrefix}.${identifier}` : identifier;
+	}
+
+	function getRelationScope(key: string, sourceFields: CustomTableField[], pathPrefix: string, currentMode: 'uuid' | 'normalized_name') {
+		const relationField = sourceFields.find(
+			(field) => (currentMode === 'uuid' ? field.uuid : field.normalized_name) === key &&
+				(field.field_type === 'relation' || field.field_type === 'relation_multiple')
+		);
+		if (!relationField) return null;
+		return {
+			field: relationField,
+			fields: getChildFields(relationField),
+			prefix: pathPrefix ? `${pathPrefix}.${currentMode === 'uuid' ? relationField.uuid : relationField.normalized_name}` : (currentMode === 'uuid' ? relationField.uuid : relationField.normalized_name)
+		};
 	}
 
 	function updateEntry(index: number, nextValue: unknown) {
@@ -192,7 +206,7 @@
 			{:else}
 				<div class="border-s-2 border-dashed ps-3">
 					<RecordProjectionMapperNode value={(value as unknown[])[0] ?? {}} fields={selectedRelationFields} mode={mode}
-						prefix={fieldPath(selectedRelation, prefix)} inheritedOptions={[...options, ...buildParentOptions(fields, prefix)]}
+						prefix={fieldPath(selectedRelation, prefix)} inheritedScopes={[...inheritedScopes, { fields, prefix }]}
 						path={`${path}[]`} relationBindings={relationBindings}
 						onRelationBindingChange={onRelationBindingChange} depth={depth + 1} relationDepth={relationDepth}
 						onChange={(next) => {
@@ -229,7 +243,7 @@
 							</div>
 						{:else}
 							<RecordProjectionMapperNode value={child} fields={childScope?.fields ?? fields} mode={mode}
-								prefix={childScope?.prefix ?? prefix} inheritedOptions={options} path={`${path}.${key}`}
+								prefix={childScope?.prefix ?? prefix} inheritedScopes={[...inheritedScopes, { fields, prefix }]} path={`${path}.${key}`}
 								relationBindings={relationBindings} onRelationBindingChange={onRelationBindingChange}
 								depth={depth + 1} relationDepth={childScope ? relationDepth + (childScope.field.field_type === 'relation' ? 1 : 0) : relationDepth}
 								onChange={(next) => updateEntry(index, next)} />
@@ -245,30 +259,3 @@
 	</div>
 {/if}
 
-<script lang="ts">
-	function buildParentOptions(sourceFields: CustomTableField[], pathPrefix: string, currentDepth = 0): FieldOption[] {
-		if (currentDepth >= MAX_RELATION_DEPTH) return [];
-		const result: FieldOption[] = [];
-		for (const field of sourceFields) {
-			if (field.field_type === 'relation') {
-				result.push(...buildParentOptions(getChildFields(field), fieldPath(field, pathPrefix), currentDepth + 1));
-			} else if (field.field_type !== 'relation_multiple') {
-				result.push({ value: fieldPath(field, pathPrefix), label: field.name });
-			}
-		}
-		return result;
-	}
-
-	function getRelationScope(key: string, sourceFields: CustomTableField[], pathPrefix: string, currentMode: 'uuid' | 'normalized_name') {
-		const relationField = sourceFields.find(
-			(field) => (currentMode === 'uuid' ? field.uuid : field.normalized_name) === key &&
-				(field.field_type === 'relation' || field.field_type === 'relation_multiple')
-		);
-		if (!relationField) return null;
-		return {
-			field: relationField,
-			fields: getChildFields(relationField),
-			prefix: pathPrefix ? `${pathPrefix}.${currentMode === 'uuid' ? relationField.uuid : relationField.normalized_name}` : (currentMode === 'uuid' ? relationField.uuid : relationField.normalized_name)
-		};
-	}
-</script>
