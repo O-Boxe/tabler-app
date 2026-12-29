@@ -18,16 +18,16 @@
 		onClear,
 		onDelete
 	}: {
-		onGeneral: () => void;
-		onRelation: () => void;
-		onPortalAccess: () => void;
-		onPdfMappings: () => void;
-		onFilterPerformance: () => void;
-		onImport: () => void;
-		onExport: () => void;
-		onDuplicate: () => void;
-		onClear: () => void;
-		onDelete: () => void;
+		onGeneral?: () => void;
+		onRelation?: () => void;
+		onPortalAccess?: () => void;
+		onPdfMappings?: () => void;
+		onFilterPerformance?: () => void;
+		onImport?: () => void;
+		onExport?: () => void;
+		onDuplicate?: () => void;
+		onClear?: () => void;
+		onDelete?: () => void;
 	} = $props();
 </script>
 
@@ -40,8 +40,8 @@
 		{/snippet}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content side="top" align="start" class="w-48">
-		<DropdownMenu.Item onclick={onExport}><Download />Exporter en CSV</DropdownMenu.Item>
-		<DropdownMenu.Item onclick={onImport}><FileDown />Importer</DropdownMenu.Item>
+		{#if onExport}<DropdownMenu.Item onclick={onExport}><Download />Exporter en CSV</DropdownMenu.Item>{/if}
+		{#if onImport}<DropdownMenu.Item onclick={onImport}><FileDown />Importer</DropdownMenu.Item>{/if}
 		<DropdownMenu.Separator />
 		<DropdownMenu.Item onclick={onGeneral}><Edit />Général</DropdownMenu.Item>
 		<DropdownMenu.Sub>
@@ -53,9 +53,9 @@
 		<DropdownMenu.Sub>
 			<DropdownMenu.SubTrigger><Settings2 />Configuration</DropdownMenu.SubTrigger>
 			<DropdownMenu.SubContent>
-				<DropdownMenu.Item onclick={onRelation}><Link2 />Relation</DropdownMenu.Item>
-				<DropdownMenu.Item onclick={onPortalAccess}><DoorOpen />Accès au portail</DropdownMenu.Item>
-				<DropdownMenu.Item onclick={onPdfMappings}><FileTextSparkles />Relier les PDF</DropdownMenu.Item>
+				{#if onRelation}<DropdownMenu.Item onclick={onRelation}><Link2 />Relation</DropdownMenu.Item>{/if}
+				{#if onPortalAccess}<DropdownMenu.Item onclick={onPortalAccess}><DoorOpen />Accès au portail</DropdownMenu.Item>{/if}
+				{#if onPdfMappings}<DropdownMenu.Item onclick={onPdfMappings}><FileTextSparkles />Relier les PDF</DropdownMenu.Item>{/if}
 			</DropdownMenu.SubContent>
 		</DropdownMenu.Sub>
 		<DropdownMenu.Separator />
