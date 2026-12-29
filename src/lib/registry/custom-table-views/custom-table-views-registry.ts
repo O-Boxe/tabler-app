@@ -7,6 +7,7 @@ import type {
 import { databaseTableViewType } from './custom-table-view-types/database-table';
 import { kanbanViewType } from './custom-table-view-types/kanban';
 import { calendarViewType } from './custom-table-view-types/calendar';
+import { planningViewType } from './custom-table-view-types/planning';
 
 /**
  * Configured list views, indexed by their own UUID.
@@ -35,6 +36,7 @@ export function registerCustomTableViewTypes() {
 	customTableViewTypes.register(databaseTableViewType);
 	customTableViewTypes.register(kanbanViewType);
 	customTableViewTypes.register(calendarViewType);
+	customTableViewTypes.register(planningViewType);
 }
 
 export function getCustomTableViewsByTable(tableUuid: string): CustomTableView[] {
