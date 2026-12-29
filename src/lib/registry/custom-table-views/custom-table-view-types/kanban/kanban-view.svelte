@@ -11,7 +11,7 @@
 	import TableSettingsDropdown from '../../components/table-settings-dropdown.svelte';
 	import { customTableViews } from '../../custom-table-views-registry';
 	import { LayoutGrid, Rows3, Eye, Save, Filter, X, LoaderCircle } from '@lucide/svelte';
-	import { getColor } from '#lib/registry/custom-table-fields/field-types/shared.ts';
+	import { getColor } from '#lib/registry/custom-table-fields/field-types/shared/index.ts';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
 	import { constants } from '#lib/registry/constants/constant-registry.ts';
