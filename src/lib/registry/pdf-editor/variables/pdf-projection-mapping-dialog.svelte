@@ -28,11 +28,13 @@
   let {
     table_uuid,
     mode = 'normalized_name',
+    allowConstants = false,
     mapping_uuid = null,
     onSaved,
     open = $bindable(false)
   }: {
     table_uuid: string;
+    allowConstants?: boolean;
     mode?: 'uuid' | 'normalized_name';
     mapping_uuid?: string | null;
     onSaved?: () => void;
@@ -248,6 +250,7 @@
           <RecordProjectionMapper
             tableUuid={table_uuid}
             {mode}
+            {allowConstants}
             configuration={mapping}
             onChange={handleMappingChange}
           />

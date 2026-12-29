@@ -544,5 +544,6 @@
 <PdfProjectionMappingsDialog
 mode="uuid"
   table_uuid={ctx.table.uuid}
+  allowConstants={true}
     bind:open={pdfMappingTableIsOpen}
 />
