@@ -2,6 +2,7 @@
 	import { onMount, onDestroy, tick } from 'svelte';
 	import { get, put } from '#lib/api.js';
 	import Button from '#lib/components/ui/button/button.svelte';
+	import Input from '#lib/components/ui/input/input.svelte';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 	import CustomTableRecordCard from '#lib/registry/custom-tables/components/custom-table-record-card.svelte';
@@ -397,13 +398,14 @@
 						loadRecords();
 					}}>Aujourd’hui</Button
 				>
-				<input
+				<Input
 					aria-label="Choisir une date"
 					type="date"
-					class="h-8 rounded-md border bg-background px-2 text-xs"
+					class="h-8 w-auto min-w-0 px-2 text-xs"
 					value={dateInputValue(anchorDate)}
 					onchange={(event) => {
 						const [year, month, day] = event.currentTarget.value.split('-').map(Number);
+						if (!year || !month || !day) return;
 						anchorDate = new Date(year, month - 1, day);
 						loadRecords();
 					}}
