@@ -550,7 +550,7 @@
 					</div>
 					{#each hours as hour (hour)}
 						<div
-							class="sticky left-0 z-10 border-b bg-background pt-2 pr-2 text-right text-[11px] text-muted-foreground"
+							class="sticky left-0 z-40 border-b pt-2 pr-2 text-right text-[11px] text-muted-foreground"
 							style="grid-row: {hour + 2}; grid-column: 1;"
 						>
 							{String(hour).padStart(2, '0')}:00
@@ -650,7 +650,7 @@
 						</div>
 					{/each}
 					<div
-						class="sticky left-0 z-40 flex w-0 items-center justify-start overflow-visible"
+						class="sticky left-0 top-0 z-40 flex w-0 items-baseline justify-start overflow-visible"
 						style="grid-column: 1; grid-row: 3 / -2;"
 					>
 						{#each leftIndicators as item, i (String(item.record.id))}
@@ -684,7 +684,7 @@
 						{/each}
 					</div>
 					<div
-						class="sticky right-0 z-40 flex w-0 items-center justify-end overflow-visible"
+						class="sticky right-0 top-0 z-40 flex w-0 items-baseline justify-end overflow-visible"
 						style="grid-column: -1; grid-row: 3 / -2;"
 					>
 						{#each rightIndicators as item, i (String(item.record.id))}
