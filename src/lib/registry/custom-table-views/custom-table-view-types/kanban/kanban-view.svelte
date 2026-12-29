@@ -1,12 +1,15 @@
-<script>
+<script lang="ts">
 	import { onMount } from 'svelte';
-	import { get } from '#lib/api.js';
+	import { get, put } from '#lib/api.js';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 	import { optionValue, optionLabel } from '#lib/registry/custom-table-fields/field-types/select/types.ts';
+	import CustomTableRecordCard from '#lib/registry/custom-tables/components/custom-table-record-card.svelte';
+	import CustomTableRecordDetailDialog from '#lib/registry/custom-tables/components/custom-table-record-detail-dialog.svelte';
 	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
 	import { customTableViews } from '../../custom-table-views-registry';
+	import { Check, LayoutGrid, Rows3, Eye, Save } from '@lucide/svelte';
 
 	let { table, props = {}, viewUuid } = $props();
 	let rows = $state([]);
@@ -14,6 +17,11 @@
 	let selectedFieldUuid = $state(props.select_field ?? null);
 	let draftFieldUuid = $state(null);
 	let savingField = $state(false);
+	let displayMode = $state(props.display_mode === 'compact' ? 'compact' : 'normal');
+	let edited = $state({});
+	let detailOpen = $state(false);
+	let selectedRecordId = $state(null);
+	let saving = $state(false);
 
 	const selectFields = $derived(table.custom_fields.filter((field) => field.field_type === 'select'));
 	const suggestedField = $derived(selectFields[0] ?? null);
@@ -41,19 +49,64 @@
 		}
 	}
 
-	function confirmField() {
-		if (!draftFieldUuid) return;
-		selectedFieldUuid = draftFieldUuid;
-		// The renderer receives the configured props; keep this choice in the view instance.
-		props = { ...props, select_field: draftFieldUuid };
+	function updateViewProps(nextProps) {
+		props = { ...props, ...nextProps };
 		if (viewUuid && !viewUuid.startsWith('default:')) {
 			customTableViews.update(viewUuid, { props });
 		}
 	}
 
+	function confirmField() {
+		if (!draftFieldUuid) return;
+		selectedFieldUuid = draftFieldUuid;
+		updateViewProps({ select_field: draftFieldUuid });
+	}
+
+	function setDisplayMode(mode) {
+		displayMode = mode;
+		updateViewProps({ display_mode: mode });
+	}
+
 	function getColumnValue(row, option) {
 		const value = row.values?.[selectedField.normalized_name];
 		return value === optionValue(option) || String(value ?? '') === String(optionValue(option));
+	}
+
+	function handleChange(row, field, value) {
+		const actual = row.values?.[field.normalized_name];
+		if (actual === value || (actual == null && value === '')) {
+			if (edited[row.id]) {
+				const next = { ...edited[row.id] };
+				delete next[field.normalized_name];
+				edited = { ...edited, [row.id]: next };
+			}
+			return;
+		}
+		edited = {
+			...edited,
+			[row.id]: { ...(edited[row.id] ?? {}), [field.normalized_name]: value }
+		};
+	}
+
+	async function saveChanges() {
+		if (saving) return;
+		saving = true;
+		try {
+			await Promise.all(
+				Object.entries(edited)
+					.filter(([, values]) => Object.keys(values).length > 0)
+					.map(([id, values]) => put(`/custom-tables/${table.uuid}/records/${id}`, values))
+			);
+			edited = {};
+			await loadRows();
+		} finally {
+			saving = false;
+		}
+	}
+
+	function openRecord(recordId) {
+		selectedRecordId = recordId;
+		detailOpen = true;
 	}
 
 	onMount(() => {
@@ -93,38 +146,94 @@
 		{/if}
 	</div>
 {:else}
-	<div class="flex min-h-0 flex-1 flex-col">
-		<div class="flex min-w-0 flex-1 gap-3 overflow-x-auto p-3">
-			{#each (selectedField.props?.options ?? []) as option, index}
-				{@const optionKey = optionValue(option)}
-				{@const DisplayComponent = selectType?.DisplayComponent}
-				<section class="flex w-72 shrink-0 flex-col overflow-hidden rounded-lg border bg-muted/30">
-					<header class="flex items-center justify-between border-b bg-background px-3 py-2">
-						<h3 class="truncate text-sm font-medium">{optionLabel(option)}</h3>
-						<span class="text-xs text-muted-foreground">{rows.filter((row) => getColumnValue(row, option)).length}</span>
-					</header>
-					<div class="flex flex-1 flex-col gap-2 overflow-y-auto p-2">
-						{#each rows.filter((row) => getColumnValue(row, option)) as row (String(row.id))}
-							<article class="rounded-md border bg-background p-3 shadow-sm">
-								<div class="mb-2 text-xs text-muted-foreground">#{row.id}</div>
-								{#each table.custom_fields.filter((field) => field.field_type !== 'id' && field.uuid !== selectedField.uuid) as field (field.uuid)}
-									{@const fieldType = customTableFieldTypes.get(field.field_type)}
-									{#if fieldType?.DisplayComponent}
-										<div class="mb-1 min-w-0">
-										<div class="text-[10px] text-muted-foreground">{field.name}</div>
-										<svelte:component this={fieldType.DisplayComponent} value={row.values?.[field.normalized_name]} config={field.props ?? {}} />
+	<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+		<div class="min-h-0 flex-1 overflow-auto p-3">
+			<div class="flex w-max min-w-full items-start gap-3">
+				{#each (selectedField.props?.options ?? []) as option, index}
+					{@const DisplayComponent = selectType?.DisplayComponent}
+					{@const columnRows = rows.filter((row) => getColumnValue(row, option))}
+					<section class="flex w-72 shrink-0 flex-col rounded-lg border bg-muted/30">
+						<header class="sticky top-0 z-10 flex items-center justify-between rounded-t-lg border-b bg-background px-3 py-2">
+							<h3 class="truncate text-sm font-medium">{optionLabel(option)}</h3>
+							<span class="text-xs text-muted-foreground">{columnRows.length}</span>
+						</header>
+						<div class="flex flex-col gap-2 p-2">
+							{#each columnRows as row (String(row.id))}
+								<article class="min-w-0 rounded-md border bg-background p-2 shadow-sm">
+									{#if displayMode === 'compact'}
+										<div class="mb-2 flex items-start gap-2">
+											<div class="min-w-0 flex-1">
+												<CustomTableRecordCard tableUuid={table.uuid} record={row} />
+											</div>
+											<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(row.id)}>
+												<Eye class="size-3.5" />
+											</Button>
+										</div>
+										<div class="flex flex-col gap-1.5">
+											{#each table.custom_fields.filter((field) => field.field_type !== 'id' && field.uuid !== selectedField.uuid) as field (field.uuid)}
+												{@const fieldType = customTableFieldTypes.get(field.field_type)}
+												{@const InputComponent = fieldType?.InputComponent ?? fieldType?.DisplayComponent}
+												{#if InputComponent}
+													<div class="min-w-0">
+														<div class="mb-0.5 text-[10px] text-muted-foreground">{field.name}</div>
+														<InputComponent
+															config={field.props ?? {}}
+															value={edited[row.id]?.[field.normalized_name] ?? row.values?.[field.normalized_name] ?? null}
+															table_uuid={field.table_uuid}
+															required={field.is_required}
+															onChange={(value) => handleChange(row, field, value)}
+														/>
+													</div>
+												{/if}
+											{/each}
+										</div>
+								{:else}
+									<div class="mb-2 flex items-center justify-between">
+										<span class="text-xs text-muted-foreground">#{row.id}</span>
+										<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(row.id)}>
+											<Eye class="size-3.5" />
+										</Button>
 									</div>
+									{#each table.custom_fields.filter((field) => field.field_type !== 'id' && field.uuid !== selectedField.uuid) as field (field.uuid)}
+										{@const fieldType = customTableFieldTypes.get(field.field_type)}
+										{#if fieldType?.DisplayComponent}
+											<div class="mb-1 min-w-0">
+												<div class="text-[10px] text-muted-foreground">{field.name}</div>
+												{@const DisplayComponent = fieldType.DisplayComponent}
+												<DisplayComponent value={row.values?.[field.normalized_name]} config={field.props ?? {}} />
+											</div>
+										{/if}
+									{/each}
 								{/if}
-								{/each}
-							</article>
-						{/each}
-					</div>
-				</section>
-			{/each}
+								</article>
+							{/each}
+						</div>
+					</section>
+				{/each}
+			</div>
 		</div>
-		<div class="sticky bottom-0 flex items-center justify-between border-t bg-background p-2">
-			<span class="text-sm text-muted-foreground">{rows.length} enregistrements affichés</span>
-			<ViewRowCountControl {ctx} />
+		<div class="flex items-center justify-between border-t bg-background p-2">
+			<div class="flex items-center gap-2">
+				<span class="text-sm text-muted-foreground">{rows.length} enregistrements affichés</span>
+				{#if Object.values(edited).some((values) => Object.keys(values).length > 0)}
+					<Button size="xs" onclick={saveChanges} disabled={saving}>
+						<Save class="size-3" />{saving ? 'Sauvegarde...' : 'Sauvegarder'}
+					</Button>
+				{/if}
+			</div>
+			<div class="flex items-center gap-2">
+				<div class="flex items-center rounded-md border p-0.5">
+					<Button size="icon-xs" variant={displayMode === 'normal' ? 'secondary' : 'ghost'} aria-label="Mode normal" onclick={() => setDisplayMode('normal')}>
+						<Rows3 class="size-3.5" />
+					</Button>
+					<Button size="icon-xs" variant={displayMode === 'compact' ? 'secondary' : 'ghost'} aria-label="Mode compact" onclick={() => setDisplayMode('compact')}>
+						<LayoutGrid class="size-3.5" />
+					</Button>
+				</div>
+				<ViewRowCountControl {ctx} />
+			</div>
 		</div>
 	</div>
 {/if}
+
+<CustomTableRecordDetailDialog bind:open={detailOpen} table={table} recordId={selectedRecordId} />
