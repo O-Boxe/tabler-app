@@ -397,7 +397,7 @@
 											</Button>
 										</div>
 										{#if expandedRecords[record.id]}
-											<div class="mt-2 flex flex-col gap-1.5 border-t pt-2">
+											<div class="mt-2 flex flex-col gap-1.5 rounded-md bg-background p-2">
 												{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}
 													{@const fieldType = customTableFieldTypes.get(field.field_type)}
 													{#if fieldType?.InputComponent}
