@@ -1,6 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
-	import DatabaseTable from './DatabaseTable/database-table.svelte';
+	import DatabaseTable from '#lib/registry/custom-table-views/custom-table-view-types/database-table/database-table.svelte';
 	import { post } from '#lib/api.js';
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 	import { page } from '$app/state';
