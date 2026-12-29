@@ -104,7 +104,7 @@
 			const clippedEnd = new Date(Math.min(end.getTime(), dayEndMs));
 			const top = minuteOfDay(clippedStart);
 			const bottom = minuteOfDay(clippedEnd);
-			return [{ record, index, top, duration: Math.max(24, bottom - top), start, end }];
+			return [{ record, index, top, duration: Math.max(24, bottom - top), start, end, clippedStart, clippedEnd }];
 		}).sort((a, b) => a.top - b.top || a.duration - b.duration);
 		const laneEnds = [];
 		for (const item of items) {
@@ -221,18 +221,18 @@
 					{#each scheduleItems as item (String(item.record.id))}
 						{@const width = 100 / item.laneCount}
 						{@const colors = ['border-blue-300 bg-blue-100/80 text-blue-950 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-100', 'border-emerald-300 bg-emerald-100/80 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100', 'border-violet-300 bg-violet-100/80 text-violet-950 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-100', 'border-amber-300 bg-amber-100/80 text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100', 'border-rose-300 bg-rose-100/80 text-rose-950 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-100']}
-						<div class="absolute z-10 overflow-hidden rounded-md border px-2 py-1 shadow-sm" style="top: {item.top}px; height: {item.duration}px; left: calc(4rem + (100% - 4rem) * {item.lane * width / 100}); width: calc((100% - 4rem) * {width / 100} - 4px);" class={colors[item.index % colors.length]}>
+						<div class="absolute z-10 overflow-hidden rounded-md border px-2 py-1 shadow-sm" style="top: {item.top}px; height: {item.duration}px; left: calc({item.lane / item.laneCount * 100}% + {16 * (1 - item.lane / item.laneCount)}px); width: calc({width}% - {16 / item.laneCount + 4}px);" class={colors[item.index % colors.length]}>
 							{#if displayMode === 'card'}
 								<div class="flex items-start gap-1">
 									<div class="min-w-0 flex-1">
-										<div class="mb-0.5 text-[10px] font-semibold">{timeLabel(item.start)} – {timeLabel(item.end)}</div>
+										<div class="mb-0.5 text-[10px] font-semibold">{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}</div>
 										<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
 									</div>
 									<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button>
 								</div>
 							{:else}
 								<div class="flex items-center gap-1">
-									<span class="min-w-0 flex-1 truncate text-[11px] font-medium">#{item.record.id} · {timeLabel(item.start)}–{timeLabel(item.end)}</span>
+									<span class="min-w-0 flex-1 truncate text-[11px] font-medium">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</span>
 									<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button>
 									<Button size="icon-xs" variant="ghost" aria-label="Afficher les champs" onclick={() => expandedRecords = { ...expandedRecords, [item.record.id]: !expandedRecords[item.record.id] }}><ChevronRight class="size-3" class:rotate-90={expandedRecords[item.record.id]} /></Button>
 								</div>
