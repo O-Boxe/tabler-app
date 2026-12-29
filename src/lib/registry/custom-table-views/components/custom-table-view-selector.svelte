@@ -6,7 +6,7 @@
 		customTableViews,
 		customTableViewTypes
 	} from '../custom-table-views-registry';
-	import { DEFAULT_CUSTOM_TABLE_VIEW_UUID } from '../custom-table-view-type';
+	import { getDefaultCustomTableViewUuid } from '../custom-table-view-type';
 
 	interface Props {
 		tableUuid: string;
@@ -16,7 +16,7 @@
 
 	let {
 		tableUuid,
-		value = $bindable(DEFAULT_CUSTOM_TABLE_VIEW_UUID),
+		value = $bindable(''),
 		onValueChange
 	}: Props = $props();
 
@@ -49,10 +49,10 @@
 		</Button>
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="start" class="min-w-48">
-		<DropdownMenu.Item onSelect={() => selectView(DEFAULT_CUSTOM_TABLE_VIEW_UUID)}>
+		<DropdownMenu.Item onSelect={() => selectView(getDefaultCustomTableViewUuid(tableUuid))}>
 			<Table2 class="size-4" />
 			<span>Vue par défaut</span>
-			{#if value === DEFAULT_CUSTOM_TABLE_VIEW_UUID || !selectedView}
+			{#if value === getDefaultCustomTableViewUuid(tableUuid) || !selectedView}
 				<Check class="ml-auto size-4" />
 			{/if}
 		</DropdownMenu.Item>
