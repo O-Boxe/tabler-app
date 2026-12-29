@@ -1,13 +1,16 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { get } from '#lib/api.js';
 	import { Check, ChevronDown, Plus, Table2 } from '@lucide/svelte';
-	import { selectedCustomTableViewUuid } from '../custom-table-views-registry';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 	import {
 		customTableViews,
-		customTableViewTypes
+		customTableViewTypes,
+		selectedCustomTableViewUuid
 	} from '../custom-table-views-registry';
 	import { getDefaultCustomTableViewUuid } from '../custom-table-view-type';
+	import CreateCustomTableViewDialog from './create-custom-table-view-dialog.svelte';
 
 	interface Props {
 		tableUuid: string;
@@ -23,6 +26,9 @@
 
 	const configuredViewsStore = customTableViews.selectAll();
 	const viewTypesStore = customTableViewTypes.selectAll();
+	let createDialogOpen = $state(false);
+	let selectedType = $state(null);
+	let loadingViews = $state(false);
 
 	$effect(() => {
 		const selectedUuid = $selectedCustomTableViewUuid;
@@ -36,7 +42,26 @@
 	let selectedDefinition = $derived(
 		selectedView ? $viewTypesStore.find((type) => type.type === selectedView.type) : null
 	);
-	let selectedLabel = $derived(selectedDefinition?.label ?? 'Vue par défaut');
+	let selectedLabel = $derived(selectedView?.name ?? selectedDefinition?.label ?? 'Vue par défaut');
+
+	async function loadSavedViews() {
+		loadingViews = true;
+		try {
+			const response = await get(`/custom-tables/${tableUuid}/saved-views`);
+			const views = Array.isArray(response) ? response : (response?.views ?? response?.data ?? []);
+			customTableViews.registerMany(views.map((view) => ({
+				uuid: view.uuid,
+				table_uuid: view.table_uuid ?? tableUuid,
+				type: view.view_type ?? view.type,
+				name: view.name,
+				props: view.config ?? view.props ?? {}
+			})));
+		} catch (error) {
+			console.error('Impossible de charger les vues enregistrées.', error);
+		} finally {
+			loadingViews = false;
+		}
+	}
 
 	function selectView(viewUuid: string) {
 		value = viewUuid;
@@ -44,17 +69,25 @@
 		onValueChange?.(viewUuid);
 	}
 
-	function createView(type: string) {
-		const viewUuid = crypto.randomUUID();
-		customTableViews.register({
-			uuid: viewUuid,
-			table_uuid: tableUuid,
-			type,
-			props: {}
-		});
-		selectView(viewUuid);
+	function chooseType(type: string) {
+		selectedType = $viewTypesStore.find((item) => item.type === type) ?? null;
+		createDialogOpen = Boolean(selectedType);
 	}
+
+	function handleCreated(view) {
+		customTableViews.register(view);
+		selectView(view.uuid);
+	}
+
+	onMount(loadSavedViews);
 </script>
+
+<CreateCustomTableViewDialog
+	bind:open={createDialogOpen}
+	{tableUuid}
+	definition={selectedType}
+	onCreated={handleCreated}
+/>
 
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger>
@@ -89,7 +122,7 @@
 					{:else}
 						<Table2 class="size-4" />
 					{/if}
-					<span>{definition?.label ?? view.type}</span>
+					<span>{view.name ?? definition?.label ?? view.type}</span>
 					{#if value === view.uuid}
 						<Check class="ml-auto size-4" />
 					{/if}
@@ -104,7 +137,7 @@
 			</DropdownMenu.SubTrigger>
 			<DropdownMenu.SubContent class="min-w-48">
 				{#each $viewTypesStore as type (type.type)}
-					<DropdownMenu.Item onSelect={() => createView(type.type)}>
+					<DropdownMenu.Item onSelect={() => chooseType(type.type)}>
 						{@const ViewIcon = type.icon}
 						<ViewIcon class="size-4" />
 						<span>{type.label}</span>
