@@ -33,7 +33,7 @@
 
 {#if view && table && viewType}
 	{@const ViewComponent = viewType.Component}
-	<ViewComponent {...view.props} {table} {viewUuid} />
+	<ViewComponent props={view.props} {table} {viewUuid} />
 {:else if view && !table}
 	<div class="flex min-h-32 items-center justify-center text-sm text-muted-foreground">
 		Le tableau associé à cette vue est introuvable.

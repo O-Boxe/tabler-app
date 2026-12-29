@@ -5,6 +5,7 @@
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { CalendarDate, getLocalTimeZone } from '@internationalized/date';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 	import CustomTableRecordCard from '#lib/registry/custom-tables/components/custom-table-record-card.svelte';
 	import CustomTableRecordDetailDialog from '#lib/registry/custom-tables/components/custom-table-record-detail-dialog.svelte';
@@ -20,6 +21,8 @@
 		LoaderCircle,
 		CalendarClock,
 		CalendarDays,
+		ArrowDownUp,
+		ArrowLeftRight
 	} from '@lucide/svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
@@ -36,6 +39,8 @@
 	);
 	let startFieldUuid = $state(props.start_field ?? null);
 	let endFieldUuid = $state(props.end_field ?? null);
+	let draftStartFieldUuid = $state(null);
+	let draftEndFieldUuid = $state(null);
 	let anchorDate = $state(new Date());
 	let calendarValue = $state(
 		new CalendarDate(anchorDate.getFullYear(), anchorDate.getMonth() + 1, anchorDate.getDate())
@@ -107,7 +112,14 @@
 			});
 		}
 	}
-
+	function configure() {
+		if (!draftStartFieldUuid || !draftEndFieldUuid || draftStartFieldUuid === draftEndFieldUuid)
+			return;
+		startFieldUuid = draftStartFieldUuid;
+		endFieldUuid = draftEndFieldUuid;
+		updateViewProps({ start_field: startFieldUuid, end_field: endFieldUuid });
+		loadRecords();
+	}
 	async function loadRecords() {
 		if (!startField || !endField) return;
 		loading = true;
@@ -238,7 +250,10 @@
 			new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + amount)
 		);
 	}
-
+	function setOrientation(mode) {
+		orientation = mode;
+		updateViewProps({ orientation: mode });
+	}
 	function handleChange(record, field, value) {
 		const actual = record.values?.[field.normalized_name];
 		if (actual === value || (actual == null && value === '')) {
@@ -299,7 +314,13 @@
 	onMount(() => {
 		resizeObserver = new ResizeObserver(() => updateStickyIndicators());
 		if (scrollContainer) resizeObserver.observe(scrollContainer);
-		if (hasConfiguration) loadRecords();
+		if (!startFieldUuid || !endFieldUuid) {
+			draftStartFieldUuid = startFieldUuid ?? dateTimeFields[0]?.uuid ?? null;
+			draftEndFieldUuid =
+				endFieldUuid ??
+				dateTimeFields.find((field) => field.uuid !== draftStartFieldUuid)?.uuid ??
+				null;
+		} else loadRecords();
 	});
 	$effect(() => {
 		scheduleItems;
@@ -310,11 +331,56 @@
 	onDestroy(() => resizeObserver?.disconnect());
 </script>
 
-{#if !hasConfiguration}
+{#if dateTimeFields.length < 2}
 	<div class="flex min-h-64 flex-col items-center justify-center gap-2 px-6 text-center">
 		<CalendarClock class="size-8 text-muted-foreground" />
-		<h3 class="text-sm font-medium">Vue planning non configurée</h3>
-		<p class="text-sm text-muted-foreground">Modifiez la vue pour choisir les champs Date et heure de début et de fin.</p>
+		<h3 class="text-sm font-medium">Deux champs Date et heure sont nécessaires</h3>
+		<p class="max-w-md text-sm text-muted-foreground">
+			Ajoutez un champ pour le début et un autre pour la fin de chaque événement afin de les
+			afficher dans le planning.
+		</p>
+	</div>
+{:else if !hasConfiguration}
+	<div class="flex min-h-64 flex-col items-center justify-center gap-4 px-6 text-center">
+		<div>
+			<h3 class="text-sm font-medium">Configurer le planning</h3>
+			<p class="mt-1 text-sm text-muted-foreground">
+				Choisissez les champs Date et heure qui définissent le début et la fin des événements.
+			</p>
+		</div>
+		<div class="flex w-full max-w-xl flex-wrap items-center justify-center gap-2">
+			<Select.Root type="single" bind:value={draftStartFieldUuid}>
+				<Select.Trigger class="w-52"
+					>{dateTimeFields.find((field) => field.uuid === draftStartFieldUuid)?.name ??
+						'Date et heure de début'}</Select.Trigger
+				>
+				<Select.Content
+					>{#each dateTimeFields as field (field.uuid)}<Select.Item
+							value={field.uuid}
+							disabled={field.uuid === draftEndFieldUuid}>{field.name}</Select.Item
+						>{/each}</Select.Content
+				>
+			</Select.Root>
+			<span class="text-xs text-muted-foreground">→</span>
+			<Select.Root type="single" bind:value={draftEndFieldUuid}>
+				<Select.Trigger class="w-52"
+					>{dateTimeFields.find((field) => field.uuid === draftEndFieldUuid)?.name ??
+						'Date et heure de fin'}</Select.Trigger
+				>
+				<Select.Content
+					>{#each dateTimeFields as field (field.uuid)}<Select.Item
+							value={field.uuid}
+							disabled={field.uuid === draftStartFieldUuid}>{field.name}</Select.Item
+						>{/each}</Select.Content
+				>
+			</Select.Root>
+			<Button
+				disabled={!draftStartFieldUuid ||
+					!draftEndFieldUuid ||
+					draftStartFieldUuid === draftEndFieldUuid}
+				onclick={configure}>Confirmer</Button
+			>
+		</div>
 	</div>
 {:else}
 	<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -365,6 +431,56 @@
 				</Popover.Root>
 				<h3 class="ml-1 truncate text-sm font-semibold capitalize">{dayLabel}</h3>
 			</div>
+			<div class="flex items-center gap-2">
+				<div class="flex items-center rounded-md border p-0.5" aria-label="Orientation du planning">
+					<Button
+						size="icon-xs"
+						variant={orientation === 'vertical' ? 'secondary' : 'ghost'}
+						aria-label="Affichage vertical"
+						onclick={() => setOrientation('vertical')}><ArrowDownUp class="size-3.5" /></Button
+					>
+					<Button
+						size="icon-xs"
+						variant={orientation === 'horizontal' ? 'secondary' : 'ghost'}
+						aria-label="Affichage horizontal"
+						onclick={() => setOrientation('horizontal')}><ArrowLeftRight class="size-3.5" /></Button
+					>
+				</div>
+				<Select.Root
+					type="single"
+					bind:value={startFieldUuid}
+					onValueChange={(value) => {
+						startFieldUuid = value;
+						updateViewProps({ start_field: value });
+						loadRecords();
+					}}
+				>
+					<Select.Trigger class="h-8 w-36 text-xs">{startField.name}</Select.Trigger>
+					<Select.Content
+						>{#each dateTimeFields as field (field.uuid)}<Select.Item
+								value={field.uuid}
+								disabled={field.uuid === endFieldUuid}>{field.name}</Select.Item
+							>{/each}</Select.Content
+					>
+				</Select.Root>
+				<span class="text-xs text-muted-foreground">→</span>
+				<Select.Root
+					type="single"
+					bind:value={endFieldUuid}
+					onValueChange={(value) => {
+						endFieldUuid = value;
+						updateViewProps({ end_field: value });
+						loadRecords();
+					}}
+				>
+					<Select.Trigger class="h-8 w-36 text-xs">{endField.name}</Select.Trigger>
+					<Select.Content
+						>{#each dateTimeFields as field (field.uuid)}<Select.Item
+								value={field.uuid}
+								disabled={field.uuid === startFieldUuid}>{field.name}</Select.Item
+							>{/each}</Select.Content
+					>
+				</Select.Root>
 			</div>
 		</div>
 		<div
