@@ -13,6 +13,7 @@
 	import Label from '#lib/components/ui/label/label.svelte';
 	import ChooseFieldTypeDialog from '#lib/registry/custom-table-fields/components/choose-field-type-dialog.svelte';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
+	import { constants as constantsRegistry } from '#lib/registry/constants/constant-registry.ts';
 	import type { CustomFieldType } from '#lib/registry/custom-table-fields/custom-table-field-type.ts';
 
 	type ConstantGroup = { uuid: string; name: string; normalized_name?: string; slug?: string };
@@ -84,6 +85,8 @@
 			]);
 			groups = loadedGroups ?? [];
 			constants = loadedConstants ?? [];
+			constantsRegistry.clear();
+			constantsRegistry.registerMany(constants);
 			const initialValues = Object.fromEntries(
 				constants.map((constant) => [constant.uuid, constant.value ?? null])
 			);
@@ -131,6 +134,8 @@
 		try {
 			await del(`/constant-groups/${group.uuid}`);
 			groups = groups.filter((item) => item.uuid !== group.uuid);
+			const removedConstants = constants.filter((constant) => constant.group_uuid === group.uuid);
+			for (const constant of removedConstants) constantsRegistry.unregister(constant.uuid);
 			constants = constants.filter((constant) => constant.group_uuid !== group.uuid);
 			if (selectedGroupId === group.uuid) selectedGroupId = null;
 			toast.success('Groupe supprimé');
@@ -169,6 +174,7 @@
 				props: fieldProps
 			});
 			constants = [...constants, constant];
+			constantsRegistry.register(constant);
 			const initialValue = constant.value ?? null;
 			constantValues = { ...constantValues, [constant.uuid]: initialValue };
 			savedConstantValues = { ...savedConstantValues, [constant.uuid]: initialValue };
@@ -185,6 +191,7 @@
 		try {
 			await del(`/constants/${constant.uuid}`);
 			constants = constants.filter((item) => item.uuid !== constant.uuid);
+			constantsRegistry.unregister(constant.uuid);
 			toast.success('Constante supprimée');
 		} catch (error) {
 			toast.error('Erreur !', { description: errorMessage(error) });
@@ -237,11 +244,13 @@
 				changedConstants.map((constant) => [constant.uuid, getConstantValue(constant)])
 			);
 			savedConstantValues = { ...savedConstantValues, ...savedValues };
-			constants = constants.map((constant) =>
-				Object.hasOwn(savedValues, constant.uuid)
+			constants = constants.map((constant) => {
+				const updated = Object.hasOwn(savedValues, constant.uuid)
 					? { ...constant, value: savedValues[constant.uuid] }
-					: constant
-			);
+					: constant;
+				if (updated !== constant) constantsRegistry.update(constant.uuid, { value: updated.value });
+				return updated;
+			});
 			toast.success('Valeurs enregistrées');
 		} catch (error) {
 			toast.error('Erreur !', { description: errorMessage(error) });
