@@ -107,14 +107,7 @@
 			});
 		}
 	}
-	function configure() {
-		if (!draftStartFieldUuid || !draftEndFieldUuid || draftStartFieldUuid === draftEndFieldUuid)
-			return;
-		startFieldUuid = draftStartFieldUuid;
-		endFieldUuid = draftEndFieldUuid;
-		updateViewProps({ start_field: startFieldUuid, end_field: endFieldUuid });
-		loadRecords();
-	}
+
 	async function loadRecords() {
 		if (!startField || !endField) return;
 		loading = true;
@@ -245,10 +238,7 @@
 			new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + amount)
 		);
 	}
-	function setOrientation(mode) {
-		orientation = mode;
-		updateViewProps({ orientation: mode });
-	}
+
 	function handleChange(record, field, value) {
 		const actual = record.values?.[field.normalized_name];
 		if (actual === value || (actual == null && value === '')) {
@@ -375,25 +365,7 @@
 				</Popover.Root>
 				<h3 class="ml-1 truncate text-sm font-semibold capitalize">{dayLabel}</h3>
 			</div>
-			<div class="flex items-center gap-2">
-				<span class="text-xs text-muted-foreground">→</span>
-				<Select.Root
-					type="single"
-					bind:value={endFieldUuid}
-					onValueChange={(value) => {
-						endFieldUuid = value;
-						updateViewProps({ end_field: value });
-						loadRecords();
-					}}
-				>
-					<Select.Trigger class="h-8 w-36 text-xs">{endField.name}</Select.Trigger>
-					<Select.Content
-						>{#each dateTimeFields as field (field.uuid)}<Select.Item
-								value={field.uuid}
-								disabled={field.uuid === startFieldUuid}>{field.name}</Select.Item
-							>{/each}</Select.Content
-					>
-				</Select.Root>
+			<div></div>
 			</div>
 		</div>
 		<div
