@@ -112,7 +112,7 @@
 
 	function handleBoardScroll(event) {
 		const element = event.currentTarget;
-		if (element.scrollHeight - element.scrollTop - element.clientHeight >= 160) return;
+		if (element.scrollHeight - element.scrollTop - element.clientHeight > 24) return;
 
 		for (const option of selectedField?.props?.options ?? []) {
 			const state = columnStates[getColumnKey(option)];
@@ -243,12 +243,12 @@
 {:else}
 	<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
 		<div class="min-h-0 flex-1 overflow-auto p-3 pt-0" onscroll={handleBoardScroll}>
-			<div class="flex w-max min-w-full items-start gap-3">
+			<div class="flex min-h-full w-max min-w-full items-stretch gap-3">
                 {#each (selectedField.props?.options ?? []) as option, index}
                     {@const columnKey = getColumnKey(option)}
                     {@const columnState = columnStates[columnKey] ?? { records: [], total: 0, loading: false, initialized: false }}
                     {@const columnRows = columnState.records}
-					<section class="min-h-full flex w-72 shrink-0 flex-col rounded-lg border bg-muted/30 mt-3 overflow-clip">
+					<section class="flex min-h-full w-72 shrink-0 flex-col self-stretch rounded-lg border bg-muted/30 mt-3 overflow-clip">
 						<header class="sticky top-0 z-10 flex items-center justify-between border-b bg-background px-3 py-2">
 							<h3 class="min-w-0 truncate text-sm font-medium">
 								<span class={`inline-flex max-w-full items-center rounded-md px-2 py-0.5 text-xs font-medium ${getColor(String(optionValue(option)))}`}>{optionLabel(option)}</span>
@@ -259,7 +259,7 @@
 								<span class="text-xs text-muted-foreground">{columnState.total}</span>
 							{/if}
 						</header>
-						<div class="flex min-h-24 flex-col gap-2 p-2">
+						<div class="flex min-h-24 flex-1 flex-col gap-2 p-2">
 							{#each columnRows as row (String(row.id))}
 								<article class="min-w-0 rounded-md border bg-background p-2 shadow-sm">
 									{#if displayMode === 'compact'}
