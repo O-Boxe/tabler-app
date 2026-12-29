@@ -365,7 +365,6 @@
 				</Popover.Root>
 				<h3 class="ml-1 truncate text-sm font-semibold capitalize">{dayLabel}</h3>
 			</div>
-			<div></div>
 			</div>
 		</div>
 		<div
