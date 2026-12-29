@@ -227,8 +227,8 @@
 						<div class="pointer-events-none border-b border-l border-dashed border-muted" style="grid-row: {hour + 1}; grid-column: 2 / -1;"></div>
 					{/each}
 					{#each scheduleItems as item (String(item.record.id))}
-						{@const colors = ['border-blue-300 bg-blue-100/80 text-blue-950 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-100', 'border-emerald-300 bg-emerald-100/80 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100', 'border-violet-300 bg-violet-100/80 text-violet-950 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-100', 'border-amber-300 bg-amber-100/80 text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100', 'border-rose-300 bg-rose-100/80 text-rose-950 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-100']}
-						<div class={`z-10 min-w-0 self-stretch rounded-md border px-2 py-1 shadow-sm ${colors[item.index % colors.length]}`} style="grid-row: {item.startHour + 1} / {item.endHour + 1}; grid-column: {item.lane + 2};">
+						{@const colors = ['bg-blue-100/80 text-blue-950 dark:bg-blue-950/60 dark:text-blue-100', 'bg-emerald-100/80 text-emerald-950 dark:bg-emerald-950/60 dark:text-emerald-100', 'bg-violet-100/80 text-violet-950 dark:bg-violet-950/60 dark:text-violet-100', 'bg-amber-100/80 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100', 'bg-rose-100/80 text-rose-950 dark:bg-rose-950/60 dark:text-rose-100']}
+						<div class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`} style="grid-row: {item.startHour + 1} / {item.endHour + 1}; grid-column: {item.lane + 2};">
 							{#if displayMode === 'card'}
 								<div class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="mb-0.5 text-[10px] font-semibold">{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button></div>
 							{:else}
@@ -249,8 +249,8 @@
 							<div class="pointer-events-none border-r border-dashed border-muted" style="grid-column: {hour + 1}; grid-row: 1 / -1;"></div>
 						{/each}
 						{#each scheduleItems as item (String(item.record.id))}
-							{@const colors = ['border-blue-300 bg-blue-100/80 text-blue-950 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-100', 'border-emerald-300 bg-emerald-100/80 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100', 'border-violet-300 bg-violet-100/80 text-violet-950 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-100', 'border-amber-300 bg-amber-100/80 text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100', 'border-rose-300 bg-rose-100/80 text-rose-950 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-100']}
-							<div class={`z-10 min-w-0 self-stretch rounded-md border px-2 py-1 shadow-sm ${colors[item.index % colors.length]}`} style="grid-column: {item.startHour + 1} / {item.endHour + 1}; grid-row: {item.lane + 1};">
+							{@const colors = ['bg-blue-100/80 text-blue-950 dark:bg-blue-950/60 dark:text-blue-100', 'bg-emerald-100/80 text-emerald-950 dark:bg-emerald-950/60 dark:text-emerald-100', 'bg-violet-100/80 text-violet-950 dark:bg-violet-950/60 dark:text-violet-100', 'bg-amber-100/80 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100', 'bg-rose-100/80 text-rose-950 dark:bg-rose-950/60 dark:text-rose-100']}
+							<div class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`} style="grid-column: {item.startHour + 1} / {item.endHour + 1}; grid-row: {item.lane + 1};">
 								{#if displayMode === 'card'}
 									<div class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="mb-0.5 text-[10px] font-semibold">{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button></div>
 								{:else}
