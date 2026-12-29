@@ -12,7 +12,7 @@
 		onChange
 	}: {
 		fieldType: CustomFieldType<any, any>;
-		tableUuid?: string;
+		tableUuid?: string | null;
 		config: Record<string, unknown>;
 		onChange: (config: Record<string, unknown>) => void;
 	} = $props();
