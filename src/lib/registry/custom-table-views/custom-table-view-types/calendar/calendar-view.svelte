@@ -316,7 +316,7 @@
 					<div
 						class={`min-h-32 min-w-0 border-r border-b p-1.5 ${calendarMode === 'week' ? 'min-h-0' : ''} ${calendarMode === 'month' && date.getMonth() !== anchorDate.getMonth() ? 'bg-muted/20' : ''}`}
 					>
-						<div class="sticky top-0 z-10 mb-1 flex items-center justify-between bg-background/95 px-1 py-1 backdrop-blur">
+						<div class="sticky top-[33px] z-10 mb-1 flex items-center justify-between bg-background/95 px-1 py-1 backdrop-blur">
 							<span
 								class={`text-xs ${key === dateKey(new Date()) ? 'flex size-6 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground' : 'text-muted-foreground'}`}
 								>{date.getDate()}</span
@@ -360,7 +360,7 @@
 											>
 										</div>
 									{:else}
-										<div class="sticky top-[33px] flex min-w-0 items-center gap-1 rounded-sm bg-inherit p-1 z-3">
+										<div class="sticky top-[57px] flex min-w-0 items-center gap-1 rounded-sm bg-inherit p-1 z-3">
 											<span class="min-w-0 flex-1 truncate text-[10px] text-muted-foreground"
 												>#{record.id} {formatEventTime(record)}</span
 											>
