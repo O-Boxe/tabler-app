@@ -7,7 +7,7 @@
 	import { localizeHref, path } from '#lib/path.js';
 	import { toast } from 'svelte-sonner';
 	import {
-		Settings2, Edit, Link2, DoorOpen, FileTextSparkles, CircleGauge,
+		Settings2, Edit, Link2, DoorOpen, FileTextSparkles, CircleGauge, Database,
 		Filter, Download, FileDown, CopyPlus, Eraser, Trash2, Plus
 	} from '@lucide/svelte';
 	import ChooseFieldTypeDialog from '#lib/registry/custom-table-fields/components/choose-field-type-dialog.svelte';
@@ -23,6 +23,7 @@
 	import CsvExportDialog from '#lib/registry/custom-tables/components/csv-export-dialog.svelte';
 	import DuplicateTableDialog from '#lib/registry/custom-tables/components/duplicate-table-dialog.svelte';
 	import FilterPerformanceDialog from '../custom-table-view-types/database-table/filter-performance-dialog.svelte';
+	import WritePerformanceDialog from '../custom-table-view-types/database-table/write-performance-dialog.svelte';
 	import PdfProjectionMappingsDialog from '#lib/registry/pdf-editor/variables/pdf-projection-mappings-dialog.svelte';
 
 	let {
@@ -44,6 +45,7 @@
 	let portalOpen = $state(false);
 	let pdfOpen = $state(false);
 	let performanceOpen = $state(false);
+	let writePerformanceOpen = $state(false);
 	let importOpen = $state(false);
 	let exportOpen = $state(false);
 	let duplicateOpen = $state(false);
@@ -151,6 +153,7 @@
 		<DropdownMenu.Sub>
 			<DropdownMenu.SubTrigger><CircleGauge />Performance</DropdownMenu.SubTrigger>
 			<DropdownMenu.SubContent>
+				<DropdownMenu.Item onclick={() => (writePerformanceOpen = true)}><Database />Écritures</DropdownMenu.Item>
 				<DropdownMenu.Item onclick={() => (performanceOpen = true)}><Filter />Filtres</DropdownMenu.Item>
 			</DropdownMenu.SubContent>
 		</DropdownMenu.Sub>
@@ -231,6 +234,7 @@
 <CsvExportDialog bind:open={exportOpen} table_uuid={table.uuid} table_name={table.plural_name} current_filter={current_filter} />
 <DuplicateTableDialog bind:open={duplicateOpen} table_uuid={table.uuid} />
 <FilterPerformanceDialog bind:open={performanceOpen} table_uuid={table.uuid} table_name={table.plural_name} />
+<WritePerformanceDialog bind:open={writePerformanceOpen} table_uuid={table.uuid} table_name={table.plural_name} />
 <PdfProjectionMappingsDialog mode="uuid" table_uuid={table.uuid} allowConstants={true} bind:open={pdfOpen} />
 <ChooseFieldTypeDialog bind:open={chooseFieldOpen} onSelectFieldType={selectFieldType} />
 <CreateFieldDialog tableUuid={page.params.table_uuid} bind:open={createFieldOpen} field={targetField} fields={table.custom_fields ?? []} {fieldType} />
