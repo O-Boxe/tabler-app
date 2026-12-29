@@ -415,8 +415,11 @@
 						<Calendar
 							type="single"
 							bind:value={calendarValue}
+							locale="fr-FR"
 							captionLayout="dropdown"
 							onValueChange={(val) => {
+								if (!val) return;
+								setAnchorDate(val.toDate(getLocalTimeZone()));
 								datePickerOpen = false;
 							}}
 						/>
