@@ -622,7 +622,7 @@
 									onclick={() => scrollToEvent(item.record.id)}
 								></button>
 								<div
-									class="pointer-events-none absolute top-1/2 left-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground group-hover:block"
+									class="pointer-events-none absolute top-5 left-5 z-50 hidden w-72 rounded-md border bg-background p-2 text-foreground group-hover:block"
 									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
 										item.index % 5
 									]}"
@@ -649,14 +649,14 @@
 							]}
 							<div class="group relative">
 								<button
-									class="h-7 w-1.5 {i === rightIndicators.length - 1
+									class="h-7 w-1.5 {i === 0
 										? 'rounded-l-md'
 										: 'rounded-none'} {colors[item.index % colors.length]} shadow-sm"
 									aria-label="Afficher l'événement #{item.record.id}"
 									onclick={() => scrollToEvent(item.record.id)}
 								></button>
 								<div
-									class="pointer-events-none absolute top-1/2 right-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground group-hover:block"
+									class="pointer-events-none absolute top-5 right-5 z-50 hidden w-72 rounded-md border bg-background p-2 text-foreground group-hover:block"
 									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
 										item.index % 5
 									]}"
