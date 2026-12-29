@@ -8,6 +8,7 @@
 	import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
 	import { constants } from '#lib/registry/constants/constant-registry';
 	import { customTables } from '../custom-tables-registry';
+	import { customTableFields } from '#lib/registry/custom-table-fields/custom-table-fields-registry.ts';
 
 	type FieldScope = { fields: CustomTableField[]; prefix: string; depth: number };
 	const MAX_RELATION_DEPTH = 7;
@@ -93,9 +94,9 @@
 			: isObject ? Object.entries(value as Record<string, unknown>) : []
 	);
 	const options = $derived(inheritedScopes);
-	function resolveBindingLabel(binding: string): string {
+	function resolveLabel(binding: string): string {
 		// Les constantes utilisent le préfixe bind: et ne sont pas résolues comme des champs.
-		if (binding.startsWith('bind:')) return binding;
+		if (binding.startsWith('bind:')) return resolveBindingLabel(binding);
 
 		const identifier = binding.split('.').filter(Boolean).at(-1);
 		if (!identifier) return binding;
@@ -103,7 +104,37 @@
 		return customTableFields.get(identifier)?.name ?? binding;
 	}
 
-	const triggerLabel = $derived(typeof value === 'string' ? resolveBindingLabel(value) : 'Sélectionner un champ…');
+	const constantItems = constants.selectAll();
+	const customTablesList = customTables.selectAll();
+    
+    function resolveBindingLabel(binding: string): string {
+		if (!binding.startsWith('bind:')) return binding;
+
+		const identifier = binding.slice('bind:'.length).split('.').filter(Boolean).at(-1);
+		if (!identifier) return binding;
+
+		const constant = $constantItems.find(
+			(item) => item.uuid === identifier || item.normalized_name === identifier
+		);
+		if (constant) return constant.name;
+
+		const knownFields: CustomTableField[] = [
+			...fields,
+			...inheritedScopes.flatMap((scope) => scope.fields),
+			...$customTablesList.flatMap((table) => table.custom_fields ?? [])
+		];
+		const visited = new Set<string>();
+		for (let index = 0; index < knownFields.length; index += 1) {
+			const field = knownFields[index];
+			if (!field || visited.has(field.uuid)) continue;
+			visited.add(field.uuid);
+			if (field.uuid === identifier || field.normalized_name === identifier) return field.name;
+			knownFields.push(...getChildFields(field));
+		}
+		return binding;
+	}
+
+	const triggerLabel = $derived(typeof value === 'string' ? resolveLabel(value) : 'Sélectionner un champ…');
 
 	let expanded = $state(true);
 
