@@ -1,0 +1,313 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { get, put } from '#lib/api.js';
+	import Button from '#lib/components/ui/button/button.svelte';
+	import * as Select from '#lib/components/ui/select/index.js';
+	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
+	import CustomTableRecordCard from '#lib/registry/custom-tables/components/custom-table-record-card.svelte';
+	import CustomTableRecordDetailDialog from '#lib/registry/custom-tables/components/custom-table-record-detail-dialog.svelte';
+	import UnsavedChangesBar from '../../components/unsaved-changes-bar.svelte';
+	import TableSettingsDropdown from '../../components/table-settings-dropdown.svelte';
+	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
+	import { customTableViews } from '../../custom-table-views-registry';
+	import { CalendarDays, ChevronLeft, ChevronRight, Eye, Filter, X, Pencil, CreditCard, LoaderCircle } from '@lucide/svelte';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
+	import { constants } from '#lib/registry/constants/constant-registry.ts';
+	import { createFilterGroup, parseApiFilter, serializeApiFilter } from '#lib/registry/custom-tables/components/advanced-filter-types.ts';
+
+	let { table, props = {}, viewUuid } = $props();
+	const dateFields = $derived(table.custom_fields.filter((field) => field.field_type === 'date' || field.field_type === 'date_time'));
+	let selectedFieldUuid = $state(props.date_field ?? null);
+	let draftFieldUuid = $state(null);
+	let displayMode = $state(props.display_mode === 'edit' ? 'edit' : 'card');
+	let calendarMode = $state(props.calendar_mode === 'week' ? 'week' : 'month');
+	let anchorDate = $state(new Date());
+	let records = $state([]);
+	let loading = $state(false);
+	let edited = $state({});
+	let saving = $state(false);
+	let detailOpen = $state(false);
+	let selectedRecordId = $state(null);
+	let advancedFilterOpen = $state(false);
+	let advancedFilterEnabled = $state(Boolean(props.advanced_filter));
+	let advancedFilter = $state(props.advanced_filter ?? null);
+	let draftAdvancedFilter = $state(createFilterGroup());
+	const allConstants = constants.selectAll();
+	const bindableValues = $derived(($allConstants ?? []).map((constant) => ({ field_type: constant.field_type, bind_type: 'constant', name: constant.name, uuid: constant.uuid })));
+	const selectedField = $derived(dateFields.find((field) => field.uuid === selectedFieldUuid) ?? null);
+	let ctx = $state({
+		limit: 50,
+		pageSizeOptions: [10, 25, 50, 100],
+		setLimit: async (limit) => { ctx.limit = limit; await loadRecords(); }
+	});
+
+	function startOfDay(date) { return new Date(date.getFullYear(), date.getMonth(), date.getDate()); }
+	function addDays(date, amount) { const next = new Date(date); next.setDate(next.getDate() + amount); return next; }
+	function dateKey(date) {
+		return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+	}
+	function parseRecordDate(value) {
+		if (!value) return null;
+		const parsed = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+		return Number.isNaN(parsed.getTime()) ? null : parsed;
+	}
+	function recordDateKey(record) {
+		const date = parseRecordDate(record.values?.[selectedField.normalized_name]);
+		return date ? dateKey(date) : null;
+	}
+	function getVisibleDates() {
+		if (calendarMode === 'week') {
+			const first = startOfDay(anchorDate);
+			first.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+			return Array.from({ length: 7 }, (_, index) => addDays(first, index));
+		}
+		const firstOfMonth = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
+		const first = addDays(firstOfMonth, -((firstOfMonth.getDay() + 6) % 7));
+		return Array.from({ length: 42 }, (_, index) => addDays(first, index));
+	}
+	const visibleDates = $derived(getVisibleDates());
+	const visibleRecords = $derived.by(() => {
+		const grouped = {};
+		for (const record of records) {
+			const key = recordDateKey(record);
+			if (key) (grouped[key] ??= []).push(record);
+		}
+		return grouped;
+	});
+	const periodLabel = $derived(calendarMode === 'week'
+		? (() => {
+			const first = visibleDates[0], last = visibleDates[6];
+			return first.getMonth() === last.getMonth()
+				? `${first.getDate()} – ${last.getDate()} ${last.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`
+				: `${first.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} – ${last.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+		})()
+		: anchorDate.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }));
+
+	function rangeValue(date, end = false) {
+		if (selectedField.field_type === 'date') return dateKey(date);
+		const boundary = new Date(date.getFullYear(), date.getMonth(), date.getDate(), end ? 23 : 0, end ? 59 : 0, end ? 59 : 0, end ? 999 : 0);
+		return boundary.toISOString();
+	}
+	async function loadRecords() {
+		if (!selectedField) return;
+		loading = true;
+		try {
+			const first = visibleDates[0], last = visibleDates[visibleDates.length - 1];
+			const clauses = [{ [selectedField.normalized_name]: { gte: rangeValue(first), lte: rangeValue(last, true) } }];
+			if (advancedFilterEnabled && advancedFilter) clauses.push(advancedFilter);
+			const all = [];
+			let offset = 0;
+			while (true) {
+				const response = await get(`/custom-tables/${table.uuid}/records`, {
+					params: { offset, limit: 100, '$filters': JSON.stringify({ $and: clauses }) }
+				});
+				const page = response.records ?? [];
+				all.push(...page);
+				offset += page.length;
+				if (page.length < 100 || all.length >= (response.total ?? 0)) break;
+			}
+			records = all;
+		} catch (error) {
+			console.error('Impossible de charger les enregistrements du calendrier.', error);
+		} finally { loading = false; }
+	}
+	function updateViewProps(nextProps) {
+		props = { ...props, ...nextProps };
+		if (viewUuid && !viewUuid.startsWith('default:')) customTableViews.update(viewUuid, { props });
+	}
+	function confirmField() {
+		if (!draftFieldUuid) return;
+		selectedFieldUuid = draftFieldUuid;
+		updateViewProps({ date_field: draftFieldUuid });
+		queueMicrotask(loadRecords);
+	}
+	function setDisplayMode(mode) { displayMode = mode; updateViewProps({ display_mode: mode }); }
+	function setCalendarMode(mode) { calendarMode = mode; updateViewProps({ calendar_mode: mode }); }
+	function navigatePeriod(direction) {
+		anchorDate = calendarMode === 'week'
+			? addDays(anchorDate, direction * 7)
+			: new Date(anchorDate.getFullYear(), anchorDate.getMonth() + direction, 1);
+		loadRecords();
+	}
+	function handleChange(record, field, value) {
+		const actual = record.values?.[field.normalized_name];
+		if (actual === value || (actual == null && value === '')) {
+			if (edited[record.id]) {
+				const next = { ...edited[record.id] };
+				delete next[field.normalized_name];
+				edited = { ...edited, [record.id]: next };
+			}
+			return;
+		}
+		edited = { ...edited, [record.id]: { ...(edited[record.id] ?? {}), [field.normalized_name]: value } };
+	}
+	async function saveChanges() {
+		if (saving) return;
+		saving = true;
+		try {
+			await Promise.all(Object.entries(edited).filter(([, values]) => Object.keys(values).length).map(([id, values]) => put(`/custom-tables/${table.uuid}/records/${id}`, values)));
+			edited = {};
+			await loadRecords();
+		} finally { saving = false; }
+	}
+	function openAdvancedFilterDialog() {
+		draftAdvancedFilter = advancedFilter ? parseApiFilter(advancedFilter, table.custom_fields, $allConstants ?? []) : createFilterGroup();
+		advancedFilterOpen = true;
+	}
+	async function applyAdvancedFilter() {
+		advancedFilter = serializeApiFilter(draftAdvancedFilter, table.custom_fields, $allConstants ?? []);
+		advancedFilterEnabled = Boolean(advancedFilter);
+		updateViewProps({ advanced_filter: advancedFilter });
+		advancedFilterOpen = false;
+		await loadRecords();
+	}
+	async function disableAdvancedFilter() {
+		advancedFilter = null;
+		advancedFilterEnabled = false;
+		updateViewProps({ advanced_filter: null });
+		await loadRecords();
+	}
+	function openRecord(recordId) { selectedRecordId = recordId; detailOpen = true; }
+	function formatEventTime(record) {
+		if (selectedField?.field_type !== 'date_time') return '';
+		const date = parseRecordDate(record.values?.[selectedField.normalized_name]);
+		return date ? date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+	}
+	onMount(() => {
+		if (!selectedFieldUuid && dateFields[0]) draftFieldUuid = dateFields[0].uuid;
+		else loadRecords();
+	});
+	$effect(() => {
+		if (selectedField && visibleDates.length) loadRecords();
+	});
+</script>
+
+{#if !dateFields.length}
+	<div class="flex min-h-64 flex-col items-center justify-center gap-2 px-6 text-center">
+		<CalendarDays class="size-8 text-muted-foreground" />
+		<h3 class="text-sm font-medium">Un champ Date ou Date et heure est nécessaire</h3>
+		<p class="max-w-md text-sm text-muted-foreground">Ajoutez un champ de type Date ou Date et heure à cette table pour afficher ses enregistrements dans le calendrier.</p>
+	</div>
+{:else if !selectedField}
+	<div class="flex min-h-64 flex-col items-center justify-center gap-3 px-6 text-center">
+		<div>
+			<h3 class="text-sm font-medium">Configurer le calendrier</h3>
+			<p class="mt-1 text-sm text-muted-foreground">Choisissez le champ qui détermine la date de chaque événement.</p>
+		</div>
+		<div class="flex w-full max-w-sm items-center gap-2">
+			<Select.Root type="single" bind:value={draftFieldUuid}>
+				<Select.Trigger class="flex-1">{dateFields.find((field) => field.uuid === draftFieldUuid)?.name ?? 'Sélectionner un champ date'}</Select.Trigger>
+				<Select.Content>
+					{#each dateFields as field (field.uuid)}
+						<Select.Item value={field.uuid}>{field.name} · {field.field_type === 'date_time' ? 'Date et heure' : 'Date'}</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+			<Button disabled={!draftFieldUuid} onclick={confirmField}>Confirmer</Button>
+		</div>
+	</div>
+{:else}
+	<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+		<div class="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+			<div class="flex min-w-0 items-center gap-2">
+				<Button size="icon-sm" variant="outline" aria-label="Période précédente" onclick={() => navigatePeriod(-1)}><ChevronLeft class="size-4" /></Button>
+				<Button size="icon-sm" variant="outline" aria-label="Période suivante" onclick={() => navigatePeriod(1)}><ChevronRight class="size-4" /></Button>
+				<Button size="sm" variant="outline" onclick={() => { anchorDate = new Date(); loadRecords(); }}>Aujourd’hui</Button>
+				<h3 class="ml-1 truncate text-sm font-semibold capitalize">{periodLabel}</h3>
+			</div>
+			<div class="flex items-center gap-2">
+				<Select.Root type="single" bind:value={selectedFieldUuid} onValueChange={(value) => { selectedFieldUuid = value; updateViewProps({ date_field: value }); loadRecords(); }}>
+					<Select.Trigger class="h-8 w-40 text-xs">{selectedField.name}</Select.Trigger>
+					<Select.Content>
+						{#each dateFields as field (field.uuid)}
+							<Select.Item value={field.uuid}>{field.name}</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
+				<div class="flex items-center rounded-md border p-0.5">
+					<Button size="xs" variant={calendarMode === 'week' ? 'secondary' : 'ghost'} onclick={() => setCalendarMode('week')}>Semaine</Button>
+					<Button size="xs" variant={calendarMode === 'month' ? 'secondary' : 'ghost'} onclick={() => setCalendarMode('month')}>Mois</Button>
+				</div>
+			</div>
+		</div>
+		<div class="min-h-0 flex-1 overflow-auto p-3">
+			<div class="grid grid-cols-7 overflow-hidden rounded-lg border">
+				{#each ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'] as weekday}
+					<div class="border-b bg-muted/40 px-2 py-2 text-center text-xs font-medium text-muted-foreground">{weekday}</div>
+				{/each}
+				{#each visibleDates as date (dateKey(date))}
+					{@const key = dateKey(date)}
+					{@const dayRecords = visibleRecords[key] ?? []}
+					<div class={`min-h-32 min-w-0 border-b border-r p-1.5 ${calendarMode === 'month' && date.getMonth() !== anchorDate.getMonth() ? 'bg-muted/20' : ''}`}>
+						<div class="mb-1 flex items-center justify-between px-1">
+							<span class={`text-xs ${key === dateKey(new Date()) ? 'flex size-6 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground' : 'text-muted-foreground'}`}>{date.getDate()}</span>
+							{#if dayRecords.length}<span class="text-[10px] text-muted-foreground">{dayRecords.length}</span>{/if}
+						</div>
+						<div class="flex min-w-0 flex-col gap-1">
+							{#each dayRecords as record (String(record.id))}
+								<div class="group min-w-0 rounded-md border bg-background p-1.5">
+									{#if displayMode === 'card'}
+										<div class="flex min-w-0 items-start gap-1">
+										<div class="min-w-0 flex-1">
+											{#if formatEventTime(record)}<div class="mb-0.5 text-[10px] font-medium text-muted-foreground">{formatEventTime(record)}</div>{/if}
+											<CustomTableRecordCard tableUuid={table.uuid} record={record} />
+										</div>
+										<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(record.id)}><Eye class="size-3" /></Button>
+									</div>
+									{:else}
+										<div class="mb-1 flex items-center gap-1">
+											<span class="min-w-0 flex-1 truncate text-[10px] text-muted-foreground">#{record.id} {formatEventTime(record)}</span>
+											<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(record.id)}><Eye class="size-3" /></Button>
+										</div>
+										<div class="flex flex-col gap-1.5">
+											{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}
+												{@const fieldType = customTableFieldTypes.get(field.field_type)}
+												{#if fieldType?.InputComponent}
+													{@const InputComponent = fieldType.InputComponent}
+													<div class="min-w-0">
+														<div class="mb-0.5 text-[10px] text-muted-foreground">{field.name}</div>
+														<InputComponent config={field.props ?? {}} value={Object.hasOwn(edited[record.id] ?? {}, field.normalized_name) ? edited[record.id][field.normalized_name] : (record.values?.[field.normalized_name] ?? null)} table_uuid={field.table_uuid} required={field.is_required} onChange={(value) => handleChange(record, field, value)} />
+													</div>
+												{/if}
+											{/each}
+										</div>
+									{/if}
+								</div>
+							{/each}
+						</div>
+					</div>
+				{/each}
+			</div>
+			{#if loading}<div class="flex justify-center py-3 text-xs text-muted-foreground"><LoaderCircle class="mr-2 size-3.5 animate-spin" />Chargement du calendrier…</div>{:else if records.length === 0}<div class="py-8 text-center text-sm text-muted-foreground">Aucun enregistrement sur cette période.</div>{/if}
+		</div>
+		<UnsavedChangesBar hasChanges={Object.values(edited).some((values) => Object.keys(values).length > 0)} {saving} onCancel={() => (edited = {})} onSave={saveChanges} />
+		<div class="grid grid-cols-3 items-center border-t bg-background p-1">
+			<div class="flex min-w-0 items-center gap-2">
+				<TableSettingsDropdown {table} onReload={loadRecords} />
+				<h5 class="truncate text-sm font-medium">{table.plural_name}</h5>
+				<span class="hidden text-xs text-muted-foreground sm:inline">{records.length} enregistrements</span>
+			</div>
+			<div class="flex items-center justify-center gap-2">
+				<Button size="xs" variant={advancedFilterEnabled ? 'secondary' : 'outline'} onclick={openAdvancedFilterDialog}><Filter class="size-3" />Filtres avancés</Button>
+				{#if advancedFilterEnabled}<Button size="icon-xs" variant="outline" aria-label="Désactiver les filtres avancés" onclick={disableAdvancedFilter}><X class="size-3" /></Button>{/if}
+				<ViewRowCountControl {ctx} />
+			</div>
+			<div class="flex items-center justify-end">
+				<div class="flex items-center rounded-md border p-0.5">
+					<Button size="icon-xs" variant={displayMode === 'card' ? 'secondary' : 'ghost'} aria-label="Mode cartes" onclick={() => setDisplayMode('card')}><CreditCard class="size-3.5" /></Button>
+					<Button size="icon-xs" variant={displayMode === 'edit' ? 'secondary' : 'ghost'} aria-label="Mode édition" onclick={() => setDisplayMode('edit')}><Pencil class="size-3.5" /></Button>
+				</div>
+			</div>
+		</div>
+	</div>
+{/if}
+
+<Dialog.Root bind:open={advancedFilterOpen}>
+	<Dialog.Content class="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
+		<Dialog.Header><Dialog.Title>Filtres avancés</Dialog.Title><Dialog.Description>Les conditions sont appliquées aux enregistrements de la période affichée.</Dialog.Description></Dialog.Header>
+		<AdvancedFilter tableUuid={table.uuid} filter={draftAdvancedFilter} {bindableValues} onChange={(filter) => (draftAdvancedFilter = filter)} />
+		<Dialog.Footer><Button variant="outline" onclick={() => (advancedFilterOpen = false)}>Annuler</Button><Button onclick={applyAdvancedFilter}>Appliquer</Button></Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
+<CustomTableRecordDetailDialog bind:open={detailOpen} table={table} recordId={selectedRecordId} />
