@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import { get, put } from '#lib/api.js';
 	import Button from '#lib/components/ui/button/button.svelte';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 	import CustomTableRecordCard from '#lib/registry/custom-tables/components/custom-table-record-card.svelte';
 	import CustomTableRecordDetailDialog from '#lib/registry/custom-tables/components/custom-table-record-detail-dialog.svelte';
@@ -36,7 +35,6 @@
 		)
 	);
 	let selectedFieldUuid = $state(props.date_field ?? null);
-	let draftFieldUuid = $state(null);
 	let displayMode = $state(props.display_mode === 'card' ? 'card' : 'edit');
 	let calendarMode = $state(props.calendar_mode === 'week' ? 'week' : 'month');
 	let anchorDate = $state(new Date());
@@ -249,47 +247,14 @@
 		const date = parseRecordDate(record.values?.[selectedField.normalized_name]);
 		return date ? date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
 	}
-	onMount(() => {
-		if (!selectedFieldUuid && dateFields[0]) draftFieldUuid = dateFields[0].uuid;
-		else loadRecords();
-	});
+	onMount(() => { if (selectedField) loadRecords(); });
 </script>
 
-{#if !dateFields.length}
+{#if !selectedField}
 	<div class="flex min-h-64 flex-col items-center justify-center gap-2 px-6 text-center">
 		<CalendarDays class="size-8 text-muted-foreground" />
-		<h3 class="text-sm font-medium">Un champ Date ou Date et heure est nécessaire</h3>
-		<p class="max-w-md text-sm text-muted-foreground">
-			Ajoutez un champ de type Date ou Date et heure à cette table pour afficher ses enregistrements
-			dans le calendrier.
-		</p>
-	</div>
-{:else if !selectedField}
-	<div class="flex min-h-64 flex-col items-center justify-center gap-3 px-6 text-center">
-		<div>
-			<h3 class="text-sm font-medium">Configurer le calendrier</h3>
-			<p class="mt-1 text-sm text-muted-foreground">
-				Choisissez le champ qui détermine la date de chaque événement.
-			</p>
-		</div>
-		<div class="flex w-full max-w-sm items-center gap-2">
-			<Select.Root type="single" bind:value={draftFieldUuid}>
-				<Select.Trigger class="flex-1"
-					>{dateFields.find((field) => field.uuid === draftFieldUuid)?.name ??
-						'Sélectionner un champ date'}</Select.Trigger
-				>
-				<Select.Content>
-					{#each dateFields as field (field.uuid)}
-						<Select.Item value={field.uuid}
-							>{field.name} · {field.field_type === 'date_time'
-								? 'Date et heure'
-								: 'Date'}</Select.Item
-						>
-					{/each}
-				</Select.Content>
-			</Select.Root>
-			<Button disabled={!draftFieldUuid} onclick={confirmField}>Confirmer</Button>
-		</div>
+		<h3 class="text-sm font-medium">Vue calendrier non configurée</h3>
+		<p class="text-sm text-muted-foreground">Modifiez la vue pour choisir un champ Date ou Date et heure.</p>
 	</div>
 {:else}
 	<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
