@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { get, put } from '#lib/api.js';
-			import { customTables, registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
-		import Button from '#lib/components/ui/button/button.svelte';
+	import Button from '#lib/components/ui/button/button.svelte';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 	import { optionValue, optionLabel } from '#lib/registry/custom-table-fields/field-types/select/types.ts';
@@ -10,7 +9,7 @@
 	import CustomTableRecordDetailDialog from '#lib/registry/custom-tables/components/custom-table-record-detail-dialog.svelte';
 	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
 	import TableSettingsDropdown from '../../components/table-settings-dropdown.svelte';
-			import { customTableViews } from '../../custom-table-views-registry';
+	import { customTableViews } from '../../custom-table-views-registry';
 	import { LayoutGrid, Rows3, Eye, Save, Filter, X } from '@lucide/svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
@@ -27,7 +26,6 @@
 	let advancedFilterEnabled = $state(Boolean(props.advanced_filter));
 	let advancedFilter = $state(props.advanced_filter ?? null);
 	let draftAdvancedFilter = $state(createFilterGroup());
-	let loading = $state(false);
 	let reloadSequence = 0;
 	const allConstants = constants.selectAll();
 	const bindableValues = $derived(($allConstants ?? []).map((constant) => ({
@@ -47,7 +45,6 @@
 	const selectFields = $derived(table.custom_fields.filter((field) => field.field_type === 'select'));
 	const suggestedField = $derived(selectFields[0] ?? null);
 	const selectedField = $derived(selectFields.find((field) => field.uuid === selectedFieldUuid) ?? null);
-	const selectType = customTableFieldTypes.get('select');
 
 	let ctx = $state({
 		limit: 50,
@@ -72,7 +69,7 @@
 	async function loadColumn(option, reset = false) {
 		const key = getColumnKey(option);
 		const current = columnStates[key] ?? { records: [], total: 0, offset: 0, loading: false, initialized: false };
-		if (current.loading || (!reset && current.initialized && current.records.length >= current.total)) return;
+		if (!reset && (current.loading || (current.initialized && current.records.length >= current.total))) return;
 		const offset = reset ? 0 : current.offset;
 		const requestId = (current.requestId ?? 0) + 1;
 		columnStates = {
@@ -103,7 +100,7 @@
 		} catch (error) {
 			const latest = columnStates[key];
 			if (latest?.requestId === requestId) columnStates = { ...columnStates, [key]: { ...latest, loading: false } };
-			throw error;
+			console.error('Impossible de charger la colonne Kanban.', error);
 		}
 	}
 
@@ -198,7 +195,10 @@
 
 	onMount(() => {
 		if (!selectedFieldUuid && suggestedField) draftFieldUuid = suggestedField.uuid;
-		reloadColumns();
+	});
+
+	$effect(() => {
+		if (selectedField) reloadColumns();
 	});
 </script>
 
@@ -307,7 +307,7 @@
 		</div>
 		<div class="flex items-center justify-between border-t bg-background p-1">
 			<div class="flex min-w-0 items-center gap-2">
-				<TableSettingsDropdown {table} onReload={loadRows} />
+				<TableSettingsDropdown {table} onReload={reloadColumns} />
 				<h5 class="truncate text-sm font-medium">{table.plural_name}</h5>
 				<span class="hidden text-xs text-muted-foreground sm:inline">{(selectedField.props?.options ?? []).reduce((sum, option) => sum + (columnStates[getColumnKey(option)]?.records.length ?? 0), 0)} enregistrements chargés</span>
 			</div>
