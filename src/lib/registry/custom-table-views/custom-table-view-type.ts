@@ -12,11 +12,15 @@ export type CustomTableViewType = string;
 export type CustomTableViewProps = Record<string, unknown>;
 
 /** Reserved identifier used by the selector and renderer for the built-in view. */
-export const DEFAULT_CUSTOM_TABLE_VIEW_UUID = 'default';
+export const DEFAULT_CUSTOM_TABLE_VIEW_UUID_PREFIX = 'default:';
+
+export function getDefaultCustomTableViewUuid(tableUuid: string): string {
+	return `${DEFAULT_CUSTOM_TABLE_VIEW_UUID_PREFIX}${tableUuid}`;
+}
 
 export function createDefaultCustomTableView(tableUuid: string): CustomTableView {
 	return {
-		uuid: DEFAULT_CUSTOM_TABLE_VIEW_UUID,
+		uuid: getDefaultCustomTableViewUuid(tableUuid),
 		table_uuid: tableUuid,
 		type: 'database-table',
 		props: {}
