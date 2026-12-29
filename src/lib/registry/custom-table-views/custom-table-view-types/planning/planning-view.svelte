@@ -662,7 +662,7 @@
 								]}
 								<div class="group relative">
 									<button
-										class="h-7 w-1.5 rounded-r-md last:rounded-md {colors[item.index % colors.length]} shadow-sm"
+										class="h-7 w-1.5 rounded-r-md {colors[item.index % colors.length]} shadow-sm"
 										aria-label="Afficher l'événement #{item.record.id}"
 										onclick={() => scrollToEvent(item.record.id)}
 									></button>
@@ -693,7 +693,7 @@
 								]}
 								<div class="group relative">
 									<button
-										class="h-7 w-1.5 rounded-l-md last:rounded-md {colors[item.index % colors.length]} shadow-sm"
+										class="h-7 w-1.5 rounded-l-md {colors[item.index % colors.length]} shadow-sm"
 										aria-label="Afficher l'événement #{item.record.id}"
 										onclick={() => scrollToEvent(item.record.id)}
 									></button>
