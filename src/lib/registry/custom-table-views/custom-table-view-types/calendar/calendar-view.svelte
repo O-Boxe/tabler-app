@@ -327,7 +327,15 @@
 						</div>
 						<div class="flex min-w-0 flex-col gap-1">
 							{#each dayRecords as record (String(record.id))}
-								<div class="group min-w-0 rounded-md border bg-background p-1.5">
+								{@const eventColors = [
+									'bg-blue-100 text-blue-950 dark:bg-blue-950 dark:text-blue-100',
+									'bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100',
+									'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-100',
+									'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100',
+									'bg-rose-100 text-rose-950 dark:bg-rose-950 dark:text-rose-100'
+								]}
+								{@const eventIndex = records.findIndex((item) => item.id === record.id)}
+								<div class={`group min-w-0 rounded-md border border-current/10 p-1.5 ${eventColors[eventIndex % eventColors.length]}`}>
 									{#if displayMode === 'card'}
 										<div class="flex min-w-0 items-start gap-1">
 											<div class="min-w-0 flex-1">
@@ -346,7 +354,7 @@
 											>
 										</div>
 									{:else}
-										<div class="sticky top-[33px] bg-background flex min-w-0 items-center gap-1 p-1 z-3">
+										<div class="sticky top-[33px] flex min-w-0 items-center gap-1 rounded-sm bg-inherit p-1 z-3">
 											<span class="min-w-0 flex-1 truncate text-[10px] text-muted-foreground"
 												>#{record.id} {formatEventTime(record)}</span
 											>
