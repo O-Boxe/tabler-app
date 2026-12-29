@@ -159,12 +159,17 @@
 				const bottom = minuteOfDay(clippedEnd);
 				const startHour = Math.floor(top / 60);
 				const endHour = Math.min(24, Math.max(startHour + 1, Math.ceil(bottom / 60)));
+				// Lane allocation follows the visible hourly grid, not exact minutes.
+				const laneStart = startHour * 60;
+				const laneEnd = endHour * 60;
 				return [
 					{
 						record,
 						index,
 						top,
-						duration: Math.max(24, bottom - top),
+						duration: laneEnd - laneStart,
+						laneStart,
+						laneEnd,
 						startHour,
 						endHour,
 						start,
@@ -177,9 +182,9 @@
 			.sort((a, b) => a.top - b.top || a.duration - b.duration);
 		const laneEnds = [];
 		for (const item of items) {
-			let lane = laneEnds.findIndex((end) => end <= item.top);
+			let lane = laneEnds.findIndex((end) => end <= item.laneStart);
 			if (lane < 0) lane = laneEnds.length;
-			laneEnds[lane] = item.top + item.duration;
+			laneEnds[lane] = item.laneEnd;
 			item.lane = lane;
 		}
 		const laneCount = Math.max(1, laneEnds.length);
