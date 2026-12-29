@@ -5,6 +5,7 @@
 	import CustomTableRecordDetailDialog from '#lib/registry/custom-tables/components/custom-table-record-detail-dialog.svelte';
 	import { getLineManagementMinimumWidth } from '#lib/registry/custom-table-fields/field-types/relation-multiple/line-management-width';
 	import { onMount } from 'svelte';
+	import FieldInput from '#lib/registry/custom-table-fields/components/field-input.svelte';
 
 	let {
 		ctx = $bindable(null),
@@ -89,16 +90,20 @@
 									Erreur
 								</span>
 							{:else}
-								<svelte:component
-									this={fieldType.InputComponent ?? fieldType.DisplayComponent}
-									config={field.props}
-									value={fieldValue}
-                                    table_uuid={field.table_uuid}
-									required={field.is_required}
-									onChange={(newValue) => {
-										handleChange(row.id, field, newValue);
-									}}
-								></svelte:component>
+								{#if fieldType.InputComponent}
+									<FieldInput
+										{field}
+										value={fieldValue}
+										tableUuid={ctx.table.uuid}
+										onChange={(newValue) => handleChange(row.id, field, newValue)}
+									/>
+								{:else if fieldType.DisplayComponent}
+									<svelte:component
+										this={fieldType.DisplayComponent}
+										config={field.props ?? {}}
+										value={fieldValue}
+									/>
+								{/if}
 							{/if}
 						</div>
 					{/if}
