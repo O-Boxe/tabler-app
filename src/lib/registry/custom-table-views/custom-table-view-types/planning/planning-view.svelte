@@ -170,7 +170,7 @@
 			const header = card.querySelector('[data-planning-card-header]');
 			const headerHeight = header?.getBoundingClientRect().height ?? 28;
 			const visibleHeight = Math.max(0, Math.min(rect.bottom, viewport.bottom) - Math.max(rect.top, viewport.top));
-			next[id] = Math.max(72, visibleHeight - headerHeight - 16);
+			next[id] = Math.max(0, visibleHeight - headerHeight - 16);
 		}
 		visibleFormHeights = next;
 	}
