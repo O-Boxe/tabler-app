@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Check, ChevronDown, Table2 } from '@lucide/svelte';
+	import { Check, ChevronDown, ChevronRight, Plus, Table2 } from '@lucide/svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 	import {
@@ -38,6 +38,17 @@
 		value = viewUuid;
 		onValueChange?.(viewUuid);
 	}
+
+	function createView(type: string) {
+		const viewUuid = crypto.randomUUID();
+		customTableViews.register({
+			uuid: viewUuid,
+			table_uuid: tableUuid,
+			type,
+			props: {}
+		});
+		selectView(viewUuid);
+	}
 </script>
 
 <DropdownMenu.Root>
@@ -70,5 +81,20 @@
 				</DropdownMenu.Item>
 			{/each}
 		{/if}
+		<DropdownMenu.Separator />
+		<DropdownMenu.Sub>
+			<DropdownMenu.SubTrigger>
+				<Plus class="size-4" />
+				<span>Créer une nouvelle vue</span>
+			</DropdownMenu.SubTrigger>
+			<DropdownMenu.SubContent class="min-w-48">
+				{#each $viewTypesStore as type (type.type)}
+					<DropdownMenu.Item onSelect={() => createView(type.type)}>
+						<Table2 class="size-4" />
+						<span>{type.label}</span>
+					</DropdownMenu.Item>
+				{/each}
+			</DropdownMenu.SubContent>
+		</DropdownMenu.Sub>
 	</DropdownMenu.Content>
 </DropdownMenu.Root>
