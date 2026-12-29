@@ -16,7 +16,7 @@
 
 	let {
 		tableUuid,
-		value = $bindable(''),
+		value = $bindable(getDefaultCustomTableViewUuid(tableUuid)),
 		onValueChange
 	}: Props = $props();
 
