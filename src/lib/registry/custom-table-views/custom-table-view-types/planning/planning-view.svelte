@@ -619,7 +619,7 @@
 						</div>
 					{/each}
 					<div
-						class="sticky left-0 top-0 z-40 grid w-[30px] grid-cols-3 content-start justify-items-center gap-1 overflow-visible"
+						class="sticky left-0 top-0 z-40 grid w-max grid-flow-col grid-rows-2 content-start justify-items-center gap-x-0.5 gap-y-0.5 overflow-visible"
 						style="grid-column: 1; grid-row: 1;"
 					>
 						{#each leftIndicators as item, i (String(item.record.id))}
@@ -632,7 +632,7 @@
 							]}
 							<div class="group relative">
 								<button
-									class="size-2 rounded-full {colors[item.index % colors.length]}"
+									class="size-3.5 rounded-full {colors[item.index % colors.length]}"
 									aria-label="Afficher l'événement #{item.record.id}"
 									onclick={() => scrollToEvent(item.record.id)}
 								></button>
@@ -651,7 +651,7 @@
 						{/each}
 					</div>
 					<div
-						class="sticky right-0 top-0 z-40 grid w-[30px] grid-cols-3 content-start justify-items-center gap-1 overflow-visible"
+						class="sticky right-0 top-0 z-40 grid w-max grid-flow-col grid-rows-2 content-start justify-items-center gap-x-0.5 gap-y-0.5 overflow-visible"
 						style="grid-column: -1; grid-row: 1;"
 					>
 						{#each rightIndicators as item, i (String(item.record.id))}
@@ -664,7 +664,7 @@
 							]}
 							<div class="group relative">
 								<button
-									class="size-2 rounded-full {colors[item.index % colors.length]}"
+									class="size-3.5 rounded-full {colors[item.index % colors.length]}"
 									aria-label="Afficher l'événement #{item.record.id}"
 									onclick={() => scrollToEvent(item.record.id)}
 								></button>
