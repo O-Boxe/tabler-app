@@ -6,7 +6,8 @@
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry';
+	import { customTables, registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry';
+	import CreateTableDialog from '#lib/registry/custom-tables/components/create-table-dialog.svelte';
 	import { dashboardApi, subscribeDashboardSheets } from '#lib/registry/dashboard/dashboard-api';
 	import type { DashboardSheet } from '#lib/registry/dashboard/dashboard-types';
 	import { localizeHref, path } from '#lib/path.js';
@@ -47,6 +48,7 @@
 	let newGroupName = $state('');
 	let createDialogOpen = $state(false);
 	let createSheetDialogOpen = $state(false);
+	let createTableDialogOpen = $state(false);
 	let newSheetName = $state('');
 	let hiddenDialogOpen = $state(false);
 	let editMode = $state(false);
@@ -427,7 +429,24 @@
 								</Button>
 							{/snippet}
 						</DropdownMenu.Trigger>
-						<DropdownMenu.Content align="end" class="w-52">
+						<DropdownMenu.Content align="end" class="w-56">
+							<DropdownMenu.Item onSelect={() => (createTableDialogOpen = true)}>
+								<Database class="mr-2 size-4" />
+								Créer un tableau
+							</DropdownMenu.Item>
+							<DropdownMenu.Item
+								onSelect={() => {
+									newSheetName = '';
+									createSheetDialogOpen = true;
+								}}
+							>
+								<LayoutDashboard class="mr-2 size-4" />
+								Créer une feuille de calcul
+							</DropdownMenu.Item>
+							<DropdownMenu.Separator />
+							<DropdownMenu.Label class="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+								Navigation
+							</DropdownMenu.Label>
 							<DropdownMenu.Item
 								onSelect={() => {
 									newGroupName = '';
@@ -437,23 +456,13 @@
 								<FolderPlusCorner class="mr-2 size-4" />
 								Créer un groupe
 							</DropdownMenu.Item>
-							<DropdownMenu.Item
-								onSelect={() => {
-									newSheetName = '';
-									createSheetDialogOpen = true;
-								}}
-							>
-								<LayoutDashboard class="mr-2 size-4" />
-								Ajouter une feuille de calcul
-							</DropdownMenu.Item>
 							<DropdownMenu.Item onSelect={() => (hiddenDialogOpen = true)}>
 								<EyeOff class="mr-2 size-4" />
-								Tableaux masqués
+								Onglets masqués
 								{#if $hidden.length > 0}
 									<span class="ml-auto text-xs text-muted-foreground">{$hidden.length}</span>
 								{/if}
 							</DropdownMenu.Item>
-							<DropdownMenu.Separator />
 							<DropdownMenu.Item
 								onSelect={() => {
 									editMode = true;
@@ -469,6 +478,13 @@
 					</DropdownMenu.Root>
 				{/if}
 			</div>
+			<CreateTableDialog
+				bind:open={createTableDialogOpen}
+				onCreate={async () => {
+					await registerCustomTables();
+					await registerNavigation();
+				}}
+			/>
 			<Dialog.Root bind:open={createDialogOpen}>
 				<Dialog.Content class="sm:max-w-sm">
 					<Dialog.Header>
