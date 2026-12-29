@@ -57,7 +57,11 @@
 		const configuredGroups = table?.relation_display_fields;
 		const groups = configuredGroups == null ? (idField ? [[idField.uuid]] : []) : configuredGroups;
 
-		return groups.length > 0 ? groups : idField ? [[idField.uuid]] : [];
+		const validGroups = groups
+			.map((group) => group.filter((uuid) => fields.some((field) => field.uuid === uuid)))
+			.filter((group) => group.length > 0);
+
+		return validGroups.length > 0 ? validGroups : idField ? [[idField.uuid]] : [];
 	});
 	const displayLines = $derived(
 		displayGroups.map((group) =>
