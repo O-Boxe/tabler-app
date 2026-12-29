@@ -605,8 +605,9 @@
 									</div>
 								</div>
 								{#if expandedRecords[item.record.id]}<div
-										class="mt-2 grid grid-cols-1 gap-2 rounded-md bg-white p-2 text-slate-900 shadow-sm sm:grid-cols-2 lg:grid-cols-3"
+										class="mt-2 h-fit rounded-md bg-white p-2 text-slate-900 shadow-sm"
 									>
+										<div class="sticky top-0 left-0 flex h-fit max-w-[600px] flex-col gap-2">
 										{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType =
 												customTableFieldTypes.get(
 													field.field_type
@@ -626,7 +627,7 @@
 														required={field.is_required}
 														onChange={(value) => handleChange(item.record, field, value)}
 													/>
-												</div>{/if}{/each}
+												</div>{/if}{/each}</div>
 									</div>{/if}
 							{/if}
 						</div>
@@ -778,9 +779,10 @@
 										</div>
 									</div>
 									{#if expandedRecords[item.record.id]}<div
-											class="mt-2 flex flex-col gap-2 rounded-md bg-white p-2 text-slate-900 shadow-sm"
+											class="mt-2 h-fit rounded-md bg-white p-2 text-slate-900 shadow-sm"
 										>
-											{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType =
+											<div class="sticky top-0 left-0 flex h-fit max-w-[600px] flex-col gap-2">
+										{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType =
 													customTableFieldTypes.get(
 														field.field_type
 													)}{#if fieldType?.InputComponent}{@const InputComponent =
@@ -799,7 +801,7 @@
 															required={field.is_required}
 															onChange={(value) => handleChange(item.record, field, value)}
 														/>
-													</div>{/if}{/each}
+													</div>{/if}{/each}</div>
 										</div>{/if}
 								{/if}
 							</div>
