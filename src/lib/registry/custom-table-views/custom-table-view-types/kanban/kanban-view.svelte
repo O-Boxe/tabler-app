@@ -148,12 +148,12 @@
 	</div>
 {:else}
 	<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
-		<div class="min-h-0 flex-1 overflow-auto p-3">
+		<div class="min-h-0 flex-1 overflow-auto p-3 pt-0">
 			<div class="flex w-max min-w-full items-start gap-3">
 				{#each (selectedField.props?.options ?? []) as option, index}
 					{@const columnRows = rows.filter((row) => getColumnValue(row, option))}
-					<section class="flex w-72 shrink-0 flex-col rounded-lg border bg-muted/30">
-						<header class="sticky top-0 z-10 flex items-center justify-between rounded-t-lg border-b bg-background px-3 py-2">
+					<section class="flex w-72 shrink-0 flex-col rounded-lg border bg-muted/30 mt-3 overflow-clip">
+						<header class="sticky top-0 z-10 flex items-center justify-between border-b bg-background px-3 py-2">
 							<h3 class="truncate text-sm font-medium">{optionLabel(option)}</h3>
 							<span class="text-xs text-muted-foreground">{columnRows.length}</span>
 						</header>
@@ -197,9 +197,9 @@
 									{#each table.custom_fields.filter((field) => field.field_type !== 'id' && field.uuid !== selectedField.uuid) as field (field.uuid)}
 										{@const fieldType = customTableFieldTypes.get(field.field_type)}
 										{#if fieldType?.DisplayComponent}
+                                            {@const DisplayComponent = fieldType.DisplayComponent}
 											<div class="mb-1 min-w-0">
 												<div class="text-[10px] text-muted-foreground">{field.name}</div>
-												{@const DisplayComponent = fieldType.DisplayComponent}
 												<DisplayComponent value={row.values?.[field.normalized_name]} config={field.props ?? {}} />
 											</div>
 										{/if}
