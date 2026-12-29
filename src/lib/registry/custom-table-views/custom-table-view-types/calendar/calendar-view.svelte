@@ -158,7 +158,12 @@
 	}
 	function updateViewProps(nextProps) {
 		props = { ...props, ...nextProps };
-		if (viewUuid && !viewUuid.startsWith('default:')) customTableViews.update(viewUuid, { props });
+		if (viewUuid && !viewUuid.startsWith('default:')) {
+			customTableViews.update(viewUuid, { props });
+			put(`/custom-tables/${table.uuid}/saved-views/${viewUuid}`, { config: props }).catch((error) => {
+				console.error('Impossible d’enregistrer la configuration de la vue.', error);
+			});
+		}
 	}
 	function confirmField() {
 		if (!draftFieldUuid) return;
