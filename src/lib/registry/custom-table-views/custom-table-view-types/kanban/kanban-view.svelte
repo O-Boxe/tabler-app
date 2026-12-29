@@ -9,14 +9,13 @@
 	import CustomTableRecordDetailDialog from '#lib/registry/custom-tables/components/custom-table-record-detail-dialog.svelte';
 	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
 	import { customTableViews } from '../../custom-table-views-registry';
-	import { Check, LayoutGrid, Rows3, Eye, Save } from '@lucide/svelte';
+	import { LayoutGrid, Rows3, Eye, Save } from '@lucide/svelte';
 
 	let { table, props = {}, viewUuid } = $props();
 	let rows = $state([]);
 	let loading = $state(false);
 	let selectedFieldUuid = $state(props.select_field ?? null);
 	let draftFieldUuid = $state(null);
-	let savingField = $state(false);
 	let displayMode = $state(props.display_mode === 'compact' ? 'compact' : 'normal');
 	let edited = $state({});
 	let detailOpen = $state(false);
@@ -139,7 +138,7 @@
 					{/each}
 				</Select.Content>
 			</Select.Root>
-			<Button disabled={!draftFieldUuid || savingField} onclick={confirmField}>Confirmer</Button>
+			<Button disabled={!draftFieldUuid} onclick={confirmField}>Confirmer</Button>
 		</div>
 		{#if suggestedField}
 			<p class="text-xs text-muted-foreground">Suggestion : {suggestedField.name}</p>
@@ -150,7 +149,6 @@
 		<div class="min-h-0 flex-1 overflow-auto p-3">
 			<div class="flex w-max min-w-full items-start gap-3">
 				{#each (selectedField.props?.options ?? []) as option, index}
-					{@const DisplayComponent = selectType?.DisplayComponent}
 					{@const columnRows = rows.filter((row) => getColumnValue(row, option))}
 					<section class="flex w-72 shrink-0 flex-col rounded-lg border bg-muted/30">
 						<header class="sticky top-0 z-10 flex items-center justify-between rounded-t-lg border-b bg-background px-3 py-2">
@@ -172,13 +170,13 @@
 										<div class="flex flex-col gap-1.5">
 											{#each table.custom_fields.filter((field) => field.field_type !== 'id' && field.uuid !== selectedField.uuid) as field (field.uuid)}
 												{@const fieldType = customTableFieldTypes.get(field.field_type)}
-												{@const InputComponent = fieldType?.InputComponent ?? fieldType?.DisplayComponent}
-												{#if InputComponent}
+												{@const InputComponent = fieldType?.InputComponent}
+												{#if fieldType?.InputComponent}
 													<div class="min-w-0">
 														<div class="mb-0.5 text-[10px] text-muted-foreground">{field.name}</div>
 														<InputComponent
 															config={field.props ?? {}}
-															value={edited[row.id]?.[field.normalized_name] ?? row.values?.[field.normalized_name] ?? null}
+															value={Object.hasOwn(edited[row.id] ?? {}, field.normalized_name) ? edited[row.id][field.normalized_name] : (row.values?.[field.normalized_name] ?? null)}
 															table_uuid={field.table_uuid}
 															required={field.is_required}
 															onChange={(value) => handleChange(row, field, value)}
