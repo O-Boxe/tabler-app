@@ -10,10 +10,11 @@
 	} from '../custom-table-view-type';
 
 	interface Props {
+		tableUuid: string;
 		viewUuid: string;
 	}
 
-	let { viewUuid }: Props = $props();
+	let { tableUuid, viewUuid }: Props = $props();
 
 	const configuredViewsStore = customTableViews.selectAll();
 	const viewTypesStore = customTableViewTypes.selectAll();
@@ -24,9 +25,7 @@
 			? createDefaultCustomTableView(viewUuid.slice(DEFAULT_CUSTOM_TABLE_VIEW_UUID_PREFIX.length))
 			: $configuredViewsStore.find((item) => item.uuid === viewUuid)
 	);
-	let table = $derived(
-		view ? $tablesStore.find((item) => item.uuid === view.table_uuid) : undefined
-	);
+	let table = $derived($tablesStore.find((item) => item.uuid === tableUuid));
 	let viewType = $derived(
 		view ? $viewTypesStore.find((item) => item.type === view.type) : undefined
 	);
