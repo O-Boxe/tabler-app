@@ -268,7 +268,7 @@
 		'decimal',
 		'select',
 		'multi_select',
-		'datetime',
+		'date_time',
 		'date',
 		'boolean',
 		'role'
