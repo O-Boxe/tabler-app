@@ -399,7 +399,9 @@
 					<Popover.Trigger id="date">
 						{#snippet child({ props })}
 							<Button {...props} variant="outline" class="justify-start font-normal">
-								{calendarValue ? calendarValue.toDate(getLocalTimeZone()).toLocaleDateString() : 'Select date'}
+								{calendarValue
+									? calendarValue.toDate(getLocalTimeZone()).toLocaleDateString()
+									: 'Select date'}
 							</Button>
 						{/snippet}
 					</Popover.Trigger>
@@ -574,64 +576,62 @@
 							style="grid-row: {item.startHour + 2} / {item.endHour + 2}; grid-column: {item.lane +
 								3};"
 						>
-							
-								<div class="sticky top-0 z-20 flex items-center gap-1 bg-inherit">
-									<div class="min-w-0 flex-1">
-										<div class="truncate text-[11px] font-semibold">
-											{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}
-										</div>
-										<div class="mt-1 min-w-0 text-left">
-											<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
-										</div>
+							<div class="sticky top-0 z-20 flex items-center gap-1 bg-inherit">
+								<div class="min-w-0 flex-1">
+									<div class="truncate text-[11px] font-semibold">
+										{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}
 									</div>
-									<div class="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-inherit">
-										<Button
-											size="icon-xs"
-											variant="ghost"
-											aria-label="Voir l'enregistrement"
-											onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button
-										><Button
-											size="icon-xs"
-											variant="ghost"
-											aria-label="Afficher les champs"
-											onclick={() =>
-												(expandedRecords = {
-													...expandedRecords,
-													[item.record.id]: !expandedRecords[item.record.id]
-												})}
-											><ChevronRight
-												class="size-3 {expandedRecords[item.record.id] ? 'rotate-90' : ''}"
-											/></Button
-										>
+									<div class="mt-1 min-w-0 text-left">
+										<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
 									</div>
 								</div>
-								{#if expandedRecords[item.record.id]}<div
-										class="sticky top-[25px] left-0 mt-2 h-fit max-w-[600px] rounded-md bg-white p-2 text-slate-900 shadow-sm"
+								<div class="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-inherit">
+									<Button
+										size="icon-xs"
+										variant="ghost"
+										aria-label="Voir l'enregistrement"
+										onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button
+									><Button
+										size="icon-xs"
+										variant="ghost"
+										aria-label="Afficher les champs"
+										onclick={() =>
+											(expandedRecords = {
+												...expandedRecords,
+												[item.record.id]: !expandedRecords[item.record.id]
+											})}
+										><ChevronRight
+											class="size-3 {expandedRecords[item.record.id] ? 'rotate-90' : ''}"
+										/></Button
 									>
-										<div class="flex h-fit flex-col gap-2">
-											{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType =
-													customTableFieldTypes.get(
-														field.field_type
-													)}{#if fieldType?.InputComponent}{@const InputComponent =
-														fieldType.InputComponent}
-													<div class="min-w-0">
-														<div class="mb-0.5 text-[10px] opacity-70">{field.name}</div>
-														<InputComponent
-															config={field.props ?? {}}
-															value={Object.hasOwn(
-																edited[item.record.id] ?? {},
-																field.normalized_name
-															)
-																? edited[item.record.id][field.normalized_name]
-																: (item.record.values?.[field.normalized_name] ?? null)}
-															table_uuid={field.table_uuid}
-															required={field.is_required}
-															onChange={(value) => handleChange(item.record, field, value)}
-														/>
-													</div>{/if}{/each}
-										</div>
-									</div>{/if}
-							{/if}
+								</div>
+							</div>
+							{#if expandedRecords[item.record.id]}<div
+									class="sticky top-[45px] left-0 mt-2 h-fit max-w-[600px] rounded-md bg-white p-2 text-slate-900 shadow-sm"
+								>
+									<div class="flex h-fit flex-col gap-2">
+										{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType =
+												customTableFieldTypes.get(
+													field.field_type
+												)}{#if fieldType?.InputComponent}{@const InputComponent =
+													fieldType.InputComponent}
+												<div class="min-w-0">
+													<div class="mb-0.5 text-[10px] opacity-70">{field.name}</div>
+													<InputComponent
+														config={field.props ?? {}}
+														value={Object.hasOwn(
+															edited[item.record.id] ?? {},
+															field.normalized_name
+														)
+															? edited[item.record.id][field.normalized_name]
+															: (item.record.values?.[field.normalized_name] ?? null)}
+														table_uuid={field.table_uuid}
+														required={field.is_required}
+														onChange={(value) => handleChange(item.record, field, value)}
+													/>
+												</div>{/if}{/each}
+									</div>
+								</div>{/if}
 						</div>
 					{/each}
 				</div>
@@ -737,67 +737,65 @@
 							style="grid-column: {item.startHour + 2} / {item.endHour + 2}; grid-row: {item.lane +
 								3};"
 						>
-							
-								<div class="sticky top-0 z-20 flex items-center gap-1 bg-inherit">
-									<div class="min-w-0 flex-1">
-										<div class="truncate text-[11px] font-semibold">
-											{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}
-										</div>
-										<div class="mt-1 min-w-0 text-left">
-											<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
-										</div>
+							<div class="sticky top-0 z-20 flex items-center gap-1 bg-inherit">
+								<div class="min-w-0 flex-1">
+									<div class="truncate text-[11px] font-semibold">
+										{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}
 									</div>
-									<div class="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-inherit">
-										<Button
-											size="icon-xs"
-											variant="ghost"
-											aria-label="Voir l'enregistrement"
-											onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button
-										>
-										<Button
-											size="icon-xs"
-											variant="ghost"
-											aria-label="Afficher les champs"
-											onclick={() =>
-												(expandedRecords = {
-													...expandedRecords,
-													[item.record.id]: !expandedRecords[item.record.id]
-												})}
-											><ChevronRight
-												class="size-3 {expandedRecords[item.record.id] ? 'rotate-90' : ''}"
-											/></Button
-										>
+									<div class="mt-1 min-w-0 text-left">
+										<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
 									</div>
 								</div>
-								{#if expandedRecords[item.record.id]}
-									<div
-										class="sticky top-0 left-0 mt-2 h-fit max-w-[600px] rounded-md bg-white p-2 text-slate-900 shadow-sm"
+								<div class="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-none">
+									<Button
+										size="icon-xs"
+										variant="ghost"
+										aria-label="Voir l'enregistrement"
+										onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button
 									>
-										<div class="flex h-fit flex-col gap-2">
-											{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}
-												{@const fieldType = customTableFieldTypes.get(field.field_type)}
-												{#if fieldType?.InputComponent}
-													{@const InputComponent = fieldType.InputComponent}
-													<div class="min-w-0">
-														<div class="mb-0.5 text-[10px] opacity-70">{field.name}</div>
-														<InputComponent
-															config={field.props ?? {}}
-															value={Object.hasOwn(
-																edited[item.record.id] ?? {},
-																field.normalized_name
-															)
-																? edited[item.record.id][field.normalized_name]
-																: (item.record.values?.[field.normalized_name] ?? null)}
-															table_uuid={field.table_uuid}
-															required={field.is_required}
-															onChange={(value) => handleChange(item.record, field, value)}
-														/>
-													</div>
-												{/if}
-											{/each}
-										</div>
+									<Button
+										size="icon-xs"
+										variant="ghost"
+										aria-label="Afficher les champs"
+										onclick={() =>
+											(expandedRecords = {
+												...expandedRecords,
+												[item.record.id]: !expandedRecords[item.record.id]
+											})}
+										><ChevronRight
+											class="size-3 {expandedRecords[item.record.id] ? 'rotate-90' : ''}"
+										/></Button
+									>
+								</div>
+							</div>
+							{#if expandedRecords[item.record.id]}
+								<div
+									class="sticky top-0 left-0 mt-2 h-fit max-w-[600px] rounded-md bg-white p-2 text-slate-900 shadow-sm"
+								>
+									<div class="flex h-fit flex-col gap-2">
+										{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}
+											{@const fieldType = customTableFieldTypes.get(field.field_type)}
+											{#if fieldType?.InputComponent}
+												{@const InputComponent = fieldType.InputComponent}
+												<div class="min-w-0">
+													<div class="mb-0.5 text-[10px] opacity-70">{field.name}</div>
+													<InputComponent
+														config={field.props ?? {}}
+														value={Object.hasOwn(
+															edited[item.record.id] ?? {},
+															field.normalized_name
+														)
+															? edited[item.record.id][field.normalized_name]
+															: (item.record.values?.[field.normalized_name] ?? null)}
+														table_uuid={field.table_uuid}
+														required={field.is_required}
+														onChange={(value) => handleChange(item.record, field, value)}
+													/>
+												</div>
+											{/if}
+										{/each}
 									</div>
-								{/if}
+								</div>
 							{/if}
 						</div>
 					{/each}

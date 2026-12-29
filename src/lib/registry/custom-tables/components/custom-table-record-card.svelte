@@ -1,20 +1,11 @@
 <script lang="ts">
 	import { Check, ChevronDown } from '@lucide/svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
-	import RelationDisplay from '../../custom-table-fields/field-types/relation/components/RelationDisplay.svelte';
 	import { customTables } from '../custom-tables-registry.ts';
 
 	type TableRecord = {
 		id: string | number;
 		values: Record<string, unknown>;
-	};
-
-	type DisplayField = {
-		uuid: string;
-		name: string;
-		normalized_name: string;
-		field_type: string;
-		props?: Record<string, unknown> | null;
 	};
 
 	let {
@@ -36,7 +27,7 @@
 		asButton?: boolean;
 		triggerProps?: Record<string, unknown>;
 		placeholder?: string;
-		variant?: 'outline' | 'ghost';
+		variant?: "outline" | "ghost"
 		ariaLabel?: string;
 		disabled?: boolean;
 		required?: boolean;
@@ -47,7 +38,7 @@
 
 	const tables = customTables.selectAll();
 	const table = $derived($tables.find((candidate) => candidate.uuid === tableUuid));
-	const displayGroups = $derived.by((): DisplayField[][] => {
+	const displayLines = $derived.by(() => {
 		if (!record) return [];
 
 		const fields = table?.custom_fields ?? [];
@@ -56,21 +47,23 @@
 		);
 		const configuredGroups = table?.relation_display_fields;
 		const groups = configuredGroups == null ? (idField ? [[idField.uuid]] : []) : configuredGroups;
-		const resolved = groups
+
+		const lines = groups
 			.map((group) =>
 				group
-					.map((uuid) => fields.find((field) => field.uuid === uuid))
-					.filter((field): field is DisplayField => Boolean(field))
-					.filter((field) =>
-						field.field_type === 'relation'
-							? record.values[field.normalized_name] != null
-							: valueLabel(record.values[field.normalized_name]) !== ''
-					)
+					.map((uuid) => {
+						const field = fields.find((candidate) => candidate.uuid === uuid);
+						return field ? valueLabel(record.values[field.normalized_name]) : '';
+					})
+					.filter(Boolean)
+					.join(' ')
 			)
-			.filter((group) => group.length > 0);
+			.filter(Boolean);
 
-		if (resolved.length > 0) return resolved;
-		return idField ? [[idField]] : [];
+		if (lines.length > 0) return lines;
+
+		const idValue = idField ? valueLabel(record.values[idField.normalized_name]) : '';
+		return [idValue || String(record.id) || `Entrée #${record.id}`];
 	});
 
 	function valueLabel(value: unknown): string {
@@ -94,16 +87,8 @@
 	>
 		{#if record}
 			<span class="flex min-w-0 flex-1 flex-col">
-				{#each displayGroups as group, groupIndex (groupIndex)}
-					<span class="flex min-w-0 flex-col text-left">
-						{#each group as field (field.uuid)}
-							{#if field.field_type === 'relation'}
-								<span class="min-w-0 truncate">{valueLabel(record.values[field.normalized_name])}</span>
-							{:else}
-								<span class="min-w-0 truncate">{valueLabel(record.values[field.normalized_name])}</span>
-							{/if}
-						{/each}
-					</span>
+				{#each displayLines as line, index (index)}
+					<span class="min-w-0 truncate text-left">{line}</span>
 				{/each}
 			</span>
 		{:else}
@@ -116,20 +101,12 @@
 		{/if}
 	</Button>
 {:else}
-	<span class="flex min-w-0 flex-1 flex-col rounded-sm px-1" aria-label={record ? `Entrée #${record.id}` : ''}>
-		{#each displayGroups as group, groupIndex (groupIndex)}
-			<span class="flex min-w-0 flex-col">
-				{#each group as field (field.uuid)}
-					{#if field.field_type === 'relation'}
-						<RelationDisplay
-							value={record?.values[field.normalized_name] as string | number | null}
-							config={field.props as { table_uuid: string }}
-						/>
-					{:else}
-						<span class="min-w-0 truncate">{valueLabel(record?.values[field.normalized_name])}</span>
-					{/if}
-				{/each}
-			</span>
+	<span
+		class="flex min-w-0 flex-1 flex-col rounded-sm px-1"
+		aria-label={displayLines.join(' ')}
+	>
+		{#each displayLines as line, index (index)}
+			<span class="min-w-0 truncate">{line}</span>
 		{/each}
 	</span>
 {/if}
