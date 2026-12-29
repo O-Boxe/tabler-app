@@ -481,8 +481,8 @@
 			{#if orientation === 'vertical'}
 				{@const laneCount = Math.max(1, ...scheduleItems.map((item) => item.lane + 1))}
 				<div
-					class="grid min-w-[640px] border-t"
-					style="grid-template-columns: 4rem 0 repeat({laneCount}, minmax(0, 1fr)) 0; grid-template-rows: 0 repeat(24, minmax(64px, auto)) 0;"
+					class="grid min-w-max border-t"
+					style="grid-template-columns: 4rem 0 repeat({laneCount}, minmax(350px, 1fr)) 0; grid-template-rows: 0 repeat(24, minmax(64px, auto)) 0;"
 				>
 					<div
 						class="sticky top-0 z-40 flex h-0 items-start justify-center overflow-visible"
