@@ -3,7 +3,7 @@
 	import { get, put } from '#lib/api.js';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as Calendar from '#lib/components/ui/calendar/index.js';
-import { Popover as PopoverPrimitive } from 'bits-ui';
+import * as Popover from '#lib/components/ui/popover/index.js';
 import { CalendarDate } from '@internationalized/date';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
@@ -403,33 +403,32 @@ import { CalendarDate } from '@internationalized/date';
 						setAnchorDate(new Date());
 					}}>Aujourd’hui</Button
 				>
-				<PopoverPrimitive.Root bind:open={datePickerOpen}>
-					<button
-						type="button"
-						class="inline-flex h-8 items-center gap-2 rounded-md border bg-background px-2 text-xs font-medium shadow-xs outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
-						aria-label="Choisir une date"
-						aria-haspopup="dialog"
-						aria-expanded={datePickerOpen}
-						onclick={() => (datePickerOpen = !datePickerOpen)}
-					>
-						<CalendarDays class="size-3.5 text-muted-foreground" />
-						{anchorDate.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-					</button>
-					<PopoverPrimitive.Portal>
-						<PopoverPrimitive.Content class="z-50 w-auto rounded-md border bg-popover p-0 text-popover-foreground shadow-md outline-none" sideOffset={4} align="start">
-							<Calendar.Root
-								bind:value={calendarValue}
-								locale="fr-FR"
-								captionLayout="dropdown"
-								onValueChange={(value) => {
-									if (!value) return;
-									setAnchorDate(new Date(value.year, value.month - 1, value.day));
-									datePickerOpen = false;
-								}}
-							/>
-						</PopoverPrimitive.Content>
-					</PopoverPrimitive.Portal>
-				</PopoverPrimitive.Root>
+				<Popover.Root bind:open={datePickerOpen}>
+					<Popover.Trigger>
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							class="h-8 gap-2 px-2 text-xs font-medium"
+							aria-label="Choisir une date"
+						>
+							<CalendarDays class="size-3.5 text-muted-foreground" />
+							{anchorDate.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+						</Button>
+					</Popover.Trigger>
+					<Popover.Content class="w-auto p-0" align="start" sideOffset={4}>
+						<Calendar.Root
+							bind:value={calendarValue}
+							locale="fr-FR"
+							captionLayout="dropdown"
+							onValueChange={(value) => {
+								if (!value) return;
+								setAnchorDate(new Date(value.year, value.month - 1, value.day));
+								datePickerOpen = false;
+							}}
+						/>
+					</Popover.Content>
+				</Popover.Root>
 				<h3 class="ml-1 truncate text-sm font-semibold capitalize">{dayLabel}</h3>
 			</div>
 			<div class="flex items-center gap-2">
