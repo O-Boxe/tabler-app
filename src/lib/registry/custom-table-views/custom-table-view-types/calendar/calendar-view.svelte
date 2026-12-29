@@ -341,7 +341,7 @@
 									'bg-rose-100 text-rose-950 dark:bg-rose-950 dark:text-rose-100'
 								]}
 								{@const eventIndex = records.findIndex((item) => item.id === record.id)}
-								<div class={`group min-w-0 rounded-md border border-current/10 p-1.5 ${eventColors[eventIndex % eventColors.length]}`}>
+								<div class={`group min-w-0 rounded-md p-1.5 ${eventColors[eventIndex % eventColors.length]}`}>
 									{#if displayMode === 'card'}
 										<div class="flex min-w-0 items-start gap-1">
 											<div class="min-w-0 flex-1">
