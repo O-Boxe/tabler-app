@@ -283,22 +283,6 @@
 				<h3 class="ml-1 truncate text-sm font-semibold capitalize">{periodLabel}</h3>
 			</div>
 			<div class="flex items-center gap-2">
-				<Select.Root
-					type="single"
-					bind:value={selectedFieldUuid}
-					onValueChange={(value) => {
-						selectedFieldUuid = value;
-						updateViewProps({ date_field: value });
-						loadRecords();
-					}}
-				>
-					<Select.Trigger class="h-8 w-40 text-xs">{selectedField.name}</Select.Trigger>
-					<Select.Content>
-						{#each dateFields as field (field.uuid)}
-							<Select.Item value={field.uuid}>{field.name}</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
 				<div class="flex items-center rounded-md border p-0.5">
 					<Button
 						size="sm"
