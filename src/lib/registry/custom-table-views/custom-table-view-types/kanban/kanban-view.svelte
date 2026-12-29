@@ -6,8 +6,9 @@
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 	import { optionValue, optionLabel } from '#lib/registry/custom-table-fields/field-types/select/types.ts';
 	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
+	import { customTableViews } from '../../custom-table-views-registry';
 
-	let { table, props = {} } = $props();
+	let { table, props = {}, viewUuid } = $props();
 	let rows = $state([]);
 	let loading = $state(false);
 	let selectedFieldUuid = $state(props.select_field ?? null);
@@ -44,7 +45,10 @@
 		if (!draftFieldUuid) return;
 		selectedFieldUuid = draftFieldUuid;
 		// The renderer receives the configured props; keep this choice in the view instance.
-		props.select_field = draftFieldUuid;
+		props = { ...props, select_field: draftFieldUuid };
+		if (viewUuid && !viewUuid.startsWith('default:')) {
+			customTableViews.update(viewUuid, { props });
+		}
 	}
 
 	function getColumnValue(row, option) {
