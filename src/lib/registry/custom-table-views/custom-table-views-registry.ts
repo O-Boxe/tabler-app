@@ -1,8 +1,9 @@
 import { createRegistry, createTypeRegistry } from '../registry';
 import type {
-    CustomTableView,
-    CustomTableViewTypeDefinition
+	CustomTableView,
+	CustomTableViewTypeDefinition
 } from './custom-table-view-type';
+import { databaseTableViewType } from './custom-table-view-types/database-table';
 
 /**
  * Configured list views, indexed by their own UUID.
@@ -13,16 +14,25 @@ export const customTableViews = createRegistry<CustomTableView>();
 
 /**
  * Available list-view implementations, indexed by their type.
- *
- * Register implementations here (for example: table, kanban, calendar).
  */
 export const customTableViewTypes =
-    createTypeRegistry<CustomTableViewTypeDefinition>();
+	createTypeRegistry<CustomTableViewTypeDefinition>();
+
+/**
+ * Register every available list-view implementation.
+ *
+ * This only registers view types; it does not load or register saved view
+ * configurations from the API.
+ */
+export function registerCustomTableViewTypes() {
+	customTableViewTypes.clear();
+	customTableViewTypes.register(databaseTableViewType);
+}
 
 export function getCustomTableViewsByTable(tableUuid: string): CustomTableView[] {
-    return customTableViews.getAll().filter((view) => view.table_uuid === tableUuid);
+	return customTableViews.getAll().filter((view) => view.table_uuid === tableUuid);
 }
 
 export function getCustomTableViewTypes(): CustomTableViewTypeDefinition[] {
-    return customTableViewTypes.getAll();
+	return customTableViewTypes.getAll();
 }
