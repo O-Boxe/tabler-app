@@ -486,7 +486,7 @@
 				>
 					{#each hours as hour (hour)}
 						<div
-							class="sticky left-0 z-40 flex min-w-0 flex-col items-end justify-start gap-1 border-b bg-background pt-2 pr-2 text-right text-[11px] text-muted-foreground"
+							class="select-none pointer-events-none sticky left-0 z-40 flex min-w-0 flex-col items-end justify-start gap-1 border-b bg-background/50 pt-2 pr-2 text-right text-[11px] text-muted-foreground"
 							style="grid-row: {hour + 2}; grid-column: 1;"
 						>
 							{#if hour === 0 && topIndicators.length}
@@ -559,7 +559,7 @@
 								</div>
 							</div>
 							{#if expandedRecords[item.record.id]}<div
-									class="sticky top-[45px] left-0 mt-2 h-fit max-w-[600px] rounded-md bg-white p-2 text-slate-900 shadow-sm"
+									class="sticky top-[45px] left-0 mt-2 h-fit max-w-[600px] rounded-md bg-white p-2 text-slate-900"
 								>
 									<div class="flex h-fit flex-col gap-2">
 										{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType =
@@ -617,12 +617,12 @@
 								<button
 									class="h-7 w-1.5 {i === leftIndicators.length - 1
 										? 'rounded-r-md'
-										: 'rounded-none'} {colors[item.index % colors.length]} shadow-sm"
+										: 'rounded-none'} {colors[item.index % colors.length]}"
 									aria-label="Afficher l'événement #{item.record.id}"
 									onclick={() => scrollToEvent(item.record.id)}
 								></button>
 								<div
-									class="pointer-events-none absolute top-1/2 left-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
+									class="pointer-events-none absolute top-1/2 left-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground group-hover:block"
 									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
 										item.index % 5
 									]}"
@@ -656,7 +656,7 @@
 									onclick={() => scrollToEvent(item.record.id)}
 								></button>
 								<div
-									class="pointer-events-none absolute top-1/2 right-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
+									class="pointer-events-none absolute top-1/2 right-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground group-hover:block"
 									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
 										item.index % 5
 									]}"
@@ -722,7 +722,7 @@
 							</div>
 							{#if expandedRecords[item.record.id]}
 								<div
-									class="sticky top-0 left-0 mt-2 h-fit max-w-[600px] rounded-md bg-white p-2 text-slate-900 shadow-sm"
+									class="sticky top-0 left-0 mt-2 h-fit max-w-[600px] rounded-md bg-white p-2 text-slate-900"
 								>
 									<div class="flex h-fit flex-col gap-2">
 										{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}
