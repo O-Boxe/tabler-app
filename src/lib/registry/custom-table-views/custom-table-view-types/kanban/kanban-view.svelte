@@ -38,7 +38,7 @@
 	})));
 	let selectedFieldUuid = $state(props.select_field ?? null);
 	let draftFieldUuid = $state(null);
-	let displayMode = $state(props.display_mode === 'edit' ? 'edit' : 'card');
+	let displayMode = $state(props.display_mode === 'card' ? 'card' : 'edit');
 	let edited = $state({});
 	let detailOpen = $state(false);
 	let selectedRecordId = $state(null);
@@ -279,7 +279,7 @@
 	</div>
 {:else}
 	<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
-		<div class="min-h-0 flex-1 overflow-auto p-3 pt-0" onscroll={handleBoardScroll}>
+		<div class="border-b border min-h-0 flex-1 overflow-auto p-3 pt-0" onscroll={handleBoardScroll}>
 			<div class="flex min-h-full w-max min-w-full items-stretch gap-3">
                 {#each (selectedField.props?.options ?? []) as option, index}
                     {@const columnKey = getColumnKey(option)}
@@ -358,7 +358,7 @@
 			onCancel={() => (edited = {})}
 			onSave={saveChanges}
 		/>
-		<div class="grid grid-cols-3 items-center border-t bg-background p-1">
+		<div class="grid grid-cols-3 items-center bg-background p-1">
 			<div class="flex min-w-0 items-center gap-2">
 				<TableSettingsDropdown {table} onReload={reloadColumns} />
 				<h5 class="truncate text-sm font-medium">{table.plural_name}</h5>
