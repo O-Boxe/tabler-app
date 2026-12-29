@@ -603,7 +603,7 @@
 					{/each}
 					<div
 						class="sticky left-0 top-0 z-40 flex w-0 items-baseline justify-start overflow-visible"
-						style="grid-column: 1; grid-row: 3 / -2;"
+						style="grid-column: 1; grid-row: 1;"
 					>
 						{#each leftIndicators as item, i (String(item.record.id))}
 							{@const colors = [
@@ -637,7 +637,7 @@
 					</div>
 					<div
 						class="sticky right-0 top-0 z-40 flex w-0 items-baseline justify-end overflow-visible"
-						style="grid-column: -1; grid-row: 3 / -2;"
+						style="grid-column: -1; grid-row: 1;"
 					>
 						{#each rightIndicators as item, i (String(item.record.id))}
 							{@const colors = [
