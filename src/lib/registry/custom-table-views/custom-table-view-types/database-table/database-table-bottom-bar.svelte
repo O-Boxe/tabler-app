@@ -52,6 +52,7 @@
 	import FilterPerformanceDialog from './filter-performance-dialog.svelte';
 	import { serializeApiFilter } from '#lib/registry/custom-tables/components/advanced-filter-types.ts';
 	import PdfProjectionMappingsDialog from '#lib/registry/pdf-editor/variables/pdf-projection-mappings-dialog.svelte';
+	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
 
 
 	let {
@@ -473,31 +474,7 @@
 					<ChevronRight></ChevronRight>
 				</Button>
 			</ButtonGroup.Root>
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
-					{#snippet child({ props })}
-						<Button {...props} variant="outline" size="xs" aria-label="Nombre de lignes par page">
-							{ctx.limit} lignes
-							<ChevronDown class="size-3" />
-						</Button>
-					{/snippet}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content side="top" align="end">
-					<DropdownMenu.Label>Nombre de lignes par page</DropdownMenu.Label>
-					{#each ctx.pageSizeOptions as pageSize}
-						<DropdownMenu.Item
-							onclick={async () => {
-								await ctx.setLimit(pageSize);
-							}}
-						>
-							<span>{pageSize} lignes</span>
-							{#if ctx.limit === pageSize}
-								<Check class="ml-auto" />
-							{/if}
-						</DropdownMenu.Item>
-					{/each}
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
+			<ViewRowCountControl {ctx} />
 		</div>
 		<Button
 			onclick={() => {
