@@ -493,6 +493,7 @@
 								></button>
 								<div
 									class="pointer-events-none absolute top-5 left-1/2 z-50 hidden w-72 -translate-x-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
+									style="border-color: { ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5] }"
 								>
 									<div class="mb-1 text-xs font-semibold">
 										#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}
@@ -522,6 +523,7 @@
 								></button>
 								<div
 									class="pointer-events-none absolute bottom-5 left-1/2 z-50 hidden w-72 -translate-x-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
+									style="border-color: { ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5] }"
 								>
 									<div class="mb-1 text-xs font-semibold">
 										#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}
@@ -668,6 +670,7 @@
 									></button>
 									<div
 										class="pointer-events-none absolute top-1/2 left-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
+									style="border-color: { ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5] }"
 									>
 										<div class="mb-1 text-xs font-semibold">
 											#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(
@@ -699,6 +702,7 @@
 									></button>
 									<div
 										class="pointer-events-none absolute top-1/2 right-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
+									style="border-color: { ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5] }"
 									>
 										<div class="mb-1 text-xs font-semibold">
 											#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(
