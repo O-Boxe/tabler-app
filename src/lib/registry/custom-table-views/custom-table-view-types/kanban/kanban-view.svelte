@@ -8,9 +8,10 @@
 	import CustomTableRecordCard from '#lib/registry/custom-tables/components/custom-table-record-card.svelte';
 	import CustomTableRecordDetailDialog from '#lib/registry/custom-tables/components/custom-table-record-detail-dialog.svelte';
 	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
+	import UnsavedChangesBar from '../../components/unsaved-changes-bar.svelte';
 	import TableSettingsDropdown from '../../components/table-settings-dropdown.svelte';
 	import { customTableViews } from '../../custom-table-views-registry';
-	import { LayoutGrid, Rows3, Eye, Save, Filter, X, LoaderCircle } from '@lucide/svelte';
+	import { Pencil, CreditCard, Eye, Filter, X, LoaderCircle } from '@lucide/svelte';
 	import { getColor } from '#lib/registry/custom-table-fields/field-types/shared/index.ts';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
@@ -37,7 +38,7 @@
 	})));
 	let selectedFieldUuid = $state(props.select_field ?? null);
 	let draftFieldUuid = $state(null);
-	let displayMode = $state(props.display_mode === 'compact' ? 'compact' : 'normal');
+	let displayMode = $state(props.display_mode === 'edit' ? 'edit' : 'card');
 	let edited = $state({});
 	let detailOpen = $state(false);
 	let selectedRecordId = $state(null);
@@ -262,33 +263,15 @@
 						<div class="flex min-h-24 flex-1 flex-col gap-2 p-2">
 							{#each columnRows as row (String(row.id))}
 								<article class="min-w-0 rounded-md border bg-background p-2 shadow-sm">
-									{#if displayMode === 'compact'}
-										<div class="mb-2 flex items-start gap-2">
-											<div class="min-w-0 flex-1">
-												<CustomTableRecordCard tableUuid={table.uuid} record={row} />
-											</div>
-											<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(row.id)}>
-												<Eye class="size-3.5" />
-											</Button>
+									{#if displayMode === 'card'}
+										<div class="flex items-start gap-2">
+										<div class="min-w-0 flex-1">
+											<CustomTableRecordCard tableUuid={table.uuid} record={row} />
 										</div>
-										<div class="flex flex-col gap-1.5">
-											{#each table.custom_fields.filter((field) => field.field_type !== 'id' && field.uuid !== selectedField.uuid) as field (field.uuid)}
-												{@const fieldType = customTableFieldTypes.get(field.field_type)}
-												{@const InputComponent = fieldType?.InputComponent}
-												{#if fieldType?.InputComponent}
-													<div class="min-w-0">
-														<div class="mb-0.5 text-[10px] text-muted-foreground">{field.name}</div>
-														<InputComponent
-															config={field.props ?? {}}
-															value={Object.hasOwn(edited[row.id] ?? {}, field.normalized_name) ? edited[row.id][field.normalized_name] : (row.values?.[field.normalized_name] ?? null)}
-															table_uuid={field.table_uuid}
-															required={field.is_required}
-															onChange={(value) => handleChange(row, field, value)}
-														/>
-													</div>
-												{/if}
-											{/each}
-										</div>
+										<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(row.id)}>
+											<Eye class="size-3.5" />
+										</Button>
+									</div>
 								{:else}
 									<div class="mb-2 flex items-center justify-between">
 										<span class="text-xs text-muted-foreground">#{row.id}</span>
@@ -296,16 +279,24 @@
 											<Eye class="size-3.5" />
 										</Button>
 									</div>
-									{#each table.custom_fields.filter((field) => field.field_type !== 'id' && field.uuid !== selectedField.uuid) as field (field.uuid)}
-										{@const fieldType = customTableFieldTypes.get(field.field_type)}
-										{#if fieldType?.DisplayComponent}
-                                            {@const DisplayComponent = fieldType.DisplayComponent}
-											<div class="mb-1 min-w-0">
-												<div class="text-[10px] text-muted-foreground">{field.name}</div>
-												<DisplayComponent value={row.values?.[field.normalized_name]} config={field.props ?? {}} />
-											</div>
-										{/if}
-									{/each}
+									<div class="flex flex-col gap-2">
+										{#each table.custom_fields.filter((field) => field.field_type !== 'id' && field.uuid !== selectedField.uuid) as field (field.uuid)}
+											{@const fieldType = customTableFieldTypes.get(field.field_type)}
+											{#if fieldType?.InputComponent}
+												{@const InputComponent = fieldType.InputComponent}
+												<div class="min-w-0">
+													<div class="mb-0.5 text-[10px] text-muted-foreground">{field.name}</div>
+													<InputComponent
+														config={field.props ?? {}}
+														value={Object.hasOwn(edited[row.id] ?? {}, field.normalized_name) ? edited[row.id][field.normalized_name] : (row.values?.[field.normalized_name] ?? null)}
+														table_uuid={field.table_uuid}
+														required={field.is_required}
+														onChange={(value) => handleChange(row, field, value)}
+													/>
+												</div>
+											{/if}
+										{/each}
+									</div>
 								{/if}
 								</article>
 							{/each}
@@ -335,21 +326,22 @@
 					</Button>
 				{/if}
 				<div class="flex items-center rounded-md border p-0.5">
-					<Button size="icon-xs" variant={displayMode === 'normal' ? 'secondary' : 'ghost'} aria-label="Mode normal" onclick={() => setDisplayMode('normal')}>
-						<Rows3 class="size-3.5" />
+					<Button size="icon-xs" variant={displayMode === 'card' ? 'secondary' : 'ghost'} aria-label="Mode cartes" onclick={() => setDisplayMode('card')}>
+						<CreditCard class="size-3.5" />
 					</Button>
-					<Button size="icon-xs" variant={displayMode === 'compact' ? 'secondary' : 'ghost'} aria-label="Mode compact" onclick={() => setDisplayMode('compact')}>
-						<LayoutGrid class="size-3.5" />
+					<Button size="icon-xs" variant={displayMode === 'edit' ? 'secondary' : 'ghost'} aria-label="Mode édition" onclick={() => setDisplayMode('edit')}>
+						<Pencil class="size-3.5" />
 					</Button>
 				</div>
 				<ViewRowCountControl {ctx} />
-				{#if Object.values(edited).some((values) => Object.keys(values).length > 0)}
-					<Button size="xs" onclick={saveChanges} disabled={saving}>
-						<Save class="size-3" />{saving ? 'Sauvegarde...' : 'Sauvegarder'}
-					</Button>
-				{/if}
 			</div>
 		</div>
+		<UnsavedChangesBar
+			hasChanges={Object.values(edited).some((values) => Object.keys(values).length > 0)}
+			{saving}
+			onCancel={() => (edited = {})}
+			onSave={saveChanges}
+		/>
 	</div>
 {/if}
 
