@@ -358,13 +358,13 @@
 			onCancel={() => (edited = {})}
 			onSave={saveChanges}
 		/>
-		<div class="flex items-center justify-between border-t bg-background p-1">
+		<div class="grid grid-cols-3 items-center border-t bg-background p-1">
 			<div class="flex min-w-0 items-center gap-2">
 				<TableSettingsDropdown {table} onReload={reloadColumns} />
 				<h5 class="truncate text-sm font-medium">{table.plural_name}</h5>
 				<span class="hidden text-xs text-muted-foreground sm:inline">{(selectedField.props?.options ?? []).reduce((sum, option) => sum + (columnStates[getColumnKey(option)]?.records.length ?? 0), 0)} enregistrements chargés</span>
 			</div>
-			<div class="flex shrink-0 items-center gap-2">
+			<div class="flex items-center justify-center gap-2">
 				<Button size="xs" variant={advancedFilterEnabled ? 'secondary' : 'outline'} onclick={openAdvancedFilterDialog}>
 					<Filter class="size-3" />Filtres avancés
 				</Button>
@@ -373,6 +373,9 @@
 						<X class="size-3" />
 					</Button>
 				{/if}
+				<ViewRowCountControl {ctx} />
+			</div>
+			<div class="flex items-center justify-end">
 				<div class="flex items-center rounded-md border p-0.5">
 					<Button size="icon-xs" variant={displayMode === 'card' ? 'secondary' : 'ghost'} aria-label="Mode cartes" onclick={() => setDisplayMode('card')}>
 						<CreditCard class="size-3.5" />
@@ -381,7 +384,6 @@
 						<Pencil class="size-3.5" />
 					</Button>
 				</div>
-				<ViewRowCountControl {ctx} />
 			</div>
 		</div>
 
