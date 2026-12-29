@@ -6,6 +6,7 @@
 	import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
 	import RecordProjectionConstantMenu from './record-projection-constant-menu.svelte';
 	import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
+	import { constants } from '#lib/registry/constants/constant-registry';
 
 	type FieldScope = { fields: CustomTableField[]; prefix: string; depth: number };
 	const MAX_RELATION_DEPTH = 7;
@@ -91,6 +92,23 @@
 			: isObject ? Object.entries(value as Record<string, unknown>) : []
 	);
 	const options = $derived(inheritedScopes);
+	const $constantItems = constants.selectAll();
+
+	function resolveBindingLabel(binding: string): string {
+		if (!binding.startsWith('bind:')) return binding;
+
+		const identifier = binding.slice('bind:'.length).split('.').filter(Boolean).at(-1);
+		if (!identifier) return binding;
+
+		const constant = $constantItems.find((item) => item.uuid === identifier);
+		if (constant) return constant.name;
+
+		const field = [...fields, ...inheritedScopes.flatMap((scope) => scope.fields)]
+			.find((item) => item.uuid === identifier);
+		return field?.name ?? binding;
+	}
+
+	const triggerLabel = $derived(typeof value === 'string' ? resolveBindingLabel(value) : 'Sélectionner un champ…');
 
 	let expanded = $state(true);
 
@@ -151,7 +169,7 @@
 		<div class="w-full min-w-48 sm:w-64">
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger class="flex h-9 w-full items-center justify-between rounded-md border bg-background px-3 text-xs hover:bg-accent">
-					<span class="truncate">{typeof value === 'string' ? value : 'Sélectionner un champ…'}</span>
+					<span class="truncate">{triggerLabel}</span>
 					<ChevronDown class="ms-2 size-3.5 shrink-0 text-muted-foreground" />
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content class="max-h-80 min-w-56 overflow-y-auto">
