@@ -490,7 +490,7 @@
 								{@const indicatorColors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
 								<div class="group relative">
 									<button class="h-3 w-3 shrink-0 rounded-sm {indicatorColors[item.index % indicatorColors.length]}" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button>
-									<div class="pointer-events-none absolute top-1/2 left-full z-[100] ml-2 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block" style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5]}">
+									<div class="pointer-events-none absolute top-5 left-full z-[100] ml-2 hidden w-72 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block" style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5]}">
 										<div class="mb-1 text-xs font-semibold">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</div>
 										<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
 									</div>
@@ -512,7 +512,7 @@
 								{@const indicatorColors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
 								<div class="group relative">
 									<button class="h-3 w-3 shrink-0 rounded-sm {indicatorColors[item.index % indicatorColors.length]}" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button>
-									<div class="pointer-events-none absolute top-1/2 left-full z-[100] ml-2 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block" style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5]}">
+									<div class="pointer-events-none absolute bottom-5 left-full z-[100] ml-2 hidden w-72 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block" style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5]}">
 										<div class="mb-1 text-xs font-semibold">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</div>
 										<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
 									</div>
@@ -634,7 +634,7 @@
 									onclick={() => scrollToEvent(item.record.id)}
 								></button>
 								<div
-									class="pointer-events-none absolute top-1/2 left-full z-[60] ml-2 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-md group-hover:block"
+									class="pointer-events-none absolute top-5 left-full z-[60] ml-2 hidden w-72 rounded-md border bg-background p-2 text-foreground shadow-md group-hover:block"
 									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
 										item.index % 5
 									]}"
@@ -668,7 +668,7 @@
 									onclick={() => scrollToEvent(item.record.id)}
 								></button>
 								<div
-									class="pointer-events-none absolute top-1/2 right-full z-[60] mr-2 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-md group-hover:block"
+									class="pointer-events-none absolute top-5 right-full z-[60] mr-2 hidden w-72 rounded-md border bg-background p-2 text-foreground shadow-md group-hover:block"
 									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
 										item.index % 5
 									]}"
