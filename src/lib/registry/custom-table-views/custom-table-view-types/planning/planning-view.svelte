@@ -541,7 +541,7 @@
 						]}
 						<div
 							use:registerEventElement={item.record.id}
-							class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`}
+							class={`z-10 m-1 min-w-0 self-stretch scroll-mt-16 rounded-md px-2 py-1 ${colors[item.index % colors.length]}`}
 							style="grid-row: {item.startHour + 2} / {item.endHour + 2}; grid-column: {item.lane +
 								3};"
 						>
@@ -698,7 +698,7 @@
 						]}
 						<div
 							use:registerEventElement={item.record.id}
-							class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`}
+							class={`z-10 m-1 min-w-0 self-stretch scroll-mt-[34px] rounded-md px-2 py-1 ${colors[item.index % colors.length]}`}
 							style="grid-column: {item.startHour + 2} / {item.endHour + 2}; grid-row: {item.lane +
 								3};"
 						>
