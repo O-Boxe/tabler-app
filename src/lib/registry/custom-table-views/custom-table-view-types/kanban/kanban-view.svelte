@@ -69,7 +69,7 @@
 	async function loadColumn(option, reset = false) {
 		const key = getColumnKey(option);
 		const current = columnStates[key] ?? { records: [], total: 0, offset: 0, loading: false, initialized: false };
-		if (!reset && (current.loading || (current.initialized && current.records.length >= current.total))) return;
+		if (!reset && (current.loading || (current.initialized && (current.records.length >= current.total || current.lastPageEmpty)))) return;
 		const offset = reset ? 0 : current.offset;
 		const requestId = (current.requestId ?? 0) + 1;
 		columnStates = {
@@ -94,6 +94,7 @@
 					offset: offset + (response.records?.length ?? 0),
 					loading: false,
 					initialized: true,
+					lastPageEmpty: (response.records?.length ?? 0) === 0,
 					requestId
 				}
 			};
@@ -109,6 +110,9 @@
 	}
 
 	function handleColumnScroll(event, option) {
+		const key = getColumnKey(option);
+		const state = columnStates[key];
+		if (!state || state.loading || state.lastPageEmpty || state.records.length >= state.total) return;
 		const element = event.currentTarget;
 		if (element.scrollHeight - element.scrollTop - element.clientHeight < 120) {
 			loadColumn(option);
@@ -148,6 +152,7 @@
 		if (!draftFieldUuid) return;
 		selectedFieldUuid = draftFieldUuid;
 		updateViewProps({ select_field: draftFieldUuid });
+		queueMicrotask(() => reloadColumns());
 	}
 
 	function setDisplayMode(mode) {
@@ -194,11 +199,11 @@
 	}
 
 	onMount(() => {
-		if (!selectedFieldUuid && suggestedField) draftFieldUuid = suggestedField.uuid;
-	});
-
-	$effect(() => {
-		if (selectedField) reloadColumns();
+		if (!selectedFieldUuid && suggestedField) {
+			draftFieldUuid = suggestedField.uuid;
+		} else if (selectedField) {
+			reloadColumns();
+		}
 	});
 </script>
 
