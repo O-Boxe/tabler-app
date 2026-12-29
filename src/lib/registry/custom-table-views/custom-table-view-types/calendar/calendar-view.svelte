@@ -225,14 +225,14 @@
 			</div>
 		</div>
 		<div class="min-h-0 flex-1 overflow-auto p-3">
-			<div class="grid grid-cols-7 overflow-hidden rounded-lg border">
+			<div class={`grid grid-cols-7 overflow-visible rounded-lg border ${calendarMode === 'week' ? 'min-h-full grid-rows-[auto_repeat(1,minmax(0,1fr))]' : ''}`}>
 				{#each ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'] as weekday}
-					<div class="border-b bg-muted/40 px-2 py-2 text-center text-xs font-medium text-muted-foreground">{weekday}</div>
+					<div class="sticky top-0 z-20 border-b bg-muted/95 px-2 py-2 text-center text-xs font-medium text-muted-foreground backdrop-blur">{weekday}</div>
 				{/each}
 				{#each visibleDates as date (dateKey(date))}
 					{@const key = dateKey(date)}
 					{@const dayRecords = visibleRecords[key] ?? []}
-					<div class={`min-h-32 min-w-0 border-b border-r p-1.5 ${calendarMode === 'month' && date.getMonth() !== anchorDate.getMonth() ? 'bg-muted/20' : ''}`}>
+					<div class={`min-h-32 min-w-0 border-b border-r p-1.5 ${calendarMode === 'week' ? 'min-h-0' : ''} ${calendarMode === 'month' && date.getMonth() !== anchorDate.getMonth() ? 'bg-muted/20' : ''}`}>
 						<div class="mb-1 flex items-center justify-between px-1">
 							<span class={`text-xs ${key === dateKey(new Date()) ? 'flex size-6 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground' : 'text-muted-foreground'}`}>{date.getDate()}</span>
 							{#if dayRecords.length}<span class="text-[10px] text-muted-foreground">{dayRecords.length}</span>{/if}
