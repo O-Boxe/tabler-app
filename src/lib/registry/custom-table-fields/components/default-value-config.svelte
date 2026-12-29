@@ -6,10 +6,12 @@
 
 	let {
 		fieldType,
+		tableUuid,
 		config,
 		onChange
 	}: {
 		fieldType: CustomFieldType<any, any>;
+		tableUuid?: string;
 		config: Record<string, unknown>;
 		onChange: (config: Record<string, unknown>) => void;
 	} = $props();
@@ -84,7 +86,7 @@
 			>
 				<option value="none">Aucune valeur par défaut</option>
 				<option value="value">Valeur personnalisée</option>
-				<option value="constant">Lier une constante</option>
+				<option value="constant" disabled={compatibleConstants.length === 0}>Lier une constante</option>
 			</select>
 		</Field.Field>
 
@@ -98,6 +100,7 @@
 							config={config}
 							value={config.default_value ?? null}
 							required={false}
+							table_uuid={tableUuid}
 							onChange={updateDefaultValue}
 						/>
 					</div>
