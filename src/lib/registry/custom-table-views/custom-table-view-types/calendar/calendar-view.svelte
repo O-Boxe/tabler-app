@@ -163,12 +163,7 @@
 			});
 		}
 	}
-	function confirmField() {
-		if (!draftFieldUuid) return;
-		selectedFieldUuid = draftFieldUuid;
-		updateViewProps({ date_field: draftFieldUuid });
-		queueMicrotask(loadRecords);
-	}
+
 	function setDisplayMode(mode) {
 		displayMode = mode;
 		updateViewProps({ display_mode: mode });
