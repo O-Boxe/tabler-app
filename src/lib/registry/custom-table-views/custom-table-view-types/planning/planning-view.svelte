@@ -105,7 +105,9 @@
 			const clippedEnd = new Date(Math.min(end.getTime(), dayEndMs));
 			const top = minuteOfDay(clippedStart);
 			const bottom = minuteOfDay(clippedEnd);
-			return [{ record, index, top, duration: Math.max(24, bottom - top), start, end, clippedStart, clippedEnd }];
+			const startHour = Math.floor(top / 60);
+			const endHour = Math.min(24, Math.max(startHour + 1, Math.ceil(bottom / 60)));
+			return [{ record, index, top, duration: Math.max(24, bottom - top), startHour, endHour, start, end, clippedStart, clippedEnd }];
 		}).sort((a, b) => a.top - b.top || a.duration - b.duration);
 		const laneEnds = [];
 		for (const item of items) {
@@ -216,51 +218,45 @@
 		</div>
 		<div class="min-h-0 flex-1 overflow-auto border-b">
 			{#if orientation === 'vertical'}
-				<div class="min-w-[640px]">
+				{@const laneCount = Math.max(1, ...scheduleItems.map((item) => item.lane + 1))}
+				<div class="grid min-w-[640px] border-t" style="grid-template-columns: 4rem repeat({laneCount}, minmax(0, 1fr)); grid-template-rows: repeat(24, minmax(64px, auto));">
 					{#each hours as hour (hour)}
-						{@const hourItems = scheduleItems.filter((item) => Math.floor(item.top / 60) === hour)}
-						<div class="grid min-h-16 grid-cols-[4rem_minmax(0,1fr)] border-t">
-							<div class="sticky left-0 z-10 bg-background pr-2 pt-2 text-right text-[11px] text-muted-foreground">{String(hour).padStart(2, '0')}:00</div>
-							<div class="min-w-0 border-l border-dashed border-muted p-1">
-								{#if hourItems.length}
-									<div class="flex flex-col gap-1">
-									{#each hourItems as item (String(item.record.id))}
-										{@const colors = ['border-blue-300 bg-blue-100/80 text-blue-950 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-100', 'border-emerald-300 bg-emerald-100/80 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100', 'border-violet-300 bg-violet-100/80 text-violet-950 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-100', 'border-amber-300 bg-amber-100/80 text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100', 'border-rose-300 bg-rose-100/80 text-rose-950 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-100']}
-										<div class={`min-w-0 rounded-md border px-2 py-1 shadow-sm ${colors[item.index % colors.length]}`}>
-											{#if displayMode === 'card'}
-												<div class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="mb-0.5 text-[10px] font-semibold">{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button></div>
-											{:else}
-												<div class="flex items-center gap-1"><span class="min-w-0 flex-1 truncate text-[11px] font-medium">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</span><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button><Button size="icon-xs" variant="ghost" aria-label="Afficher les champs" onclick={() => expandedRecords = { ...expandedRecords, [item.record.id]: !expandedRecords[item.record.id] }}><ChevronRight class="size-3" class:rotate-90={expandedRecords[item.record.id]} /></Button></div>
-												{#if expandedRecords[item.record.id]}<div class="mt-1 grid grid-cols-1 gap-2 border-t border-current/20 pt-2 sm:grid-cols-2 lg:grid-cols-3">{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType = customTableFieldTypes.get(field.field_type)}{#if fieldType?.InputComponent}{@const InputComponent = fieldType.InputComponent}<div class="min-w-0"><div class="mb-0.5 text-[10px] opacity-70">{field.name}</div><InputComponent config={field.props ?? {}} value={Object.hasOwn(edited[item.record.id] ?? {}, field.normalized_name) ? edited[item.record.id][field.normalized_name] : (item.record.values?.[field.normalized_name] ?? null)} table_uuid={field.table_uuid} required={field.is_required} onChange={(value) => handleChange(item.record, field, value)} /></div>{/if}{/each}</div>{/if}
-											{/if}
-										</div>
-									{/each}
-								</div>
-								{/if}
-							</div>
+						<div class="sticky left-0 z-10 border-b bg-background pr-2 pt-2 text-right text-[11px] text-muted-foreground" style="grid-row: {hour + 1}; grid-column: 1;">{String(hour).padStart(2, '0')}:00</div>
+					{/each}
+					{#each hours as hour (hour)}
+						<div class="pointer-events-none border-b border-l border-dashed border-muted" style="grid-row: {hour + 1}; grid-column: 2 / -1;"></div>
+					{/each}
+					{#each scheduleItems as item (String(item.record.id))}
+						{@const colors = ['border-blue-300 bg-blue-100/80 text-blue-950 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-100', 'border-emerald-300 bg-emerald-100/80 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100', 'border-violet-300 bg-violet-100/80 text-violet-950 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-100', 'border-amber-300 bg-amber-100/80 text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100', 'border-rose-300 bg-rose-100/80 text-rose-950 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-100']}
+						<div class={`z-10 min-w-0 self-stretch rounded-md border px-2 py-1 shadow-sm ${colors[item.index % colors.length]}`} style="grid-row: {item.startHour + 1} / {item.endHour + 1}; grid-column: {item.lane + 2};">
+							{#if displayMode === 'card'}
+								<div class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="mb-0.5 text-[10px] font-semibold">{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button></div>
+							{:else}
+								<div class="flex items-center gap-1"><span class="min-w-0 flex-1 truncate text-[11px] font-medium">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</span><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button><Button size="icon-xs" variant="ghost" aria-label="Afficher les champs" onclick={() => expandedRecords = { ...expandedRecords, [item.record.id]: !expandedRecords[item.record.id] }}><ChevronRight class="size-3" class:rotate-90={expandedRecords[item.record.id]} /></Button></div>
+								{#if expandedRecords[item.record.id]}<div class="mt-1 grid grid-cols-1 gap-2 border-t border-current/20 pt-2 sm:grid-cols-2 lg:grid-cols-3">{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType = customTableFieldTypes.get(field.field_type)}{#if fieldType?.InputComponent}{@const InputComponent = fieldType.InputComponent}<div class="min-w-0"><div class="mb-0.5 text-[10px] opacity-70">{field.name}</div><InputComponent config={field.props ?? {}} value={Object.hasOwn(edited[item.record.id] ?? {}, field.normalized_name) ? edited[item.record.id][field.normalized_name] : (item.record.values?.[field.normalized_name] ?? null)} table_uuid={field.table_uuid} required={field.is_required} onChange={(value) => handleChange(item.record, field, value)} /></div>{/if}{/each}</div>{/if}
+							{/if}
 						</div>
 					{/each}
 				</div>
 			{:else}
+				{@const laneCount = Math.max(1, ...scheduleItems.map((item) => item.lane + 1))}
 				<div class="min-w-max">
-					<div class="sticky top-0 z-20 grid grid-cols-[repeat(24,minmax(160px,1fr))] border-b bg-background">
+					<div class="sticky top-0 z-20 grid border-b bg-background" style="grid-template-columns: repeat(24, minmax(160px, max-content));">
 						{#each hours as hour (hour)}<div class="border-r px-2 py-2 text-[11px] font-medium text-muted-foreground">{String(hour).padStart(2, '0')}:00</div>{/each}
 					</div>
-					<div class="grid grid-cols-[repeat(24,minmax(160px,1fr))]">
+					<div class="grid" style="grid-template-columns: repeat(24, minmax(160px, max-content)); grid-template-rows: repeat({laneCount}, minmax(64px, auto));">
 						{#each hours as hour (hour)}
-							{@const hourItems = scheduleItems.filter((item) => Math.floor(item.top / 60) === hour)}
-							<div class="flex min-h-28 flex-col gap-1 border-r border-dashed border-muted p-1">
-								{#each hourItems as item (String(item.record.id))}
-									{@const colors = ['border-blue-300 bg-blue-100/80 text-blue-950 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-100', 'border-emerald-300 bg-emerald-100/80 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100', 'border-violet-300 bg-violet-100/80 text-violet-950 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-100', 'border-amber-300 bg-amber-100/80 text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100', 'border-rose-300 bg-rose-100/80 text-rose-950 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-100']}
-									<div class={`min-w-0 rounded-md border px-2 py-1 shadow-sm ${colors[item.index % colors.length]}`}>
-										{#if displayMode === 'card'}
-											<div class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="mb-0.5 text-[10px] font-semibold">{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button></div>
-										{:else}
-											<div class="flex items-center gap-1"><span class="min-w-0 flex-1 truncate text-[11px] font-medium">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</span><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button><Button size="icon-xs" variant="ghost" aria-label="Afficher les champs" onclick={() => expandedRecords = { ...expandedRecords, [item.record.id]: !expandedRecords[item.record.id] }}><ChevronRight class="size-3" class:rotate-90={expandedRecords[item.record.id]} /></Button></div>
-											{#if expandedRecords[item.record.id]}<div class="mt-1 flex flex-col gap-2 border-t border-current/20 pt-2">{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType = customTableFieldTypes.get(field.field_type)}{#if fieldType?.InputComponent}{@const InputComponent = fieldType.InputComponent}<div class="min-w-0"><div class="mb-0.5 text-[10px] opacity-70">{field.name}</div><InputComponent config={field.props ?? {}} value={Object.hasOwn(edited[item.record.id] ?? {}, field.normalized_name) ? edited[item.record.id][field.normalized_name] : (item.record.values?.[field.normalized_name] ?? null)} table_uuid={field.table_uuid} required={field.is_required} onChange={(value) => handleChange(item.record, field, value)} /></div>{/if}{/each}</div>{/if}
-										{/if}
-									</div>
-								{/each}
+							<div class="pointer-events-none border-r border-dashed border-muted" style="grid-column: {hour + 1}; grid-row: 1 / -1;"></div>
+						{/each}
+						{#each scheduleItems as item (String(item.record.id))}
+							{@const colors = ['border-blue-300 bg-blue-100/80 text-blue-950 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-100', 'border-emerald-300 bg-emerald-100/80 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100', 'border-violet-300 bg-violet-100/80 text-violet-950 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-100', 'border-amber-300 bg-amber-100/80 text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100', 'border-rose-300 bg-rose-100/80 text-rose-950 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-100']}
+							<div class={`z-10 min-w-0 self-stretch rounded-md border px-2 py-1 shadow-sm ${colors[item.index % colors.length]}`} style="grid-column: {item.startHour + 1} / {item.endHour + 1}; grid-row: {item.lane + 1};">
+								{#if displayMode === 'card'}
+									<div class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="mb-0.5 text-[10px] font-semibold">{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button></div>
+								{:else}
+									<div class="flex items-center gap-1"><span class="min-w-0 flex-1 truncate text-[11px] font-medium">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</span><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button><Button size="icon-xs" variant="ghost" aria-label="Afficher les champs" onclick={() => expandedRecords = { ...expandedRecords, [item.record.id]: !expandedRecords[item.record.id] }}><ChevronRight class="size-3" class:rotate-90={expandedRecords[item.record.id]} /></Button></div>
+									{#if expandedRecords[item.record.id]}<div class="mt-1 flex flex-col gap-2 border-t border-current/20 pt-2">{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType = customTableFieldTypes.get(field.field_type)}{#if fieldType?.InputComponent}{@const InputComponent = fieldType.InputComponent}<div class="min-w-0"><div class="mb-0.5 text-[10px] opacity-70">{field.name}</div><InputComponent config={field.props ?? {}} value={Object.hasOwn(edited[item.record.id] ?? {}, field.normalized_name) ? edited[item.record.id][field.normalized_name] : (item.record.values?.[field.normalized_name] ?? null)} table_uuid={field.table_uuid} required={field.is_required} onChange={(value) => handleChange(item.record, field, value)} /></div>{/if}{/each}</div>{/if}
+								{/if}
 							</div>
 						{/each}
 					</div>
