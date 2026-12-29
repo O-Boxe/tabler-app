@@ -1,11 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { del, get, put } from '#lib/api.js';
-	import { goto } from '$app/navigation';
-	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
-	import { customTables, registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
-	import { localizeHref, path as appPath } from '#lib/path.js';
-	import Button from '#lib/components/ui/button/button.svelte';
+	import { get, put } from '#lib/api.js';
+			import { customTables, registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
+		import Button from '#lib/components/ui/button/button.svelte';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 	import { optionValue, optionLabel } from '#lib/registry/custom-table-fields/field-types/select/types.ts';
@@ -13,9 +10,7 @@
 	import CustomTableRecordDetailDialog from '#lib/registry/custom-tables/components/custom-table-record-detail-dialog.svelte';
 	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
 	import TableSettingsDropdown from '../../components/table-settings-dropdown.svelte';
-	import TableDetailsDialog from '../database-table/table-details-dialog.svelte';
-	import RelationMetadataDialog from '../database-table/relation-metadata-dialog.svelte';
-	import { customTableViews } from '../../custom-table-views-registry';
+			import { customTableViews } from '../../custom-table-views-registry';
 	import { LayoutGrid, Rows3, Eye, Save } from '@lucide/svelte';
 
 	let { table, props = {}, viewUuid } = $props();
@@ -28,9 +23,6 @@
 	let detailOpen = $state(false);
 	let selectedRecordId = $state(null);
 	let saving = $state(false);
-	let generalDialogOpen = $state(false);
-	let relationDialogOpen = $state(false);
-	let deleteDialogOpen = $state(false);
 
 	const selectFields = $derived(table.custom_fields.filter((field) => field.field_type === 'select'));
 	const suggestedField = $derived(selectFields[0] ?? null);
@@ -111,20 +103,6 @@
 		} finally {
 			saving = false;
 		}
-	}
-
-	function saveTableDetails(details) {
-		customTables.update(table.uuid, details);
-	}
-
-	function saveRelationMetadata(metadata) {
-		customTables.update(table.uuid, metadata);
-	}
-
-	async function deleteTable() {
-		await del(`/custom-tables/${table.uuid}`);
-		await registerCustomTables();
-		await goto(localizeHref(`${appPath.home}/tables`));
 	}
 
 	function openRecord(recordId) {
@@ -244,11 +222,7 @@
 				{/if}
 			</div>
 			<div class="flex items-center gap-2">
-				<TableSettingsDropdown
-					onGeneral={() => (generalDialogOpen = true)}
-					onRelation={() => (relationDialogOpen = true)}
-					onDelete={() => (deleteDialogOpen = true)}
-				/>
+				<TableSettingsDropdown {table} onReload={loadRows} />
 				<div class="flex items-center rounded-md border p-0.5">
 					<Button size="icon-xs" variant={displayMode === 'normal' ? 'secondary' : 'ghost'} aria-label="Mode normal" onclick={() => setDisplayMode('normal')}>
 						<Rows3 class="size-3.5" />
@@ -265,20 +239,3 @@
 
 <CustomTableRecordDetailDialog bind:open={detailOpen} table={table} recordId={selectedRecordId} />
 
-<TableDetailsDialog bind:open={generalDialogOpen} {table} onSaved={saveTableDetails} />
-<RelationMetadataDialog bind:open={relationDialogOpen} {table} onSaved={saveRelationMetadata} />
-
-<AlertDialog.Root bind:open={deleteDialogOpen}>
-	<AlertDialog.Content size="sm">
-		<AlertDialog.Header>
-			<AlertDialog.Title>Supprimer la table ?</AlertDialog.Title>
-			<AlertDialog.Description>
-				La table « {table.plural_name} », ses colonnes et tous ses enregistrements seront supprimés. Cette action est irréversible.
-			</AlertDialog.Description>
-		</AlertDialog.Header>
-		<AlertDialog.Footer>
-			<AlertDialog.Cancel variant="outline">Annuler</AlertDialog.Cancel>
-			<AlertDialog.Action variant="destructive" onclick={deleteTable}>Supprimer</AlertDialog.Action>
-		</AlertDialog.Footer>
-	</AlertDialog.Content>
-</AlertDialog.Root>
