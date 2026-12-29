@@ -54,6 +54,7 @@
 	import PdfProjectionMappingsDialog from '#lib/registry/pdf-editor/variables/pdf-projection-mappings-dialog.svelte';
 	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
 	import TableSettingsDropdown from '../../components/table-settings-dropdown.svelte';
+	import UnsavedChangesBar from '../../components/unsaved-changes-bar.svelte';
 
 
 	let {
@@ -176,6 +177,49 @@
 			}
 		);
 	}
+
+	async function saveEditedRows() {
+		const updates = [];
+		for (const [rowId, editedRow] of Object.entries(edited)) {
+			if (Object.keys(editedRow).length === 0) continue;
+			const row = rows?.find((candidate) => String(candidate.id) === rowId);
+			if (!row) {
+				toast.error(`L’entrée « ${rowId} » est introuvable.`);
+				return;
+			}
+			const resolution = resolveCalculationValues(ctx.table.custom_fields, {
+				...row.values,
+				...editedRow
+			});
+			const firstError = Object.entries(resolution.errors)[0];
+			if (firstError) {
+				const [fieldName, message] = firstError;
+				const field = ctx.table.custom_fields.find((candidate) => candidate.normalized_name === fieldName);
+				toast.error(`Calcul « ${field?.name ?? fieldName} » : ${message}`);
+				return;
+			}
+			const calculationValues = Object.fromEntries(
+				ctx.table.custom_fields
+					.filter((field) => field.field_type === 'calculation')
+					.map((field) => [field.normalized_name, resolution.values[field.normalized_name]])
+			);
+			updates.push(put(`/custom-tables/${ctx.table.uuid}/records/${rowId}`, {
+				...editedRow,
+				...calculationValues
+			}));
+		}
+		toast.promise(Promise.all(updates), {
+			loading: 'Sauvegarde en cours...',
+			position: 'top-center',
+			success: () => {
+				edited = {};
+				ctx.reload();
+				return 'Modifications sauvegardées avec succès !';
+			},
+			error: () => 'Erreur lors de la sauvegarde des modifications.'
+		});
+	}
+
 </script>
 
 <AlertDialog.Root bind:open={clearTableDialogOpen}>
@@ -242,83 +286,11 @@
 
 <div class="sticky bottom-0 left-0 flex w-full flex-col border-t border-border bg-background">
 	<!-- verifier si edited a une rowuuid avec des nouvelle valeur ou pas -->
-	{#if Object.values(edited).find((editedRow) => Object.keys(editedRow).length > 0)}
-		<div class="flex items-center justify-between border-b border-border p-1">
-			<span class="text-sm text-orange-500">Vous avez des modifications non sauvegardées</span>
-
-			<div class="flex items-center gap-x-1">
-				<Button
-					onclick={() => {
-						edited = {};
-					}}
-					variant="outline"
-					size="xs"
-					aria-label="éditer"
-				>
-					<X></X>
-					Annuler
-				</Button>
-				<Button
-					onclick={async () => {
-						const updates = [];
-						for (const [rowId, editedRow] of Object.entries(edited)) {
-							if (Object.keys(editedRow).length === 0) continue;
-
-							const row = rows?.find((candidate) => String(candidate.id) === rowId);
-							if (!row) {
-								toast.error(`L’entrée « ${rowId} » est introuvable.`);
-								return;
-							}
-
-							const resolution = resolveCalculationValues(ctx.table.custom_fields, {
-								...row.values,
-								...editedRow
-							});
-							const firstError = Object.entries(resolution.errors)[0];
-							if (firstError) {
-								const [fieldName, message] = firstError;
-								const field = ctx.table.custom_fields.find(
-									(candidate) => candidate.normalized_name === fieldName
-								);
-								toast.error(`Calcul « ${field?.name ?? fieldName} » : ${message}`);
-								return;
-							}
-
-							const calculationValues = Object.fromEntries(
-								ctx.table.custom_fields
-									.filter((field) => field.field_type === 'calculation')
-									.map((field) => [field.normalized_name, resolution.values[field.normalized_name]])
-							);
-							updates.push(
-								put(`/custom-tables/${ctx.table.uuid}/records/${rowId}`, {
-									...editedRow,
-									...calculationValues
-								})
-							);
-						}
-
-						toast.promise(Promise.all(updates), {
-							loading: 'Sauvegarde en cours...',
-							position: 'top-center',
-							success: () => {
-								edited = {};
-								ctx.reload();
-								return `Modifications sauvegardées avec succès !`;
-							},
-							error: (err) => {
-								return `Erreur lors de la sauvegarde des modifications.`;
-							}
-						});
-					}}
-					size="xs"
-					aria-label="éditer"
-				>
-					<Check></Check>
-					Sauvegarder
-				</Button>
-			</div>
-		</div>
-	{/if}
+	<UnsavedChangesBar
+		hasChanges={Object.values(edited).some((editedRow) => Object.keys(editedRow).length > 0)}
+		onCancel={() => (edited = {})}
+		onSave={saveEditedRows}
+	/>
 	{#if !advancedFilterEnabled && simpleFilters.length > 0}
 		<div class="overflow-x-auto border-b border-border p-1">
 			<div class="flex w-max min-w-full items-center gap-2">
