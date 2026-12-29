@@ -310,7 +310,11 @@ export function createPdfEditorRepository(
     children: PdfProjectionDocumentNode[];
   };
 
-  function createPdfPayload(resolvedProjection: ProjectionRecord): { document: PdfProjectionDocumentNode } {
+  function createPdfPayload(
+    resolvedProjection: ProjectionRecord,
+    options: { defaultEmptyValue?: string } = {}
+  ): { document: PdfProjectionDocumentNode } {
+    const defaultEmptyValue = options.defaultEmptyValue ?? '-';
     const roots = components.getAll().filter((component) => findParentId(component.id) === undefined);
     const root = roots.find((component) => component.type === 'page') ?? roots[0];
     if (!root) throw new Error('PDF document root not found.');
@@ -369,9 +373,12 @@ export function createPdfEditorRepository(
           const value = variable.contextId
             ? scopes[variable.contextId]?.[variable.name]
             : resolvedProjection[variable.name];
-          return value === undefined || value === null
-            ? segment
-            : { ...segment, content: String(value) };
+          return {
+            ...segment,
+            content: value === undefined || value === null || value === ''
+              ? defaultEmptyValue
+              : String(value)
+          };
         });
         props.content = (props.textSegments as Array<{ content?: unknown }>)
           .map((segment) => String(segment?.content ?? '')).join('');
