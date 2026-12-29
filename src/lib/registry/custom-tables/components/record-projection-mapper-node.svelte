@@ -155,6 +155,10 @@
 					<ChevronDown class="ms-2 size-3.5 shrink-0 text-muted-foreground" />
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content class="max-h-80 min-w-56 overflow-y-auto">
+					{#if allowConstants}
+						<RecordProjectionConstantMenu {mode} onSelect={onChange} />
+						<DropdownMenu.Separator />
+					{/if}
 					{#if options.length > 0}
 						<DropdownMenu.Group>
 							<DropdownMenu.GroupHeading>Champs du contexte courant</DropdownMenu.GroupHeading>
@@ -169,10 +173,6 @@
 						</DropdownMenu.Group>
 					{:else}
 						{@render relationFieldItems(fields, prefix, relationDepth)}
-					{/if}
-					{#if allowConstants}
-						<DropdownMenu.Separator />
-						<RecordProjectionConstantMenu onSelect={onChange} />
 					{/if}
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
