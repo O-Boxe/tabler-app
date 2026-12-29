@@ -8,7 +8,6 @@
 	import CustomTableRecordDetailDialog from '#lib/registry/custom-tables/components/custom-table-record-detail-dialog.svelte';
 	import UnsavedChangesBar from '../../components/unsaved-changes-bar.svelte';
 	import TableSettingsDropdown from '../../components/table-settings-dropdown.svelte';
-	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
 	import { customTableViews } from '../../custom-table-views-registry';
 	import { CalendarDays, ChevronLeft, ChevronRight, Eye, Filter, X, Pencil, CreditCard, LoaderCircle } from '@lucide/svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
@@ -36,11 +35,7 @@
 	const allConstants = constants.selectAll();
 	const bindableValues = $derived(($allConstants ?? []).map((constant) => ({ field_type: constant.field_type, bind_type: 'constant', name: constant.name, uuid: constant.uuid })));
 	const selectedField = $derived(dateFields.find((field) => field.uuid === selectedFieldUuid) ?? null);
-	let ctx = $state({
-		limit: 50,
-		pageSizeOptions: [10, 25, 50, 100],
-		setLimit: async (limit) => { ctx.limit = limit; await loadRecords(); }
-	});
+
 
 	function startOfDay(date) { return new Date(date.getFullYear(), date.getMonth(), date.getDate()); }
 	function addDays(date, amount) { const next = new Date(date); next.setDate(next.getDate() + amount); return next; }
@@ -289,7 +284,6 @@
 			<div class="flex items-center justify-center gap-2">
 				<Button size="xs" variant={advancedFilterEnabled ? 'secondary' : 'outline'} onclick={openAdvancedFilterDialog}><Filter class="size-3" />Filtres avancés</Button>
 				{#if advancedFilterEnabled}<Button size="icon-xs" variant="outline" aria-label="Désactiver les filtres avancés" onclick={disableAdvancedFilter}><X class="size-3" /></Button>{/if}
-				<ViewRowCountControl {ctx} />
 			</div>
 			<div class="flex items-center justify-end">
 				<div class="flex items-center rounded-md border p-0.5">
