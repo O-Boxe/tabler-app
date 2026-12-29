@@ -412,37 +412,3 @@
 	</div>
 </div>
 
-<PortalAccessDialog bind:open={portalAccessIsOpen} table_uuid={ctx.table.uuid}></PortalAccessDialog>
-
-<RelationMetadataDialog
-	bind:open={relationMetadataDialogOpen}
-	table={ctx.table}
-	onSaved={saveRelationMetadata}
-/>
-
-<TableDetailsDialog
-	bind:open={tableDetailsDialogOpen}
-	table={ctx.table}
-	onSaved={saveTableDetails}
-/>
-<CsvImportDialog
-	bind:open={tableImportDialogOpen}
-	table_uuid={ctx.table.uuid}
-    onComplete={()=>{ctx.reload()}}
-/>
-<CsvExportDialog
-	bind:open={tableExportDialogOpen}
-	table_uuid={ctx.table.uuid}
-	table_name={ctx.table.plural_name}
-	current_filter={currentFilter}
-/>
-<DuplicateTableDialog bind:open={duplicateTableDialogOpen} table_uuid={ctx.table.uuid} />
-
-<FilterPerformanceDialog bind:open={filterPerformanceDialogOpen} table_uuid={ctx.table.uuid} table_name={ctx.table.plural_name} />
-
-<PdfProjectionMappingsDialog
-mode="uuid"
-  table_uuid={ctx.table.uuid}
-  allowConstants={true}
-    bind:open={pdfMappingTableIsOpen}
-/>
