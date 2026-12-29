@@ -13,6 +13,7 @@
 	} from '../lib/registry/custom-tables/custom-tables-registry';
 	import { customTableFields } from '../lib/registry/custom-table-fields/custom-table-fields-registry';
 	import { registerDefaultFieldType } from '../lib/registry/custom-table-fields/custom-table-field-types-registry';
+	import { registerConstants } from '../lib/registry/constants/constant-registry.ts';
 	import { Toaster } from 'svelte-sonner';
 	import AppLoader from '#lib/components/app-loader.svelte';
 	import { localizeHref } from '#lib/path.js';
