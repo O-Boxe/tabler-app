@@ -14,6 +14,7 @@
 	import { getColor } from '#lib/registry/custom-table-fields/field-types/shared/index.ts';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
+	import AdvancedFilterCondition from '#lib/registry/custom-tables/components/advanced-filter-condition.svelte';
 	import { constants } from '#lib/registry/constants/constant-registry.ts';
 	import {
 		createFilterGroup,
@@ -27,6 +28,7 @@
 	let advancedFilterOpen = $state(false);
 	let advancedFilterEnabled = $state(Boolean(props.advanced_filter));
 	let advancedFilter = $state(props.advanced_filter ?? null);
+	let simpleFilters = $state([]);
 	let draftAdvancedFilter = $state(createFilterGroup());
 	let reloadSequence = 0;
 	const allConstants = constants.selectAll();
@@ -66,6 +68,13 @@
 	function getColumnFilter(option) {
 		const clauses = [];
 		if (advancedFilterEnabled && advancedFilter) clauses.push(advancedFilter);
+		else if (simpleFilters.length) {
+			const simpleFilter = serializeApiFilter(
+				{ kind: 'group', id: 'simple-filters', mode: 'and', children: simpleFilters },
+				table.custom_fields
+			);
+			if (simpleFilter) clauses.push(simpleFilter);
+		}
 		clauses.push({ [selectedField.normalized_name]: { eq: optionValue(option) } });
 		return { $and: clauses };
 	}
@@ -126,11 +135,22 @@
 	}
 
 	function quickFilter(field) {
-		draftAdvancedFilter = {
-			...createFilterGroup(),
-			children: [...(advancedFilter ? parseApiFilter(advancedFilter, table.custom_fields, $allConstants ?? []).children : []), createFilterRule(field)]
-		};
-		advancedFilterOpen = true;
+		advancedFilterEnabled = false;
+		advancedFilter = null;
+		simpleFilters = [...simpleFilters, createFilterRule(field)];
+		reloadColumns();
+	}
+
+	function updateSimpleFilter(updatedFilter) {
+		simpleFilters = simpleFilters.map((filter) =>
+			filter.id === updatedFilter.id ? updatedFilter : filter
+		);
+		reloadColumns();
+	}
+
+	function removeSimpleFilter(filterId) {
+		simpleFilters = simpleFilters.filter((filter) => filter.id !== filterId);
+		reloadColumns();
 	}
 
 	function openAdvancedFilterDialog() {
@@ -331,6 +351,19 @@
 			onCancel={() => (edited = {})}
 			onSave={saveChanges}
 		/>
+		{#if !advancedFilterEnabled && simpleFilters.length > 0}
+			<div class="overflow-x-auto border-t bg-background p-1">
+				<div class="flex w-max min-w-full items-center gap-2">
+					{#each simpleFilters as filter, index (filter.id)}
+						{@const field = table.custom_fields.find((candidate) => candidate.uuid === filter.fieldUuid)}
+						{#if field}
+							{#if index > 0}<span class="text-xs font-medium text-muted-foreground">ET</span>{/if}
+							<AdvancedFilterCondition rule={filter} fields={[field]} showField={false} onChange={updateSimpleFilter} onRemove={() => removeSimpleFilter(filter.id)} />
+						{/if}
+					{/each}
+				</div>
+			</div>
+		{/if}
 		<div class="grid grid-cols-3 items-center bg-background p-1">
 			<div class="flex min-w-0 items-center gap-2">
 				<TableSettingsDropdown {table} onQuickFilter={quickFilter} onReload={reloadColumns} />
