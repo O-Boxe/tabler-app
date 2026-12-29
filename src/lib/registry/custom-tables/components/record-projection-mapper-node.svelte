@@ -7,6 +7,7 @@
 	import RecordProjectionConstantMenu from './record-projection-constant-menu.svelte';
 	import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
 	import { constants } from '#lib/registry/constants/constant-registry';
+	import { customTables } from '../custom-tables-registry';
 
 	type FieldScope = { fields: CustomTableField[]; prefix: string; depth: number };
 	const MAX_RELATION_DEPTH = 7;
