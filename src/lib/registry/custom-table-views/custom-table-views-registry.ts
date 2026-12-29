@@ -1,3 +1,4 @@
+import { writable } from 'svelte/store';
 import { createRegistry, createTypeRegistry } from '../registry';
 import type {
 	CustomTableView,
@@ -12,6 +13,9 @@ import { kanbanViewType } from './custom-table-view-types/kanban';
  * A table can have multiple views, and several tables can use the same view type.
  */
 export const customTableViews = createRegistry<CustomTableView>();
+
+/** UUID of the view currently selected for the active table page. */
+export const selectedCustomTableViewUuid = writable<string | null>(null);
 
 /**
  * Available list-view implementations, indexed by their type.
