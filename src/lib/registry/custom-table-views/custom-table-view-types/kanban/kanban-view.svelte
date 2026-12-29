@@ -11,11 +11,31 @@
 	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
 	import TableSettingsDropdown from '../../components/table-settings-dropdown.svelte';
 			import { customTableViews } from '../../custom-table-views-registry';
-	import { LayoutGrid, Rows3, Eye, Save } from '@lucide/svelte';
+	import { LayoutGrid, Rows3, Eye, Save, Filter, X } from '@lucide/svelte';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
+	import { constants } from '#lib/registry/constants/constant-registry.ts';
+	import {
+		createFilterGroup,
+		parseApiFilter,
+		serializeApiFilter
+	} from '#lib/registry/custom-tables/components/advanced-filter-types.ts';
 
 	let { table, props = {}, viewUuid } = $props();
-	let rows = $state([]);
+	let columnStates = $state({});
+	let advancedFilterOpen = $state(false);
+	let advancedFilterEnabled = $state(Boolean(props.advanced_filter));
+	let advancedFilter = $state(props.advanced_filter ?? null);
+	let draftAdvancedFilter = $state(createFilterGroup());
 	let loading = $state(false);
+	let reloadSequence = 0;
+	const allConstants = constants.selectAll();
+	const bindableValues = $derived(($allConstants ?? []).map((constant) => ({
+		field_type: constant.field_type,
+		bind_type: 'constant',
+		name: constant.name,
+		uuid: constant.uuid
+	})));
 	let selectedFieldUuid = $state(props.select_field ?? null);
 	let draftFieldUuid = $state(null);
 	let displayMode = $state(props.display_mode === 'compact' ? 'compact' : 'normal');
@@ -34,20 +54,90 @@
 		pageSizeOptions: [10, 25, 50, 100],
 		setLimit: async (limit) => {
 			ctx.limit = limit;
-			await loadRows();
+			await reloadColumns();
 		}
 	});
 
-	async function loadRows() {
-		loading = true;
+	function getColumnKey(option) {
+		return String(optionValue(option));
+	}
+
+	function getColumnFilter(option) {
+		const clauses = [];
+		if (advancedFilterEnabled && advancedFilter) clauses.push(advancedFilter);
+		clauses.push({ [selectedField.normalized_name]: { eq: optionValue(option) } });
+		return { $and: clauses };
+	}
+
+	async function loadColumn(option, reset = false) {
+		const key = getColumnKey(option);
+		const current = columnStates[key] ?? { records: [], total: 0, offset: 0, loading: false, initialized: false };
+		if (current.loading || (!reset && current.initialized && current.records.length >= current.total)) return;
+		const offset = reset ? 0 : current.offset;
+		const requestId = (current.requestId ?? 0) + 1;
+		columnStates = {
+			...columnStates,
+			[key]: { ...current, loading: true, requestId, ...(reset ? { records: [], total: 0, offset: 0, initialized: false } : {}) }
+		};
 		try {
 			const response = await get(`/custom-tables/${table.uuid}/records`, {
-				params: { offset: 0, limit: ctx.limit }
+				params: {
+					offset,
+					limit: ctx.limit,
+					'$filters': JSON.stringify(getColumnFilter(option))
+				}
 			});
-			rows = response.records ?? [];
-		} finally {
-			loading = false;
+			const latest = columnStates[key];
+			if (latest?.requestId !== requestId) return;
+			columnStates = {
+				...columnStates,
+				[key]: {
+					records: reset ? (response.records ?? []) : [...latest.records, ...(response.records ?? [])],
+					total: response.total ?? 0,
+					offset: offset + (response.records?.length ?? 0),
+					loading: false,
+					initialized: true,
+					requestId
+				}
+			};
+		} catch (error) {
+			const latest = columnStates[key];
+			if (latest?.requestId === requestId) columnStates = { ...columnStates, [key]: { ...latest, loading: false } };
+			throw error;
 		}
+	}
+
+	async function reloadColumns() {
+		await Promise.all((selectedField?.props?.options ?? []).map((option) => loadColumn(option, true)));
+	}
+
+	function handleColumnScroll(event, option) {
+		const element = event.currentTarget;
+		if (element.scrollHeight - element.scrollTop - element.clientHeight < 120) {
+			loadColumn(option);
+		}
+	}
+
+	function openAdvancedFilterDialog() {
+		draftAdvancedFilter = advancedFilter
+			? parseApiFilter(advancedFilter, table.custom_fields, $allConstants ?? [])
+			: createFilterGroup();
+		advancedFilterOpen = true;
+	}
+
+	async function applyAdvancedFilter() {
+		advancedFilter = serializeApiFilter(draftAdvancedFilter, table.custom_fields, $allConstants ?? []);
+		advancedFilterEnabled = Boolean(advancedFilter);
+		updateViewProps({ advanced_filter: advancedFilter });
+		advancedFilterOpen = false;
+		await reloadColumns();
+	}
+
+	async function disableAdvancedFilter() {
+		advancedFilter = null;
+		advancedFilterEnabled = false;
+		updateViewProps({ advanced_filter: null });
+		await reloadColumns();
 	}
 
 	function updateViewProps(nextProps) {
@@ -68,10 +158,6 @@
 		updateViewProps({ display_mode: mode });
 	}
 
-	function getColumnValue(row, option) {
-		const value = row.values?.[selectedField.normalized_name];
-		return value === optionValue(option) || String(value ?? '') === String(optionValue(option));
-	}
 
 	function handleChange(row, field, value) {
 		const actual = row.values?.[field.normalized_name];
@@ -99,7 +185,7 @@
 					.map(([id, values]) => put(`/custom-tables/${table.uuid}/records/${id}`, values))
 			);
 			edited = {};
-			await loadRows();
+			await reloadColumns();
 		} finally {
 			saving = false;
 		}
@@ -112,7 +198,7 @@
 
 	onMount(() => {
 		if (!selectedFieldUuid && suggestedField) draftFieldUuid = suggestedField.uuid;
-		loadRows();
+		reloadColumns();
 	});
 </script>
 
@@ -150,14 +236,16 @@
 	<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
 		<div class="min-h-0 flex-1 overflow-auto p-3 pt-0">
 			<div class="flex w-max min-w-full items-start gap-3">
-				{#each (selectedField.props?.options ?? []) as option, index}
-					{@const columnRows = rows.filter((row) => getColumnValue(row, option))}
+                {#each (selectedField.props?.options ?? []) as option, index}
+                    {@const columnKey = getColumnKey(option)}
+                    {@const columnState = columnStates[columnKey] ?? { records: [], total: 0, loading: false, initialized: false }}
+                    {@const columnRows = columnState.records}
 					<section class="flex w-72 shrink-0 flex-col rounded-lg border bg-muted/30 mt-3 overflow-clip">
 						<header class="sticky top-0 z-10 flex items-center justify-between border-b bg-background px-3 py-2">
 							<h3 class="truncate text-sm font-medium">{optionLabel(option)}</h3>
-							<span class="text-xs text-muted-foreground">{columnRows.length}</span>
+							<span class="text-xs text-muted-foreground">{columnState.total}</span>
 						</header>
-						<div class="flex flex-col gap-2 p-2">
+						<div class="flex max-h-[calc(100vh-240px)] min-h-24 flex-col gap-2 overflow-y-auto p-2" onscroll={(event) => handleColumnScroll(event, option)}>
 							{#each columnRows as row (String(row.id))}
 								<article class="min-w-0 rounded-md border bg-background p-2 shadow-sm">
 									{#if displayMode === 'compact'}
@@ -207,6 +295,11 @@
 								{/if}
 								</article>
 							{/each}
+							{#if columnState.loading}
+								<div class="py-2 text-center text-xs text-muted-foreground">Chargement…</div>
+							{:else if columnRows.length < columnState.total}
+								<div class="py-2 text-center text-xs text-muted-foreground">Faites défiler pour charger la suite</div>
+						{/if}
 						</div>
 					</section>
 				{/each}
@@ -216,9 +309,17 @@
 			<div class="flex min-w-0 items-center gap-2">
 				<TableSettingsDropdown {table} onReload={loadRows} />
 				<h5 class="truncate text-sm font-medium">{table.plural_name}</h5>
-				<span class="hidden text-xs text-muted-foreground sm:inline">{rows.length} enregistrements affichés</span>
+				<span class="hidden text-xs text-muted-foreground sm:inline">{(selectedField.props?.options ?? []).reduce((sum, option) => sum + (columnStates[getColumnKey(option)]?.records.length ?? 0), 0)} enregistrements chargés</span>
 			</div>
 			<div class="flex shrink-0 items-center gap-2">
+				<Button size="xs" variant={advancedFilterEnabled ? 'secondary' : 'outline'} onclick={openAdvancedFilterDialog}>
+					<Filter class="size-3" />Filtres avancés
+				</Button>
+				{#if advancedFilterEnabled}
+					<Button size="icon-xs" variant="outline" aria-label="Désactiver les filtres avancés" onclick={disableAdvancedFilter}>
+						<X class="size-3" />
+					</Button>
+				{/if}
 				<div class="flex items-center rounded-md border p-0.5">
 					<Button size="icon-xs" variant={displayMode === 'normal' ? 'secondary' : 'ghost'} aria-label="Mode normal" onclick={() => setDisplayMode('normal')}>
 						<Rows3 class="size-3.5" />
@@ -237,6 +338,25 @@
 		</div>
 	</div>
 {/if}
+
+<Dialog.Root bind:open={advancedFilterOpen}>
+	<Dialog.Content class="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
+		<Dialog.Header>
+			<Dialog.Title>Filtres avancés</Dialog.Title>
+			<Dialog.Description>Les conditions seront combinées avec la valeur de chaque colonne Kanban.</Dialog.Description>
+		</Dialog.Header>
+		<AdvancedFilter
+			tableUuid={table.uuid}
+			filter={draftAdvancedFilter}
+			{bindableValues}
+			onChange={(filter) => (draftAdvancedFilter = filter)}
+		/>
+		<Dialog.Footer>
+			<Button variant="outline" onclick={() => (advancedFilterOpen = false)}>Annuler</Button>
+			<Button onclick={applyAdvancedFilter}>Appliquer</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
 
 <CustomTableRecordDetailDialog bind:open={detailOpen} table={table} recordId={selectedRecordId} />
 
