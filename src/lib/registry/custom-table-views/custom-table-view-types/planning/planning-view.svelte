@@ -607,7 +607,7 @@
 									</div>
 								</div>
 								{#if expandedRecords[item.record.id]}<div
-										class="sticky top-0 left-0 mt-2 h-fit max-w-[600px] rounded-md bg-white p-2 text-slate-900 shadow-sm"
+										class="sticky top-[25px] left-0 mt-2 h-fit max-w-[600px] rounded-md bg-white p-2 text-slate-900 shadow-sm"
 									>
 										<div class="flex h-fit flex-col gap-2">
 										{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType =
