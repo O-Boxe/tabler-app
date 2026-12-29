@@ -18,8 +18,6 @@
 		Eye,
 		Filter,
 		X,
-		Pencil,
-		CreditCard,
 		LoaderCircle,
 		CalendarClock,
 		CalendarDays,
@@ -48,7 +46,6 @@
 		new CalendarDate(anchorDate.getFullYear(), anchorDate.getMonth() + 1, anchorDate.getDate())
 	);
 	let datePickerOpen = $state(false);
-	let displayMode = $state(props.display_mode === 'card' ? 'card' : 'edit');
 	let orientation = $state(props.orientation === 'horizontal' ? 'horizontal' : 'vertical');
 	let records = $state([]);
 	let scrollContainer = $state(null);
@@ -243,10 +240,6 @@
 			new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + amount)
 		);
 	}
-	function setDisplayMode(mode) {
-		displayMode = mode;
-		updateViewProps({ display_mode: mode });
-	}
 	function setOrientation(mode) {
 		orientation = mode;
 		updateViewProps({ orientation: mode });
@@ -323,7 +316,6 @@
 		scheduleItems;
 		expandedRecords;
 		orientation;
-		displayMode;
 		refreshStickyIndicators();
 	});
 	onDestroy(() => resizeObserver?.disconnect());
@@ -582,28 +574,16 @@
 							style="grid-row: {item.startHour + 2} / {item.endHour + 2}; grid-column: {item.lane +
 								3};"
 						>
-							{#if displayMode === 'card'}
-								<div class="flex items-start gap-1">
+							
+								<div class="sticky top-0 z-20 flex items-center gap-1 bg-inherit">
 									<div class="min-w-0 flex-1">
-										<div class="mb-0.5 text-[10px] font-semibold">
+										<div class="truncate text-[11px] font-semibold">
 											{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}
 										</div>
-										<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
+										<div class="mt-1 min-w-0 text-left">
+											<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
+										</div>
 									</div>
-									<Button
-										size="icon-xs"
-										variant="ghost"
-										aria-label="Voir l'enregistrement"
-										onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button
-									>
-								</div>
-							{:else}
-								<div class="sticky top-0 z-20 flex items-center gap-1 bg-inherit">
-									<span class="min-w-0 flex-1 truncate text-[11px] font-medium"
-										>#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(
-											item.clippedEnd
-										)}</span
-									>
 									<div class="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-inherit">
 										<Button
 											size="icon-xs"
@@ -757,28 +737,16 @@
 							style="grid-column: {item.startHour + 2} / {item.endHour + 2}; grid-row: {item.lane +
 								3};"
 						>
-							{#if displayMode === 'card'}
-								<div class="flex items-start gap-1">
+							
+								<div class="sticky top-0 z-20 flex items-center gap-1 bg-inherit">
 									<div class="min-w-0 flex-1">
-										<div class="mb-0.5 text-[10px] font-semibold">
+										<div class="truncate text-[11px] font-semibold">
 											{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}
 										</div>
-										<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
+										<div class="mt-1 min-w-0 text-left">
+											<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
+										</div>
 									</div>
-									<Button
-										size="icon-xs"
-										variant="ghost"
-										aria-label="Voir l'enregistrement"
-										onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button
-									>
-								</div>
-							{:else}
-								<div class="sticky top-0 z-20 flex items-center gap-1 bg-inherit">
-									<span class="min-w-0 flex-1 truncate text-[11px] font-medium"
-										>#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(
-											item.clippedEnd
-										)}</span
-									>
 									<div class="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-inherit">
 										<Button
 											size="icon-xs"
@@ -870,22 +838,6 @@
 						aria-label="Désactiver les filtres avancés"
 						onclick={disableAdvancedFilter}><X class="size-3" /></Button
 					>{/if}
-			</div>
-			<div class="flex items-center justify-end">
-				<div class="flex items-center rounded-md border p-0.5">
-					<Button
-						size="icon-xs"
-						variant={displayMode === 'card' ? 'secondary' : 'ghost'}
-						aria-label="Mode cartes"
-						onclick={() => setDisplayMode('card')}><CreditCard class="size-3.5" /></Button
-					>
-					<Button
-						size="icon-xs"
-						variant={displayMode === 'edit' ? 'secondary' : 'ghost'}
-						aria-label="Mode édition"
-						onclick={() => setDisplayMode('edit')}><Pencil class="size-3.5" /></Button
-					>
-				</div>
 			</div>
 		</div>
 	</div>
