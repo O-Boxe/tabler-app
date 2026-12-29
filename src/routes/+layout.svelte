@@ -47,6 +47,7 @@
 
 			registerCustomTables();
 			registerDefaultFieldType();
+			await registerConstants();
 
 			if ($user && routeForUnlogged.includes(page.url.pathname)) {
 				goto(localizeHref('/workspace'));
