@@ -271,13 +271,13 @@
 			{#if orientation === 'vertical'}
 				{@const laneCount = Math.max(1, ...scheduleItems.map((item) => item.lane + 1))}
 				<div class="grid min-w-[640px] border-t" style="grid-template-columns: 4rem 0 repeat({laneCount}, minmax(0, 1fr)) 0; grid-template-rows: 0 repeat(24, minmax(64px, auto)) 0;">
-					<div class="sticky top-0 z-40 flex h-0 items-start justify-center gap-1 overflow-visible" style="grid-row: 1; grid-column: 3 / -2;">
+					<div class="sticky -top-px z-40 flex h-0 items-start justify-center gap-1 overflow-visible" style="grid-row: 1; grid-column: 3 / -2;">
 						{#each topIndicators as item (String(item.record.id))}
 							{@const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
 							<div class="group relative"><button class="h-1.5 w-7 rounded-b-md {colors[item.index % colors.length]} shadow-sm" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button><div class="pointer-events-none absolute left-1/2 top-5 z-50 hidden w-72 -translate-x-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"><div class="mb-1 text-xs font-semibold">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div></div>
 						{/each}
 					</div>
-					<div class="sticky bottom-0 z-40 flex h-0 items-end justify-center gap-1 overflow-visible" style="grid-row: -1; grid-column: 3 / -2;">
+					<div class="sticky -bottom-px z-40 flex h-0 items-end justify-center gap-1 overflow-visible" style="grid-row: -1; grid-column: 3 / -2;">
 						{#each bottomIndicators as item (String(item.record.id))}
 							{@const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
 							<div class="group relative"><button class="h-1.5 w-7 rounded-t-md {colors[item.index % colors.length]} shadow-sm" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button><div class="pointer-events-none absolute bottom-5 left-1/2 z-50 hidden w-72 -translate-x-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"><div class="mb-1 text-xs font-semibold">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div></div>
