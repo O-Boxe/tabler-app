@@ -93,34 +93,14 @@
 			: isObject ? Object.entries(value as Record<string, unknown>) : []
 	);
 	const options = $derived(inheritedScopes);
-	const constantItems = constants.selectAll();
-	const customTablesList = customTables.selectAll();
-
 	function resolveBindingLabel(binding: string): string {
-		if (!binding.startsWith('bind:')) return binding;
+		// Les constantes utilisent le préfixe bind: et ne sont pas résolues comme des champs.
+		if (binding.startsWith('bind:')) return binding;
 
-		const identifier = binding.slice('bind:'.length).split('.').filter(Boolean).at(-1);
+		const identifier = binding.split('.').filter(Boolean).at(-1);
 		if (!identifier) return binding;
 
-		const constant = $constantItems.find(
-			(item) => item.uuid === identifier || item.normalized_name === identifier
-		);
-		if (constant) return constant.name;
-
-		const knownFields: CustomTableField[] = [
-			...fields,
-			...inheritedScopes.flatMap((scope) => scope.fields),
-			...$customTablesList.flatMap((table) => table.custom_fields ?? [])
-		];
-		const visited = new Set<string>();
-		for (let index = 0; index < knownFields.length; index += 1) {
-			const field = knownFields[index];
-			if (!field || visited.has(field.uuid)) continue;
-			visited.add(field.uuid);
-			if (field.uuid === identifier || field.normalized_name === identifier) return field.name;
-			knownFields.push(...getChildFields(field));
-		}
-		return binding;
+		return customTableFields.get(identifier)?.name ?? binding;
 	}
 
 	const triggerLabel = $derived(typeof value === 'string' ? resolveBindingLabel(value) : 'Sélectionner un champ…');
