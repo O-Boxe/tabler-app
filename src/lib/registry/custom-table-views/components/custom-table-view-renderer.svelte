@@ -6,23 +6,22 @@
 	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry';
 	import {
 		createDefaultCustomTableView,
-		DEFAULT_CUSTOM_TABLE_VIEW_UUID
+		DEFAULT_CUSTOM_TABLE_VIEW_UUID_PREFIX
 	} from '../custom-table-view-type';
 
 	interface Props {
 		viewUuid: string;
-		tableUuid?: string;
 	}
 
-	let { viewUuid, tableUuid }: Props = $props();
+	let { viewUuid }: Props = $props();
 
 	const configuredViewsStore = customTableViews.selectAll();
 	const viewTypesStore = customTableViewTypes.selectAll();
 	const tablesStore = customTables.selectAll();
 
 	let view = $derived(
-		viewUuid === DEFAULT_CUSTOM_TABLE_VIEW_UUID
-			? (tableUuid ? createDefaultCustomTableView(tableUuid) : undefined)
+		viewUuid.startsWith(DEFAULT_CUSTOM_TABLE_VIEW_UUID_PREFIX)
+			? createDefaultCustomTableView(viewUuid.slice(DEFAULT_CUSTOM_TABLE_VIEW_UUID_PREFIX.length))
 			: $configuredViewsStore.find((item) => item.uuid === viewUuid)
 	);
 	let table = $derived(
