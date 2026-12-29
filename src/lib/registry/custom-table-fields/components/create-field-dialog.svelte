@@ -8,6 +8,7 @@
 	import Label from '../../../components/ui/label/label.svelte';
 	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 	import type { CustomTableField } from '../custom-table-field-type';
+	import DefaultValueConfig from './default-value-config.svelte';
 
 	let {
 		tableUuid = $bindable(null),
@@ -120,14 +121,21 @@
 						</Field.Content>
 						<Label for="is_unique"></Label>
 					</Field.Field>
-					<svelte:component
-						this={fieldType.ConfigComponent}
-						config={fieldProps}
-						fields={tableFields}
-						onChange={(newConfig: object) => {
-							fieldProps = { ...newConfig };
-						}}
-					></svelte:component>
+					{#if fieldType.ConfigComponent}
+						<svelte:component
+							this={fieldType.ConfigComponent}
+							config={fieldProps}
+							fields={tableFields}
+							onChange={(newConfig: object) => {
+								fieldProps = { ...newConfig };
+							}}
+						/>
+					{/if}
+					<DefaultValueConfig
+						{fieldType}
+						config={fieldProps as Record<string, unknown>}
+						onChange={(newConfig) => (fieldProps = { ...newConfig })}
+					/>
 				</Field.FieldGroup>
 			</form>
 		</div>
