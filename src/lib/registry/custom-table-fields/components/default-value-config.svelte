@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { constants } from '#lib/registry/constants/constant-registry.ts';
-	import type { CustomFieldType, CustomTableField } from '../custom-table-field-type';
+	import type { CustomFieldType } from '../custom-table-field-type';
 	import { supportsFieldDefaultValue } from '../field-default-value';
 
 	let {
@@ -36,17 +36,23 @@
 		const next = { ...config };
 		delete next.default_value;
 		delete next.constant_default_value;
+		if (nextMode === 'value') next.default_value = null;
+		if (nextMode === 'constant') {
+			const firstConstant = compatibleConstants[0];
+			if (!firstConstant) {
+				mode = 'none';
+				onChange(next);
+				return;
+			}
+			next.constant_default_value = firstConstant.uuid;
+		}
 		onChange(next);
 	}
 
 	function updateDefaultValue(value: unknown) {
 		const next = { ...config };
 		delete next.constant_default_value;
-		if (value === null || value === undefined) {
-			delete next.default_value;
-		} else {
-			next.default_value = value;
-		}
+		next.default_value = value ?? null;
 		onChange(next);
 	}
 
