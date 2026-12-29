@@ -2,9 +2,9 @@
 	import { onMount, onDestroy, tick } from 'svelte';
 	import { get, put } from '#lib/api.js';
 	import Button from '#lib/components/ui/button/button.svelte';
-	import * as Calendar from '#lib/components/ui/calendar/index.js';
-import * as Popover from '#lib/components/ui/popover/index.js';
-import { CalendarDate } from '@internationalized/date';
+	import { Calendar } from '#lib/components/ui/calendar/index.js';
+	import * as Popover from '#lib/components/ui/popover/index.js';
+	import { CalendarDate, getLocalTimeZone } from '@internationalized/date';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 	import CustomTableRecordCard from '#lib/registry/custom-tables/components/custom-table-record-card.svelte';
@@ -44,7 +44,9 @@ import { CalendarDate } from '@internationalized/date';
 	let draftStartFieldUuid = $state(null);
 	let draftEndFieldUuid = $state(null);
 	let anchorDate = $state(new Date());
-	let calendarValue = $state(new CalendarDate(anchorDate.getFullYear(), anchorDate.getMonth() + 1, anchorDate.getDate()));
+	let calendarValue = $state(
+		new CalendarDate(anchorDate.getFullYear(), anchorDate.getMonth() + 1, anchorDate.getDate())
+	);
 	let datePickerOpen = $state(false);
 	let displayMode = $state(props.display_mode === 'card' ? 'card' : 'edit');
 	let orientation = $state(props.orientation === 'horizontal' ? 'horizontal' : 'vertical');
@@ -237,11 +239,9 @@ import { CalendarDate } from '@internationalized/date';
 		loadRecords();
 	}
 	function navigateDay(amount) {
-		setAnchorDate(new Date(
-			anchorDate.getFullYear(),
-			anchorDate.getMonth(),
-			anchorDate.getDate() + amount
-		));
+		setAnchorDate(
+			new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + amount)
+		);
 	}
 	function setDisplayMode(mode) {
 		displayMode = mode;
@@ -404,26 +404,19 @@ import { CalendarDate } from '@internationalized/date';
 					}}>Aujourd’hui</Button
 				>
 				<Popover.Root bind:open={datePickerOpen}>
-					<Popover.Trigger>
-						<Button
-							type="button"
-							size="sm"
-							variant="outline"
-							class="h-8 gap-2 px-2 text-xs font-medium"
-							aria-label="Choisir une date"
-						>
-							<CalendarDays class="size-3.5 text-muted-foreground" />
-							{anchorDate.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-						</Button>
+					<Popover.Trigger id="date">
+						{#snippet child({ props })}
+							<Button {...props} variant="outline" class="justify-start font-normal">
+								{calendarValue ? calendarValue.toDate(getLocalTimeZone()).toLocaleDateString() : 'Select date'}
+							</Button>
+						{/snippet}
 					</Popover.Trigger>
-					<Popover.Content class="w-auto p-0" align="start" sideOffset={4}>
-						<Calendar.Root
+					<Popover.Content class="w-auto overflow-hidden p-0" align="start">
+						<Calendar
+							type="single"
 							bind:value={calendarValue}
-							locale="fr-FR"
 							captionLayout="dropdown"
-							onValueChange={(value) => {
-								if (!value) return;
-								setAnchorDate(new Date(value.year, value.month - 1, value.day));
+							onValueChange={(val) => {
 								datePickerOpen = false;
 							}}
 						/>
@@ -514,7 +507,9 @@ import { CalendarDate } from '@internationalized/date';
 								></button>
 								<div
 									class="pointer-events-none absolute top-5 left-1/2 z-50 hidden w-72 -translate-x-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
-									style="border-color: { ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5] }"
+									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
+										item.index % 5
+									]}"
 								>
 									<div class="mb-1 text-xs font-semibold">
 										#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}
@@ -544,7 +539,9 @@ import { CalendarDate } from '@internationalized/date';
 								></button>
 								<div
 									class="pointer-events-none absolute bottom-5 left-1/2 z-50 hidden w-72 -translate-x-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
-									style="border-color: { ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5] }"
+									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
+										item.index % 5
+									]}"
 								>
 									<div class="mb-1 text-xs font-semibold">
 										#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}
@@ -629,26 +626,27 @@ import { CalendarDate } from '@internationalized/date';
 										class="sticky top-[25px] left-0 mt-2 h-fit max-w-[600px] rounded-md bg-white p-2 text-slate-900 shadow-sm"
 									>
 										<div class="flex h-fit flex-col gap-2">
-										{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType =
-												customTableFieldTypes.get(
-													field.field_type
-												)}{#if fieldType?.InputComponent}{@const InputComponent =
-													fieldType.InputComponent}
-												<div class="min-w-0">
-													<div class="mb-0.5 text-[10px] opacity-70">{field.name}</div>
-													<InputComponent
-														config={field.props ?? {}}
-														value={Object.hasOwn(
-															edited[item.record.id] ?? {},
-															field.normalized_name
-														)
-															? edited[item.record.id][field.normalized_name]
-															: (item.record.values?.[field.normalized_name] ?? null)}
-														table_uuid={field.table_uuid}
-														required={field.is_required}
-														onChange={(value) => handleChange(item.record, field, value)}
-													/>
-												</div>{/if}{/each}</div>
+											{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType =
+													customTableFieldTypes.get(
+														field.field_type
+													)}{#if fieldType?.InputComponent}{@const InputComponent =
+														fieldType.InputComponent}
+													<div class="min-w-0">
+														<div class="mb-0.5 text-[10px] opacity-70">{field.name}</div>
+														<InputComponent
+															config={field.props ?? {}}
+															value={Object.hasOwn(
+																edited[item.record.id] ?? {},
+																field.normalized_name
+															)
+																? edited[item.record.id][field.normalized_name]
+																: (item.record.values?.[field.normalized_name] ?? null)}
+															table_uuid={field.table_uuid}
+															required={field.is_required}
+															onChange={(value) => handleChange(item.record, field, value)}
+														/>
+													</div>{/if}{/each}
+										</div>
 									</div>{/if}
 							{/if}
 						</div>
@@ -673,16 +671,26 @@ import { CalendarDate } from '@internationalized/date';
 						style="grid-column: 1; grid-row: 3 / -2;"
 					>
 						{#each leftIndicators as item, i (String(item.record.id))}
-							{@const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
+							{@const colors = [
+								'bg-blue-500',
+								'bg-emerald-500',
+								'bg-violet-500',
+								'bg-amber-500',
+								'bg-rose-500'
+							]}
 							<div class="group relative">
 								<button
-									class="h-7 w-1.5 {i === leftIndicators.length - 1 ? 'rounded-r-md' : 'rounded-none'} {colors[item.index % colors.length]} shadow-sm"
+									class="h-7 w-1.5 {i === leftIndicators.length - 1
+										? 'rounded-r-md'
+										: 'rounded-none'} {colors[item.index % colors.length]} shadow-sm"
 									aria-label="Afficher l'événement #{item.record.id}"
 									onclick={() => scrollToEvent(item.record.id)}
 								></button>
 								<div
 									class="pointer-events-none absolute top-1/2 left-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
-									style="border-color: { ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5] }"
+									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
+										item.index % 5
+									]}"
 								>
 									<div class="mb-1 text-xs font-semibold">
 										#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}
@@ -697,16 +705,26 @@ import { CalendarDate } from '@internationalized/date';
 						style="grid-column: -1; grid-row: 3 / -2;"
 					>
 						{#each rightIndicators as item, i (String(item.record.id))}
-							{@const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
+							{@const colors = [
+								'bg-blue-500',
+								'bg-emerald-500',
+								'bg-violet-500',
+								'bg-amber-500',
+								'bg-rose-500'
+							]}
 							<div class="group relative">
 								<button
-									class="h-7 w-1.5 {i === rightIndicators.length - 1 ? 'rounded-l-md' : 'rounded-none'} {colors[item.index % colors.length]} shadow-sm"
+									class="h-7 w-1.5 {i === rightIndicators.length - 1
+										? 'rounded-l-md'
+										: 'rounded-none'} {colors[item.index % colors.length]} shadow-sm"
 									aria-label="Afficher l'événement #{item.record.id}"
 									onclick={() => scrollToEvent(item.record.id)}
 								></button>
 								<div
 									class="pointer-events-none absolute top-1/2 right-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
-									style="border-color: { ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5] }"
+									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
+										item.index % 5
+									]}"
 								>
 									<div class="mb-1 text-xs font-semibold">
 										#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}
@@ -733,7 +751,8 @@ import { CalendarDate } from '@internationalized/date';
 						<div
 							use:registerEventElement={item.record.id}
 							class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`}
-							style="grid-column: {item.startHour + 2} / {item.endHour + 2}; grid-row: {item.lane + 3};"
+							style="grid-column: {item.startHour + 2} / {item.endHour + 2}; grid-row: {item.lane +
+								3};"
 						>
 							{#if displayMode === 'card'}
 								<div class="flex items-start gap-1">
@@ -743,23 +762,46 @@ import { CalendarDate } from '@internationalized/date';
 										</div>
 										<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
 									</div>
-									<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button>
+									<Button
+										size="icon-xs"
+										variant="ghost"
+										aria-label="Voir l'enregistrement"
+										onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button
+									>
 								</div>
 							{:else}
 								<div class="sticky top-0 z-20 flex items-center gap-1 bg-inherit">
-									<span class="min-w-0 flex-1 truncate text-[11px] font-medium">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</span>
+									<span class="min-w-0 flex-1 truncate text-[11px] font-medium"
+										>#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(
+											item.clippedEnd
+										)}</span
+									>
 									<div class="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-inherit">
-										<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button>
+										<Button
+											size="icon-xs"
+											variant="ghost"
+											aria-label="Voir l'enregistrement"
+											onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button
+										>
 										<Button
 											size="icon-xs"
 											variant="ghost"
 											aria-label="Afficher les champs"
-											onclick={() => (expandedRecords = { ...expandedRecords, [item.record.id]: !expandedRecords[item.record.id] })}
-										><ChevronRight class="size-3 {expandedRecords[item.record.id] ? 'rotate-90' : ''}" /></Button>
+											onclick={() =>
+												(expandedRecords = {
+													...expandedRecords,
+													[item.record.id]: !expandedRecords[item.record.id]
+												})}
+											><ChevronRight
+												class="size-3 {expandedRecords[item.record.id] ? 'rotate-90' : ''}"
+											/></Button
+										>
 									</div>
 								</div>
 								{#if expandedRecords[item.record.id]}
-									<div class="sticky top-0 left-0 mt-2 h-fit max-w-[600px] rounded-md bg-white p-2 text-slate-900 shadow-sm">
+									<div
+										class="sticky top-0 left-0 mt-2 h-fit max-w-[600px] rounded-md bg-white p-2 text-slate-900 shadow-sm"
+									>
 										<div class="flex h-fit flex-col gap-2">
 											{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}
 												{@const fieldType = customTableFieldTypes.get(field.field_type)}
@@ -769,7 +811,12 @@ import { CalendarDate } from '@internationalized/date';
 														<div class="mb-0.5 text-[10px] opacity-70">{field.name}</div>
 														<InputComponent
 															config={field.props ?? {}}
-															value={Object.hasOwn(edited[item.record.id] ?? {}, field.normalized_name) ? edited[item.record.id][field.normalized_name] : (item.record.values?.[field.normalized_name] ?? null)}
+															value={Object.hasOwn(
+																edited[item.record.id] ?? {},
+																field.normalized_name
+															)
+																? edited[item.record.id][field.normalized_name]
+																: (item.record.values?.[field.normalized_name] ?? null)}
 															table_uuid={field.table_uuid}
 															required={field.is_required}
 															onChange={(value) => handleChange(item.record, field, value)}
