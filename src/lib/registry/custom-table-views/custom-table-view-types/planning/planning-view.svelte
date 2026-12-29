@@ -482,32 +482,32 @@
 				{@const laneCount = Math.max(1, ...scheduleItems.map((item) => item.lane + 1))}
 				<div
 					class="grid min-w-max border-t"
-					style="grid-template-columns: 4rem 0 repeat({laneCount}, minmax(350px, 1fr)) 0; grid-template-rows: 0 repeat(24, minmax(64px, auto)) 0;"
+					style="grid-template-columns: 4rem 0 repeat({laneCount}, minmax(350px, 1fr)) 0; grid-template-rows: auto repeat(24, minmax(64px, auto)) auto;"
 				>
+					{#if topIndicators.length}
+						<div class="sticky top-0 left-0 z-50 flex min-w-0 flex-wrap items-center justify-end gap-0.5 border-b bg-background px-2 py-1" style="grid-row: 1; grid-column: 1;">
+							{#each topIndicators as item (String(item.record.id))}
+								{@const indicatorColors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
+								<button class="h-1.5 w-3 rounded-sm {indicatorColors[item.index % indicatorColors.length]}" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button>
+							{/each}
+						</div>
+					{/if}
 					{#each hours as hour (hour)}
 						<div
 							class="select-none pointer-events-none sticky left-0 z-40 flex min-w-0 flex-col items-end justify-start gap-1 border-b bg-background/50 pt-2 pr-2 text-right text-[11px] text-muted-foreground"
 							style="grid-row: {hour + 2}; grid-column: 1;"
 						>
-							{#if hour === 0 && topIndicators.length}
-								<div class="flex max-w-full flex-wrap justify-end gap-0.5">
-									{#each topIndicators as item (String(item.record.id))}
-										{@const indicatorColors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
-										<button class="h-1.5 w-3 rounded-sm {indicatorColors[item.index % indicatorColors.length]}" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button>
-									{/each}
-								</div>
-							{/if}
 							<span>{String(hour).padStart(2, '0')}:00</span>
-							{#if hour === 23 && bottomIndicators.length}
-								<div class="flex max-w-full flex-wrap justify-end gap-0.5">
-									{#each bottomIndicators as item (String(item.record.id))}
-										{@const indicatorColors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
-										<button class="h-1.5 w-3 rounded-sm {indicatorColors[item.index % indicatorColors.length]}" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button>
-									{/each}
-								</div>
-							{/if}
 						</div>
 					{/each}
+					{#if bottomIndicators.length}
+						<div class="sticky bottom-0 left-0 z-50 flex min-w-0 flex-wrap items-center justify-end gap-0.5 border-t bg-background px-2 py-1" style="grid-row: 26; grid-column: 1;">
+							{#each bottomIndicators as item (String(item.record.id))}
+								{@const indicatorColors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
+								<button class="h-1.5 w-3 rounded-sm {indicatorColors[item.index % indicatorColors.length]}" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button>
+							{/each}
+						</div>
+					{/if}
 					{#each hours as hour (hour)}
 						<div
 							class="pointer-events-none border-b border-l border-dashed border-muted"
