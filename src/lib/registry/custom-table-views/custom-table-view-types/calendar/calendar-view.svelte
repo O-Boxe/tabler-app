@@ -316,14 +316,20 @@
 					<div
 						class={`min-h-32 min-w-0 border-r border-b p-1.5 ${calendarMode === 'week' ? 'min-h-0' : ''} ${calendarMode === 'month' && date.getMonth() !== anchorDate.getMonth() ? 'bg-muted/20' : ''}`}
 					>
-						<div class="mb-1 flex items-center justify-between px-1">
+						<div class="sticky top-0 z-10 mb-1 flex items-center justify-between bg-background/95 px-1 py-1 backdrop-blur">
 							<span
 								class={`text-xs ${key === dateKey(new Date()) ? 'flex size-6 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground' : 'text-muted-foreground'}`}
 								>{date.getDate()}</span
 							>
-							{#if dayRecords.length}<span class="text-[10px] text-muted-foreground"
-									>{dayRecords.length}</span
-								>{/if}
+							{#if dayRecords.length}
+								<span
+									class="rounded px-1 text-[9px] font-normal leading-4 text-muted-foreground/70"
+									title={`${dayRecords.length} entrée(s)`}
+									aria-label={`${dayRecords.length} entrée(s)`}
+								>
+									{dayRecords.length}
+								</span>
+							{/if}
 						</div>
 						<div class="flex min-w-0 flex-col gap-1">
 							{#each dayRecords as record (String(record.id))}
