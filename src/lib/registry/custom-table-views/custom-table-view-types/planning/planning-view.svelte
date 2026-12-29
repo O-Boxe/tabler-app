@@ -238,7 +238,7 @@
 								<div class="flex items-center gap-1">
 									<span class="min-w-0 flex-1 truncate text-[11px] font-medium">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</span>
 									<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button>
-									<Button size="icon-xs" variant="ghost" aria-label="Afficher les champs" onclick={() => expandedRecords = { ...expandedRecords, [item.record.id]: !expandedRecords[item.record.id] }}><ChevronRight class="size-3" class:rotate-90={expandedRecords[item.record.id]} /></Button>
+									<Button size="icon-xs" variant="ghost" aria-label="Afficher les champs" onclick={() => expandedRecords = { ...expandedRecords, [item.record.id]: !expandedRecords[item.record.id] }}><ChevronRight class="size-3 {expandedRecords[item.record.id] ? "rotate-90" : ""}" /></Button>
 								</div>
 								{#if expandedRecords[item.record.id]}<div class="mt-1 flex flex-col gap-1 border-t border-current/20 pt-1">
 									{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}
