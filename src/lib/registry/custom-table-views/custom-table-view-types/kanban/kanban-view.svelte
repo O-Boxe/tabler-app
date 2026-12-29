@@ -244,6 +244,11 @@
 				{/if}
 			</div>
 			<div class="flex items-center gap-2">
+				<TableSettingsDropdown
+					onGeneral={() => (generalDialogOpen = true)}
+					onRelation={() => (relationDialogOpen = true)}
+					onDelete={() => (deleteDialogOpen = true)}
+				/>
 				<div class="flex items-center rounded-md border p-0.5">
 					<Button size="icon-xs" variant={displayMode === 'normal' ? 'secondary' : 'ghost'} aria-label="Mode normal" onclick={() => setDisplayMode('normal')}>
 						<Rows3 class="size-3.5" />
