@@ -29,6 +29,7 @@ export function createDefaultCustomTableView(tableUuid: string): CustomTableView
 
 export interface CustomTableView extends RegistryItem {
 	table_uuid: string;
+	name?: string;
 	type: CustomTableViewType;
 	props: CustomTableViewProps;
 }
