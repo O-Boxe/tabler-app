@@ -41,6 +41,7 @@ export interface CustomTableView extends RegistryItem {
 export interface CustomTableViewTypeDefinition {
 	type: CustomTableViewType;
 	label: string;
+	icon: Component<any>;
 	description?: string;
 	Component: Component<any>;
 }
