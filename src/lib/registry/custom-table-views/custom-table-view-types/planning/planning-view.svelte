@@ -484,76 +484,28 @@
 					class="grid min-w-max border-t"
 					style="grid-template-columns: 4rem 0 repeat({laneCount}, minmax(350px, 1fr)) 0; grid-template-rows: 0 repeat(24, minmax(64px, auto)) 0;"
 				>
-					<div
-						class="sticky top-0 z-40 flex h-0 items-start justify-center overflow-visible"
-						style="grid-row: 1; grid-column: 3 / -2;"
-					>
-						{#each topIndicators as item (String(item.record.id))}
-							{@const colors = [
-								'bg-blue-500',
-								'bg-emerald-500',
-								'bg-violet-500',
-								'bg-amber-500',
-								'bg-rose-500'
-							]}
-							<div class="group relative flex">
-								<button
-									class="h-1.5 w-7 rounded-b-md {colors[item.index % colors.length]} shadow-sm"
-									aria-label="Afficher l'événement #{item.record.id}"
-									onclick={() => scrollToEvent(item.record.id)}
-								></button>
-								<div
-									class="pointer-events-none absolute top-5 left-1/2 z-50 hidden w-72 -translate-x-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
-									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
-										item.index % 5
-									]}"
-								>
-									<div class="mb-1 text-xs font-semibold">
-										#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}
-									</div>
-									<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
-								</div>
-							</div>
-						{/each}
-					</div>
-					<div
-						class="sticky bottom-0 z-40 flex h-0 items-end justify-center overflow-visible"
-						style="grid-row: -1; grid-column: 3 / -2;"
-					>
-						{#each bottomIndicators as item (String(item.record.id))}
-							{@const colors = [
-								'bg-blue-500',
-								'bg-emerald-500',
-								'bg-violet-500',
-								'bg-amber-500',
-								'bg-rose-500'
-							]}
-							<div class="group relative flex">
-								<button
-									class="h-1.5 w-7 rounded-t-md {colors[item.index % colors.length]} shadow-sm"
-									aria-label="Afficher l'événement #{item.record.id}"
-									onclick={() => scrollToEvent(item.record.id)}
-								></button>
-								<div
-									class="pointer-events-none absolute bottom-5 left-1/2 z-50 hidden w-72 -translate-x-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
-									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
-										item.index % 5
-									]}"
-								>
-									<div class="mb-1 text-xs font-semibold">
-										#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}
-									</div>
-									<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
-								</div>
-							</div>
-						{/each}
-					</div>
 					{#each hours as hour (hour)}
 						<div
-							class="sticky left-0 z-40 border-b pt-2 pr-2 text-right text-[11px] text-muted-foreground"
+							class="sticky left-0 z-40 flex min-w-0 flex-col items-end justify-start gap-1 border-b bg-background pt-2 pr-2 text-right text-[11px] text-muted-foreground"
 							style="grid-row: {hour + 2}; grid-column: 1;"
 						>
-							{String(hour).padStart(2, '0')}:00
+							{#if hour === 0 && topIndicators.length}
+								<div class="flex max-w-full flex-wrap justify-end gap-0.5">
+									{#each topIndicators as item (String(item.record.id))}
+										{@const indicatorColors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
+										<button class="h-1.5 w-3 rounded-sm {indicatorColors[item.index % indicatorColors.length]}" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button>
+									{/each}
+								</div>
+							{/if}
+							<span>{String(hour).padStart(2, '0')}:00</span>
+							{#if hour === 23 && bottomIndicators.length}
+								<div class="flex max-w-full flex-wrap justify-end gap-0.5">
+									{#each bottomIndicators as item (String(item.record.id))}
+										{@const indicatorColors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
+										<button class="h-1.5 w-3 rounded-sm {indicatorColors[item.index % indicatorColors.length]}" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button>
+									{/each}
+								</div>
+							{/if}
 						</div>
 					{/each}
 					{#each hours as hour (hour)}
