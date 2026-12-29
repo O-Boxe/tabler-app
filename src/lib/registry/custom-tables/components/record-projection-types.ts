@@ -125,8 +125,8 @@ export function serializeProjection(
 			const nested = serializeProjection(
 				node.children,
 				childFields,
-				`${pathPrefix}${mode === 'uuid' ? field.uuid : field.normalized_name}.`,
 				mode,
+				`${pathPrefix}${mode === 'uuid' ? field.uuid : field.normalized_name}.`,
 				depth + 1
 			);
 			if (Object.keys(nested).length === 0) continue;
