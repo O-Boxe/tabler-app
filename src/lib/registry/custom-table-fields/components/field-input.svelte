@@ -18,20 +18,27 @@
 
 	const allConstants = constants.selectAll();
 	const fieldType = $derived(customTableFieldTypes.get(field.field_type));
+	const config = $derived({
+		...(fieldType?.defaultConfig?.() ?? {}),
+		...(field.props ?? {})
+	});
 	const resolvedValue = $derived(
 		value === null || value === undefined
 			? resolveFieldDefaultValue(field, $allConstants ?? [])
 			: value
 	);
+	const InputComponent = $derived(fieldType?.InputComponent);
+	const DisplayComponent = $derived(fieldType?.DisplayComponent);
 </script>
 
-{#if fieldType?.InputComponent}
-	<svelte:component
-		this={fieldType.InputComponent}
-		config={field.props ?? fieldType.defaultConfig()}
+{#if InputComponent}
+	<InputComponent
+		{config}
 		value={resolvedValue}
 		required={field.is_required}
 		table_uuid={tableUuid}
-		onChange={onChange}
+		{onChange}
 	/>
+{:else if DisplayComponent}
+	<DisplayComponent {config} value={resolvedValue} />
 {/if}
