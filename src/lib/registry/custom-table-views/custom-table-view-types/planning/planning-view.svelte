@@ -619,7 +619,7 @@
 						</div>
 					{/each}
 					<div
-						class="sticky left-0 top-0 z-40 flex w-0 items-baseline justify-start overflow-visible"
+						class="sticky left-0 top-0 z-40 grid w-[30px] grid-cols-3 content-start justify-items-center gap-1 overflow-visible"
 						style="grid-column: 1; grid-row: 1;"
 					>
 						{#each leftIndicators as item, i (String(item.record.id))}
@@ -632,14 +632,12 @@
 							]}
 							<div class="group relative">
 								<button
-									class="h-9 w-3 {i === leftIndicators.length - 1
-										? 'rounded-r-md'
-										: 'rounded-none'} {colors[item.index % colors.length]}"
+									class="size-2 rounded-full {colors[item.index % colors.length]}"
 									aria-label="Afficher l'événement #{item.record.id}"
 									onclick={() => scrollToEvent(item.record.id)}
 								></button>
 								<div
-									class="pointer-events-none absolute top-5 left-full z-[60] ml-2 hidden w-72 rounded-md border bg-background p-2 text-foreground shadow-md group-hover:block"
+									class="pointer-events-none absolute top-0 left-full z-[60] ml-2 hidden w-72 rounded-md border bg-background p-2 text-foreground shadow-md group-hover:block"
 									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
 										item.index % 5
 									]}"
@@ -653,7 +651,7 @@
 						{/each}
 					</div>
 					<div
-						class="sticky right-0 top-0 z-40 flex w-0 items-baseline justify-end overflow-visible"
+						class="sticky right-0 top-0 z-40 grid w-[30px] grid-cols-3 content-start justify-items-center gap-1 overflow-visible"
 						style="grid-column: -1; grid-row: 1;"
 					>
 						{#each rightIndicators as item, i (String(item.record.id))}
@@ -666,14 +664,12 @@
 							]}
 							<div class="group relative">
 								<button
-									class="h-9 w-3 {i === 0
-										? 'rounded-l-md'
-										: 'rounded-none'} {colors[item.index % colors.length]} shadow-sm"
+									class="size-2 rounded-full {colors[item.index % colors.length]}"
 									aria-label="Afficher l'événement #{item.record.id}"
 									onclick={() => scrollToEvent(item.record.id)}
 								></button>
 								<div
-									class="pointer-events-none absolute top-5 right-full z-[60] mr-2 hidden w-72 rounded-md border bg-background p-2 text-foreground shadow-md group-hover:block"
+									class="pointer-events-none absolute top-0 right-full z-[60] mr-2 hidden w-72 rounded-md border bg-background p-2 text-foreground shadow-md group-hover:block"
 									style="border-color: {['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][
 										item.index % 5
 									]}"
