@@ -154,17 +154,19 @@
 				<DropdownMenu.Content class="max-h-80 min-w-56 overflow-y-auto">
 					{#if options.length > 0}
 						<DropdownMenu.Group>
-							<DropdownMenu.GroupHeading>Champs du contexte parent</DropdownMenu.GroupHeading>
+							<DropdownMenu.GroupHeading>Champs du contexte courant</DropdownMenu.GroupHeading>
+							{@render relationFieldItems(fields, prefix, relationDepth)}
+						</DropdownMenu.Group>
+						<DropdownMenu.Separator />
+						<DropdownMenu.Group>
+							<DropdownMenu.GroupHeading>Champs des contextes parents</DropdownMenu.GroupHeading>
 							{#each options as scope, scopeIndex (scopeIndex)}
 								{@render relationFieldItems(scope.fields, scope.prefix, scope.depth)}
 							{/each}
 						</DropdownMenu.Group>
-						<DropdownMenu.Separator />
-					{/if}
-					<DropdownMenu.Group>
-						<DropdownMenu.GroupHeading>Champs de la relation courante</DropdownMenu.GroupHeading>
+					{:else}
 						{@render relationFieldItems(fields, prefix, relationDepth)}
-					</DropdownMenu.Group>
+					{/if}
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		</div>
