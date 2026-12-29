@@ -46,7 +46,7 @@
 	let error = $state('');
 	let previewOpen = $state(false);
 
-	const displayableTypes = new Set(['id', 'text', 'number', 'decimal', 'select', 'multi_select']);
+	const displayableTypes = new Set(['id', 'text', 'number', 'decimal', 'select', 'multi_select', 'relation']);
 	const displayableFields = $derived(
 		table.custom_fields.filter((field) => displayableTypes.has(field.field_type))
 	);
@@ -102,7 +102,8 @@
 				number: 'Nombre',
 				decimal: 'Décimal',
 				select: 'Sélection',
-				multi_select: 'Sélection multiple'
+				multi_select: 'Sélection multiple',
+			relation: 'Relation'
 			}[fieldType] ?? fieldType
 		);
 	}
