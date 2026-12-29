@@ -344,18 +344,7 @@
 	{/if}
 	<div class="flex items-center justify-between p-1">
 		<div class="flex items-center gap-1">
-			<TableSettingsDropdown
-				onGeneral={() => (tableDetailsDialogOpen = true)}
-				onRelation={() => (relationMetadataDialogOpen = true)}
-				onPortalAccess={() => (portalAccessIsOpen = true)}
-				onPdfMappings={() => (pdfMappingTableIsOpen = true)}
-				onFilterPerformance={() => (filterPerformanceDialogOpen = true)}
-				onImport={() => (tableImportDialogOpen = true)}
-				onExport={() => (tableExportDialogOpen = true)}
-				onDuplicate={() => (duplicateTableDialogOpen = true)}
-				onClear={() => (clearTableDialogOpen = true)}
-				onDelete={() => (deleteTableDialogOpen = true)}
-			/>
+			<TableSettingsDropdown table={ctx.table} current_filter={currentFilter} onReload={ctx.reload} />
 
 			<h5>{ctx.table.plural_name}</h5>
 		</div>
