@@ -128,7 +128,6 @@
 		anchorDate = calendarMode === 'week'
 			? addDays(anchorDate, direction * 7)
 			: new Date(anchorDate.getFullYear(), anchorDate.getMonth() + direction, 1);
-		loadRecords();
 	}
 	function handleChange(record, field, value) {
 		const actual = record.values?.[field.normalized_name];
@@ -179,7 +178,10 @@
 		else loadRecords();
 	});
 	$effect(() => {
-		if (selectedField && visibleDates.length) loadRecords();
+		if (selectedField && visibleDates.length) {
+			updateViewProps({ date_field: selectedField.uuid, calendar_mode: calendarMode });
+			loadRecords();
+		}
 	});
 </script>
 
@@ -213,11 +215,11 @@
 			<div class="flex min-w-0 items-center gap-2">
 				<Button size="icon-sm" variant="outline" aria-label="Période précédente" onclick={() => navigatePeriod(-1)}><ChevronLeft class="size-4" /></Button>
 				<Button size="icon-sm" variant="outline" aria-label="Période suivante" onclick={() => navigatePeriod(1)}><ChevronRight class="size-4" /></Button>
-				<Button size="sm" variant="outline" onclick={() => { anchorDate = new Date(); loadRecords(); }}>Aujourd’hui</Button>
+				<Button size="sm" variant="outline" onclick={() => (anchorDate = new Date())}>Aujourd’hui</Button>
 				<h3 class="ml-1 truncate text-sm font-semibold capitalize">{periodLabel}</h3>
 			</div>
 			<div class="flex items-center gap-2">
-				<Select.Root type="single" bind:value={selectedFieldUuid} onValueChange={(value) => { selectedFieldUuid = value; updateViewProps({ date_field: value }); loadRecords(); }}>
+				<Select.Root type="single" bind:value={selectedFieldUuid}>
 					<Select.Trigger class="h-8 w-40 text-xs">{selectedField.name}</Select.Trigger>
 					<Select.Content>
 						{#each dateFields as field (field.uuid)}
