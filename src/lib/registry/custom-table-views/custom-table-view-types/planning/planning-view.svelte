@@ -141,11 +141,11 @@
 			if (!node) continue;
 			const rect = node.getBoundingClientRect();
 			if (orientation === 'vertical') {
-				if (rect.bottom < bounds.top + 2) next.top.push(item);
-				else if (rect.top > bounds.bottom - 2) next.bottom.push(item);
+				if (rect.top < bounds.top + 2) next.top.push(item);
+				if (rect.bottom > bounds.bottom - 2) next.bottom.push(item);
 			} else {
-				if (rect.right < bounds.left + 2) next.left.push(item);
-				else if (rect.left > bounds.right - 2) next.right.push(item);
+				if (rect.left < bounds.left + 2) next.left.push(item);
+				if (rect.right > bounds.right - 2) next.right.push(item);
 			}
 		}
 		topIndicators = next.top;
