@@ -25,6 +25,7 @@
 	let records = $state([]);
 	let loading = $state(false);
 	let edited = $state({});
+	let expandedRecords = $state({});
 	let saving = $state(false);
 	let detailOpen = $state(false);
 	let selectedRecordId = $state(null);
@@ -249,22 +250,27 @@
 										<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(record.id)}><Eye class="size-3" /></Button>
 									</div>
 									{:else}
-										<div class="mb-1 flex items-center gap-1">
+										<div class="flex min-w-0 items-center gap-1">
 											<span class="min-w-0 flex-1 truncate text-[10px] text-muted-foreground">#{record.id} {formatEventTime(record)}</span>
 											<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(record.id)}><Eye class="size-3" /></Button>
+											<Button size="icon-xs" variant="ghost" aria-label={expandedRecords[record.id] ? 'Réduire les champs' : 'Afficher les champs'} onclick={() => (expandedRecords = { ...expandedRecords, [record.id]: !expandedRecords[record.id] })}>
+												<ChevronRight class={`size-3 transition-transform ${expandedRecords[record.id] ? 'rotate-90' : ''}`} />
+											</Button>
 										</div>
-										<div class="flex flex-col gap-1.5">
-											{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}
-												{@const fieldType = customTableFieldTypes.get(field.field_type)}
-												{#if fieldType?.InputComponent}
-													{@const InputComponent = fieldType.InputComponent}
-													<div class="min-w-0">
-														<div class="mb-0.5 text-[10px] text-muted-foreground">{field.name}</div>
-														<InputComponent config={field.props ?? {}} value={Object.hasOwn(edited[record.id] ?? {}, field.normalized_name) ? edited[record.id][field.normalized_name] : (record.values?.[field.normalized_name] ?? null)} table_uuid={field.table_uuid} required={field.is_required} onChange={(value) => handleChange(record, field, value)} />
-													</div>
-												{/if}
-											{/each}
-										</div>
+										{#if expandedRecords[record.id]}
+											<div class="mt-2 flex flex-col gap-1.5 border-t pt-2">
+												{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}
+													{@const fieldType = customTableFieldTypes.get(field.field_type)}
+													{#if fieldType?.InputComponent}
+														{@const InputComponent = fieldType.InputComponent}
+														<div class="min-w-0">
+															<div class="mb-0.5 text-[10px] text-muted-foreground">{field.name}</div>
+															<InputComponent config={field.props ?? {}} value={Object.hasOwn(edited[record.id] ?? {}, field.normalized_name) ? edited[record.id][field.normalized_name] : (record.values?.[field.normalized_name] ?? null)} table_uuid={field.table_uuid} required={field.is_required} onChange={(value) => handleChange(record, field, value)} />
+														</div>
+													{/if}
+												{/each}
+											</div>
+										{/if}
 									{/if}
 								</div>
 							{/each}
