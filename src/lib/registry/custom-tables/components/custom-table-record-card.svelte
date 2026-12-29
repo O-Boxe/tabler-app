@@ -2,6 +2,15 @@
 	import { Check, ChevronDown } from '@lucide/svelte';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import { customTables } from '../custom-tables-registry.ts';
+	import RelationDisplay from '#lib/registry/custom-table-fields/field-types/relation/components/RelationDisplay.svelte';
+	import type { RelationFieldConfig, RelationFieldValue } from '#lib/registry/custom-table-fields/field-types/relation/types';
+
+	type TableField = {
+		uuid: string;
+		normalized_name: string;
+		field_type: string;
+		props?: Record<string, unknown> | null;
+	};
 
 	type TableRecord = {
 		id: string | number;
@@ -41,7 +50,7 @@
 	const displayLines = $derived.by(() => {
 		if (!record) return [];
 
-		const fields = table?.custom_fields ?? [];
+		const fields: TableField[] = table?.custom_fields ?? [];
 		const idField = fields.find(
 			(field) => field.field_type === 'id' || field.normalized_name === 'id'
 		);
