@@ -8,11 +8,13 @@
 	let {
 		tableUuid,
 		mode = 'normalized_name',
+		allowConstants = false,
 		configuration,
 		onChange
 	}: {
 		tableUuid: string;
 		mode?: 'uuid' | 'normalized_name';
+		allowConstants?: boolean;
 		configuration: ProjectionConfig;
 		onChange?: (configuration: ProjectionConfig) => void;
 	} = $props();
@@ -64,6 +66,7 @@
 				value={configuration}
 				fields={fields}
 				{mode}
+				{allowConstants}
 				path="$"
 				relationBindings={relationBindings}
 				onRelationBindingChange={handleRelationBindingChange}
