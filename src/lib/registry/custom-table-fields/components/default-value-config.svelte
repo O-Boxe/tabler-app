@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as Field from '#lib/components/ui/field/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { constants } from '#lib/registry/constants/constant-registry.ts';
 	import type { CustomFieldType } from '../custom-table-field-type';
 	import { supportsFieldDefaultValue } from '../field-default-value';
@@ -104,6 +105,12 @@
 							onChange={updateDefaultValue}
 						/>
 					</div>
+				{:else if fieldType.type === 'uuid'}
+					<Input
+						value={String(config.default_value ?? '')}
+						placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+						oninput={(event) => updateDefaultValue(event.currentTarget.value || null)}
+					/>
 				{:else}
 					<p class="text-xs text-muted-foreground">
 						Ce type de champ ne dispose pas d’un composant de saisie pour configurer sa valeur.
