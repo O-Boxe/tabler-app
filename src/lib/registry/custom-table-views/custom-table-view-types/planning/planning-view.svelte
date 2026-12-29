@@ -28,6 +28,8 @@
 	let loading = $state(false);
 	let edited = $state({});
 	let expandedRecords = $state({});
+	let planningScrollContainer = $state(null);
+	let visibleFormHeights = $state({});
 	let saving = $state(false);
 	let detailOpen = $state(false);
 	let selectedRecordId = $state(null);
@@ -157,6 +159,25 @@
 		updateViewProps({ advanced_filter: null }); await loadRecords();
 	}
 	function openRecord(recordId) { selectedRecordId = recordId; detailOpen = true; }
+	function updateVisibleCardHeights() {
+		if (!planningScrollContainer) return;
+		const viewport = planningScrollContainer.getBoundingClientRect();
+		const next = {};
+		for (const card of planningScrollContainer.querySelectorAll('[data-planning-card]')) {
+			const id = card.getAttribute('data-planning-card');
+			if (!expandedRecords[id]) continue;
+			const rect = card.getBoundingClientRect();
+			const header = card.querySelector('[data-planning-card-header]');
+			const headerHeight = header?.getBoundingClientRect().height ?? 28;
+			const visibleHeight = Math.max(0, Math.min(rect.bottom, viewport.bottom) - Math.max(rect.top, viewport.top));
+			next[id] = Math.max(72, visibleHeight - headerHeight - 16);
+		}
+		visibleFormHeights = next;
+	}
+	function toggleExpanded(recordId) {
+		expandedRecords = { ...expandedRecords, [recordId]: !expandedRecords[recordId] };
+		requestAnimationFrame(updateVisibleCardHeights);
+	}
 	onMount(() => {
 		if (!startFieldUuid || !endFieldUuid) {
 			draftStartFieldUuid = startFieldUuid ?? dateTimeFields[0]?.uuid ?? null;
@@ -216,7 +237,7 @@
 				</Select.Root>
 			</div>
 		</div>
-		<div class="min-h-0 flex-1 overflow-auto border-b">
+		<div bind:this={planningScrollContainer} onscroll={updateVisibleCardHeights} class="min-h-0 flex-1 overflow-auto border-b">
 			{#if orientation === 'vertical'}
 				{@const laneCount = Math.max(1, ...scheduleItems.map((item) => item.lane + 1))}
 				<div class="grid min-w-[640px] border-t" style="grid-template-columns: 4rem repeat({laneCount}, minmax(0, 1fr)); grid-template-rows: repeat(24, minmax(64px, auto));">
@@ -228,11 +249,11 @@
 					{/each}
 					{#each scheduleItems as item (String(item.record.id))}
 						{@const colors = ['bg-blue-100 text-blue-950 dark:bg-blue-950 dark:text-blue-100', 'bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100', 'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-100', 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100', 'bg-rose-100 text-rose-950 dark:bg-rose-950 dark:text-rose-100']}
-						<div class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`} style="grid-row: {item.startHour + 1} / {item.endHour + 1}; grid-column: {item.lane + 2};">
+						<div data-planning-card={item.record.id} class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`} style="grid-row: {item.startHour + 1} / {item.endHour + 1}; grid-column: {item.lane + 2};">
 							{#if displayMode === 'card'}
 								<div class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="mb-0.5 text-[10px] font-semibold">{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button></div>
 							{:else}
-								<div class="sticky top-0 z-20 flex items-center gap-1 bg-inherit"><span class="min-w-0 flex-1 truncate text-[11px] font-medium">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</span><div class="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-inherit"><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button><Button size="icon-xs" variant="ghost" aria-label="Afficher les champs" onclick={() => expandedRecords = { ...expandedRecords, [item.record.id]: !expandedRecords[item.record.id] }}><ChevronRight class="size-3 {expandedRecords[item.record.id] ? "rotate-90" : ""}" /></Button></div></div>
+								<div data-planning-card-header class="sticky top-0 z-20 flex items-center gap-1 bg-inherit"><span class="min-w-0 flex-1 truncate text-[11px] font-medium">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</span><div class="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-inherit"><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button><Button size="icon-xs" variant="ghost" aria-label="Afficher les champs" onclick={() => toggleExpanded(item.record.id)}><ChevronRight class="size-3 {expandedRecords[item.record.id] ? "rotate-90" : ""}" /></Button></div></div>
 								{#if expandedRecords[item.record.id]}<div class="mt-2 grid grid-cols-1 gap-2 rounded-md bg-white p-2 text-slate-900 shadow-sm sm:grid-cols-2 lg:grid-cols-3">{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType = customTableFieldTypes.get(field.field_type)}{#if fieldType?.InputComponent}{@const InputComponent = fieldType.InputComponent}<div class="min-w-0"><div class="mb-0.5 text-[10px] opacity-70">{field.name}</div><InputComponent config={field.props ?? {}} value={Object.hasOwn(edited[item.record.id] ?? {}, field.normalized_name) ? edited[item.record.id][field.normalized_name] : (item.record.values?.[field.normalized_name] ?? null)} table_uuid={field.table_uuid} required={field.is_required} onChange={(value) => handleChange(item.record, field, value)} /></div>{/if}{/each}</div>{/if}
 							{/if}
 						</div>
@@ -250,12 +271,12 @@
 						{/each}
 						{#each scheduleItems as item (String(item.record.id))}
 							{@const colors = ['bg-blue-100 text-blue-950 dark:bg-blue-950 dark:text-blue-100', 'bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100', 'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-100', 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100', 'bg-rose-100 text-rose-950 dark:bg-rose-950 dark:text-rose-100']}
-							<div class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`} style="grid-column: {item.startHour + 1} / {item.endHour + 1}; grid-row: {item.lane + 1};">
+							<div data-planning-card={item.record.id} class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`} style="grid-column: {item.startHour + 1} / {item.endHour + 1}; grid-row: {item.lane + 1};">
 								{#if displayMode === 'card'}
 									<div class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="mb-0.5 text-[10px] font-semibold">{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button></div>
 								{:else}
 									<div class="sticky top-0 z-20 flex items-center gap-1 bg-inherit"><span class="min-w-0 flex-1 truncate text-[11px] font-medium">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</span><div class="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-inherit"><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button><Button size="icon-xs" variant="ghost" aria-label="Afficher les champs" onclick={() => expandedRecords = { ...expandedRecords, [item.record.id]: !expandedRecords[item.record.id] }}><ChevronRight class="size-3 {expandedRecords[item.record.id] ? "rotate-90" : ""}" /></Button></div></div>
-									{#if expandedRecords[item.record.id]}<div class="mt-2 flex flex-col gap-2 rounded-md bg-white p-2 text-slate-900 shadow-sm">{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType = customTableFieldTypes.get(field.field_type)}{#if fieldType?.InputComponent}{@const InputComponent = fieldType.InputComponent}<div class="min-w-0"><div class="mb-0.5 text-[10px] opacity-70">{field.name}</div><InputComponent config={field.props ?? {}} value={Object.hasOwn(edited[item.record.id] ?? {}, field.normalized_name) ? edited[item.record.id][field.normalized_name] : (item.record.values?.[field.normalized_name] ?? null)} table_uuid={field.table_uuid} required={field.is_required} onChange={(value) => handleChange(item.record, field, value)} /></div>{/if}{/each}</div>{/if}
+									{#if expandedRecords[item.record.id]}<div class="mt-2 flex flex-col gap-2 overflow-y-auto rounded-md bg-white p-2 text-slate-900 shadow-sm" style="max-height: {visibleFormHeights[item.record.id] ?? 240}px;">{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType = customTableFieldTypes.get(field.field_type)}{#if fieldType?.InputComponent}{@const InputComponent = fieldType.InputComponent}<div class="min-w-0"><div class="mb-0.5 text-[10px] opacity-70">{field.name}</div><InputComponent config={field.props ?? {}} value={Object.hasOwn(edited[item.record.id] ?? {}, field.normalized_name) ? edited[item.record.id][field.normalized_name] : (item.record.values?.[field.normalized_name] ?? null)} table_uuid={field.table_uuid} required={field.is_required} onChange={(value) => handleChange(item.record, field, value)} /></div>{/if}{/each}</div>{/if}
 								{/if}
 							</div>
 						{/each}
