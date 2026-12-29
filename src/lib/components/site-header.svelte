@@ -7,6 +7,8 @@
 	import SearchForm from "./search-form.svelte";
 	import NavUser from "./nav-user.svelte";
 	import LogoWithText from "./logo-with-text.svelte";
+	import { page } from "$app/state";
+	import CustomTableViewSelector from "#lib/registry/custom-table-views/components/custom-table-view-selector.svelte";
 
 	const sidebar = Sidebar.useSidebar();
 
@@ -25,7 +27,14 @@
 			<SidebarIcon />
 		</Button>
         <Separator orientation="vertical" class="data-vertical:h-4 data-vertical:self-auto" />
-        <LogoWithText></LogoWithText>
+        {#if page.params.table_uuid}
+			<LogoWithText showText={false} />
+			{#key page.params.table_uuid}
+				<CustomTableViewSelector tableUuid={page.params.table_uuid} />
+			{/key}
+		{:else}
+			<LogoWithText />
+		{/if}
 		<!-- <Breadcrumb.Root class="hidden sm:block">
 			<Breadcrumb.List>
 				<Breadcrumb.Item>
