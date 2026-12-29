@@ -20,7 +20,7 @@
 {#key page.params.table_uuid}
 	{#if $targetTable}
 		<div class="flex h-full w-full flex-1 flex-col overflow-auto">
-			<CustomTableViewRenderer viewUuid={selectedViewUuid} />
+			<CustomTableViewRenderer tableUuid={page.params.table_uuid} viewUuid={selectedViewUuid} />
 		</div>
 	{:else}
 		<div class="flex min-h-32 items-center justify-center text-sm text-muted-foreground">
