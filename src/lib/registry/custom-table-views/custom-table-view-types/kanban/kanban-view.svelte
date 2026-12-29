@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import { get, put } from '#lib/api.js';
 	import Button from '#lib/components/ui/button/button.svelte';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 	import { optionValue, optionLabel } from '#lib/registry/custom-table-fields/field-types/select/types.ts';
 	import CustomTableRecordCard from '#lib/registry/custom-tables/components/custom-table-record-card.svelte';
@@ -37,7 +36,6 @@
 		uuid: constant.uuid
 	})));
 	let selectedFieldUuid = $state(props.select_field ?? null);
-	let draftFieldUuid = $state(null);
 	let displayMode = $state(props.display_mode === 'card' ? 'card' : 'edit');
 	let edited = $state({});
 	let detailOpen = $state(false);
@@ -158,12 +156,6 @@
 		}
 	}
 
-	function confirmField() {
-		if (!draftFieldUuid) return;
-		selectedFieldUuid = draftFieldUuid;
-		updateViewProps({ select_field: draftFieldUuid });
-		queueMicrotask(() => reloadColumns());
-	}
 
 	function setDisplayMode(mode) {
 		displayMode = mode;
@@ -241,44 +233,13 @@
 		detailOpen = true;
 	}
 
-	onMount(() => {
-		if (!selectedFieldUuid && suggestedField) {
-			draftFieldUuid = suggestedField.uuid;
-		} else if (selectedField) {
-			reloadColumns();
-		}
-	});
+	onMount(() => { if (selectedField) reloadColumns(); });
 </script>
 
-{#if !selectFields.length}
+{#if !selectedField}
 	<div class="flex min-h-64 flex-col items-center justify-center gap-2 px-6 text-center">
-		<h3 class="text-sm font-medium">Un champ de type Sélection est nécessaire</h3>
-		<p class="max-w-md text-sm text-muted-foreground">
-			Pour utiliser la vue Kanban, ajoutez d’abord un champ « Sélection » à cette table. Chaque option deviendra une colonne du tableau Kanban.
-		</p>
-	</div>
-{:else if !selectedField}
-	<div class="flex min-h-64 flex-col items-center justify-center gap-3 px-6 text-center">
-		<div>
-			<h3 class="text-sm font-medium">Configurer la vue Kanban</h3>
-			<p class="mt-1 text-sm text-muted-foreground">Choisissez le champ Sélection qui déterminera les colonnes.</p>
-		</div>
-		<div class="flex w-full max-w-sm items-center gap-2">
-			<Select.Root type="single" bind:value={draftFieldUuid}>
-				<Select.Trigger class="flex-1">
-					{selectFields.find((field) => field.uuid === draftFieldUuid)?.name ?? 'Sélectionner un champ'}
-				</Select.Trigger>
-				<Select.Content>
-					{#each selectFields as field (field.uuid)}
-						<Select.Item value={field.uuid}>{field.name}</Select.Item>
-					{/each}
-				</Select.Content>
-			</Select.Root>
-			<Button disabled={!draftFieldUuid} onclick={confirmField}>Confirmer</Button>
-		</div>
-		{#if suggestedField}
-			<p class="text-xs text-muted-foreground">Suggestion : {suggestedField.name}</p>
-		{/if}
+		<h3 class="text-sm font-medium">Vue Kanban non configurée</h3>
+		<p class="text-sm text-muted-foreground">Modifiez la vue pour choisir un champ de type Sélection.</p>
 	</div>
 {:else}
 	<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
