@@ -28,10 +28,12 @@
   let {
     tableUuid,
     recordId,
+    mode = 'normalized_name',
     open = $bindable(false)
   }: {
     tableUuid: string;
     recordId: string | number;
+    mode?: 'uuid' | 'normalized_name';
     open?: boolean;
   } = $props();
 
@@ -250,6 +252,7 @@
           </div>
           <RecordProjectionMapper
             {tableUuid}
+            {mode}
             configuration={projectionConfiguration}
             onChange={handleConfigurationChange}
           />
