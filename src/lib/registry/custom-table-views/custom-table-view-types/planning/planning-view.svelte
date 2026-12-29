@@ -322,9 +322,10 @@
 					{/each}
 				</div>
 			{:else}
+				{@const laneCount = Math.max(1, ...scheduleItems.map((item) => item.lane + 1))}
 				<div class="min-w-max">
 					<div class="sticky top-0 z-20 grid border-b bg-background" style="grid-template-columns: 0 repeat(24, minmax(160px, max-content)) 0;">
-						{#each hours as hour (hour)}<div class="border-r px-2 py-2 text-[11px] font-medium text-muted-foreground">{String(hour).padStart(2, '0')}:00</div>{/each}
+						{#each hours as hour (hour)}<div class="border-r px-2 py-2 text-[11px] font-medium text-muted-foreground" style="grid-column: {hour + 2};">{String(hour).padStart(2, '0')}:00</div>{/each}
 					</div>
 					<div class="grid" style="grid-template-columns: 0 repeat(24, minmax(160px, max-content)) 0; grid-template-rows: 0 repeat({laneCount}, minmax(64px, auto)) 0;">
 						<div class="sticky left-0 z-40 flex w-0 items-center justify-start gap-1 overflow-visible" style="grid-column: 1; grid-row: 2 / -2;">
@@ -340,7 +341,7 @@
 							{/each}
 						</div>
 						{#each hours as hour (hour)}
-							<div class="pointer-events-none border-r border-dashed border-muted" style="grid-column: {hour + 2}; grid-row: 1 / -1;"></div>
+							<div class="pointer-events-none border-r border-dashed border-muted" style="grid-column: {hour + 2}; grid-row: 2 / -2;"></div>
 						{/each}
 						{#each scheduleItems as item (String(item.record.id))}
 							{@const colors = ['bg-blue-100 text-blue-950 dark:bg-blue-950 dark:text-blue-100', 'bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100', 'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-100', 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100', 'bg-rose-100 text-rose-950 dark:bg-rose-950 dark:text-rose-100']}
