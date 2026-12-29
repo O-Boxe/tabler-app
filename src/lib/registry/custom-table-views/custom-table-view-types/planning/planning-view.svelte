@@ -635,178 +635,133 @@
 				</div>
 			{:else}
 				{@const laneCount = Math.max(1, ...scheduleItems.map((item) => item.lane + 1))}
-				<div class="min-w-max">
+				<div
+					class="grid min-w-max"
+					style="grid-template-columns: 0 repeat(24, minmax(160px, max-content)) 0; grid-template-rows: auto 0 repeat({laneCount}, minmax(64px, auto)) 0;"
+				>
+					{#each hours as hour (hour)}
+						<div
+							class="sticky top-0 z-30 border-r border-b bg-background px-2 py-2 text-[11px] font-medium text-muted-foreground"
+							style="grid-column: {hour + 2}; grid-row: 1;"
+						>
+							{String(hour).padStart(2, '0')}:00
+						</div>
+					{/each}
 					<div
-						class="sticky top-0 z-20 grid border-b bg-background"
-						style="grid-template-columns: 0 repeat(24, minmax(160px, max-content)) 0;"
+						class="sticky left-0 z-40 flex w-0 items-center justify-start overflow-visible"
+						style="grid-column: 1; grid-row: 3 / -2;"
 					>
-						{#each hours as hour (hour)}<div
-								class="border-r px-2 py-2 text-[11px] font-medium text-muted-foreground"
-								style="grid-column: {hour + 2};"
-							>
-								{String(hour).padStart(2, '0')}:00
-							</div>{/each}
+						{#each leftIndicators as item, i (String(item.record.id))}
+							{@const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
+							<div class="group relative">
+								<button
+									class="h-7 w-1.5 {i === leftIndicators.length - 1 ? 'rounded-r-md' : 'rounded-none'} {colors[item.index % colors.length]} shadow-sm"
+									aria-label="Afficher l'événement #{item.record.id}"
+									onclick={() => scrollToEvent(item.record.id)}
+								></button>
+								<div
+									class="pointer-events-none absolute top-1/2 left-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
+									style="border-color: { ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5] }"
+								>
+									<div class="mb-1 text-xs font-semibold">
+										#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}
+									</div>
+									<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
+								</div>
+							</div>
+						{/each}
 					</div>
 					<div
-						class="grid"
-						style="grid-template-columns: 0 repeat(24, minmax(160px, max-content)) 0; grid-template-rows: 0 repeat({laneCount}, minmax(64px, auto)) 0;"
+						class="sticky right-0 z-40 flex w-0 items-center justify-end overflow-visible"
+						style="grid-column: -1; grid-row: 3 / -2;"
 					>
-						<div
-							class="sticky left-0 z-40 flex w-0 items-center justify-start overflow-visible"
-							style="grid-column: 1; grid-row: 2 / -2;"
-						>
-							{#each leftIndicators as item, i (String(item.record.id))}
-								{@const colors = [
-									'bg-blue-500',
-									'bg-emerald-500',
-									'bg-violet-500',
-									'bg-amber-500',
-									'bg-rose-500'
-								]}
-								<div class="group relative">
-									<button
-										class="h-7 w-1.5 {i === leftIndicators.length - 1 ? 'rounded-r-md' : 'rounded-none'} {colors[item.index % colors.length]} shadow-sm"
-										aria-label="Afficher l'événement #{item.record.id}"
-										onclick={() => scrollToEvent(item.record.id)}
-									></button>
-									<div
-										class="pointer-events-none absolute top-1/2 left-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
+						{#each rightIndicators as item, i (String(item.record.id))}
+							{@const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
+							<div class="group relative">
+								<button
+									class="h-7 w-1.5 {i === rightIndicators.length - 1 ? 'rounded-l-md' : 'rounded-none'} {colors[item.index % colors.length]} shadow-sm"
+									aria-label="Afficher l'événement #{item.record.id}"
+									onclick={() => scrollToEvent(item.record.id)}
+								></button>
+								<div
+									class="pointer-events-none absolute top-1/2 right-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
 									style="border-color: { ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5] }"
-									>
-										<div class="mb-1 text-xs font-semibold">
-											#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(
-												item.clippedEnd
-											)}
-										</div>
-										<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
+								>
+									<div class="mb-1 text-xs font-semibold">
+										#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}
 									</div>
+									<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
 								</div>
-							{/each}
-						</div>
-						<div
-							class="sticky right-0 z-40 flex w-0 items-center justify-end overflow-visible"
-							style="grid-column: -1; grid-row: 2 / -2;"
-						>
-							{#each rightIndicators as item, i (String(item.record.id))}
-								{@const colors = [
-									'bg-blue-500',
-									'bg-emerald-500',
-									'bg-violet-500',
-									'bg-amber-500',
-									'bg-rose-500'
-								]}
-								<div class="group relative">
-									<button
-										class="h-7 w-1.5 {i === rightIndicators.length - 1 ? 'rounded-l-md' : 'rounded-none'} {colors[item.index % colors.length]} shadow-sm"
-										aria-label="Afficher l'événement #{item.record.id}"
-										onclick={() => scrollToEvent(item.record.id)}
-									></button>
-									<div
-										class="pointer-events-none absolute top-1/2 right-5 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"
-									style="border-color: { ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#f43f5e'][item.index % 5] }"
-									>
-										<div class="mb-1 text-xs font-semibold">
-											#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(
-												item.clippedEnd
-											)}
-										</div>
-										<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
-									</div>
-								</div>
-							{/each}
-						</div>
-						{#each hours as hour (hour)}
-							<div
-								class="pointer-events-none border-r border-dashed border-muted"
-								style="grid-column: {hour + 2}; grid-row: 2 / -2;"
-							></div>
+							</div>
 						{/each}
-						{#each scheduleItems as item (String(item.record.id))}
-							{@const colors = [
-								'bg-blue-100 text-blue-950 dark:bg-blue-950 dark:text-blue-100',
-								'bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100',
-								'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-100',
-								'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100',
-								'bg-rose-100 text-rose-950 dark:bg-rose-950 dark:text-rose-100'
-							]}
-							<div
-								use:registerEventElement={item.record.id}
-								class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`}
-								style="grid-column: {item.startHour + 2} / {item.endHour +
-									2}; grid-row: {item.lane + 2};"
-							>
-								{#if displayMode === 'card'}
-									<div class="flex items-start gap-1">
-										<div class="min-w-0 flex-1">
-											<div class="mb-0.5 text-[10px] font-semibold">
-												{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}
-											</div>
-											<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
+					</div>
+					{#each hours as hour (hour)}
+						<div
+							class="pointer-events-none border-r border-dashed border-muted"
+							style="grid-column: {hour + 2}; grid-row: 2 / -2;"
+						></div>
+					{/each}
+					{#each scheduleItems as item (String(item.record.id))}
+						{@const colors = [
+							'bg-blue-100 text-blue-950 dark:bg-blue-950 dark:text-blue-100',
+							'bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100',
+							'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-100',
+							'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100',
+							'bg-rose-100 text-rose-950 dark:bg-rose-950 dark:text-rose-100'
+						]}
+						<div
+							use:registerEventElement={item.record.id}
+							class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`}
+							style="grid-column: {item.startHour + 2} / {item.endHour + 2}; grid-row: {item.lane + 3};"
+						>
+							{#if displayMode === 'card'}
+								<div class="flex items-start gap-1">
+									<div class="min-w-0 flex-1">
+										<div class="mb-0.5 text-[10px] font-semibold">
+											{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}
 										</div>
+										<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
+									</div>
+									<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button>
+								</div>
+							{:else}
+								<div class="sticky top-0 z-20 flex items-center gap-1 bg-inherit">
+									<span class="min-w-0 flex-1 truncate text-[11px] font-medium">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</span>
+									<div class="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-inherit">
+										<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button>
 										<Button
 											size="icon-xs"
 											variant="ghost"
-											aria-label="Voir l'enregistrement"
-											onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button
-										>
+											aria-label="Afficher les champs"
+											onclick={() => (expandedRecords = { ...expandedRecords, [item.record.id]: !expandedRecords[item.record.id] })}
+										><ChevronRight class="size-3 {expandedRecords[item.record.id] ? 'rotate-90' : ''}" /></Button>
 									</div>
-								{:else}
-									<div class="sticky top-0 z-20 flex items-center gap-1 bg-inherit">
-										<span class="min-w-0 flex-1 truncate text-[11px] font-medium"
-											>#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(
-												item.clippedEnd
-											)}</span
-										>
-										<div class="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-inherit">
-											<Button
-												size="icon-xs"
-												variant="ghost"
-												aria-label="Voir l'enregistrement"
-												onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button
-											><Button
-												size="icon-xs"
-												variant="ghost"
-												aria-label="Afficher les champs"
-												onclick={() =>
-													(expandedRecords = {
-														...expandedRecords,
-														[item.record.id]: !expandedRecords[item.record.id]
-													})}
-												><ChevronRight
-													class="size-3 {expandedRecords[item.record.id] ? 'rotate-90' : ''}"
-												/></Button
-											>
-										</div>
-									</div>
-									{#if expandedRecords[item.record.id]}<div
-											class="mt-2 h-fit rounded-md bg-white p-2 text-slate-900 shadow-sm"
-										>
-											<div class="sticky top-0 left-0 flex h-fit max-w-[600px] flex-col gap-2">
-										{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}{@const fieldType =
-													customTableFieldTypes.get(
-														field.field_type
-													)}{#if fieldType?.InputComponent}{@const InputComponent =
-														fieldType.InputComponent}
+								</div>
+								{#if expandedRecords[item.record.id]}
+									<div class="mt-2 min-h-full h-fit rounded-md bg-white p-2 text-slate-900 shadow-sm">
+										<div class="sticky top-0 left-0 flex h-fit max-w-[600px] flex-col gap-2">
+											{#each table.custom_fields.filter((field) => field.field_type !== 'id') as field (field.uuid)}
+												{@const fieldType = customTableFieldTypes.get(field.field_type)}
+												{#if fieldType?.InputComponent}
+													{@const InputComponent = fieldType.InputComponent}
 													<div class="min-w-0">
 														<div class="mb-0.5 text-[10px] opacity-70">{field.name}</div>
 														<InputComponent
 															config={field.props ?? {}}
-															value={Object.hasOwn(
-																edited[item.record.id] ?? {},
-																field.normalized_name
-															)
-																? edited[item.record.id][field.normalized_name]
-																: (item.record.values?.[field.normalized_name] ?? null)}
+															value={Object.hasOwn(edited[item.record.id] ?? {}, field.normalized_name) ? edited[item.record.id][field.normalized_name] : (item.record.values?.[field.normalized_name] ?? null)}
 															table_uuid={field.table_uuid}
 															required={field.is_required}
 															onChange={(value) => handleChange(item.record, field, value)}
 														/>
-													</div>{/if}{/each}</div>
-										</div>{/if}
+													</div>
+												{/if}
+											{/each}
+										</div>
+									</div>
 								{/if}
-							</div>
-						{/each}
-					</div>
+							{/if}
+						</div>
+					{/each}
 				</div>
 			{/if}
 			{#if loading}<div class="flex justify-center py-3 text-xs text-muted-foreground">
