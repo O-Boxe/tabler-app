@@ -4,6 +4,7 @@ import type {
 	CustomTableViewTypeDefinition
 } from './custom-table-view-type';
 import { databaseTableViewType } from './custom-table-view-types/database-table';
+import { kanbanViewType } from './custom-table-view-types/kanban';
 
 /**
  * Configured list views, indexed by their own UUID.
@@ -27,6 +28,7 @@ export const customTableViewTypes =
 export function registerCustomTableViewTypes() {
 	customTableViewTypes.clear();
 	customTableViewTypes.register(databaseTableViewType);
+	customTableViewTypes.register(kanbanViewType);
 }
 
 export function getCustomTableViewsByTable(tableUuid: string): CustomTableView[] {
