@@ -43,4 +43,8 @@
 	<div class="flex min-h-32 items-center justify-center text-sm text-muted-foreground">
 		Le type de cette vue n'est pas disponible.
 	</div>
+{:else}
+	<div class="flex min-h-32 items-center justify-center text-sm text-muted-foreground">
+		Cette vue est introuvable.
+	</div>
 {/if}
