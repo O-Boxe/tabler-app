@@ -2,7 +2,9 @@
 	import { onMount, onDestroy, tick } from 'svelte';
 	import { get, put } from '#lib/api.js';
 	import Button from '#lib/components/ui/button/button.svelte';
-	import Input from '#lib/components/ui/input/input.svelte';
+	import * as Calendar from '#lib/components/ui/calendar/index.js';
+import * as Popover from '#lib/components/ui/popover/index.js';
+import { CalendarDate } from '@internationalized/date';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 	import CustomTableRecordCard from '#lib/registry/custom-tables/components/custom-table-record-card.svelte';
@@ -20,6 +22,7 @@
 		CreditCard,
 		LoaderCircle,
 		CalendarClock,
+		CalendarDays,
 		ArrowDownUp,
 		ArrowLeftRight
 	} from '@lucide/svelte';
@@ -41,6 +44,8 @@
 	let draftStartFieldUuid = $state(null);
 	let draftEndFieldUuid = $state(null);
 	let anchorDate = $state(new Date());
+	let calendarValue = $state(new CalendarDate(anchorDate.getFullYear(), anchorDate.getMonth() + 1, anchorDate.getDate()));
+	let datePickerOpen = $state(false);
 	let displayMode = $state(props.display_mode === 'card' ? 'card' : 'edit');
 	let orientation = $state(props.orientation === 'horizontal' ? 'horizontal' : 'vertical');
 	let records = $state([]);
@@ -90,9 +95,6 @@
 	}
 	function dayEnd(date = anchorDate) {
 		return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
-	}
-	function dateInputValue(date) {
-		return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 	}
 	function parseDate(value) {
 		if (!value) return null;
@@ -229,13 +231,17 @@
 	function timeLabel(date) {
 		return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 	}
+	function setAnchorDate(date) {
+		anchorDate = date;
+		calendarValue = new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
+		loadRecords();
+	}
 	function navigateDay(amount) {
-		anchorDate = new Date(
+		setAnchorDate(new Date(
 			anchorDate.getFullYear(),
 			anchorDate.getMonth(),
 			anchorDate.getDate() + amount
-		);
-		loadRecords();
+		));
 	}
 	function setDisplayMode(mode) {
 		displayMode = mode;
@@ -394,22 +400,30 @@
 					size="sm"
 					variant="outline"
 					onclick={() => {
-						anchorDate = new Date();
-						loadRecords();
+						setAnchorDate(new Date());
 					}}>Aujourd’hui</Button
 				>
-				<Input
-					aria-label="Choisir une date"
-					type="date"
-					class="h-8 w-auto min-w-0 px-2 text-xs"
-					value={dateInputValue(anchorDate)}
-					onchange={(event) => {
-						const [year, month, day] = event.currentTarget.value.split('-').map(Number);
-						if (!year || !month || !day) return;
-						anchorDate = new Date(year, month - 1, day);
-						loadRecords();
-					}}
-				/>
+				<Popover.Root bind:open={datePickerOpen}>
+					<Popover.Trigger
+						class="inline-flex h-8 items-center gap-2 rounded-md border bg-background px-2 text-xs font-medium shadow-xs outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+						aria-label="Choisir une date"
+					>
+						<CalendarDays class="size-3.5 text-muted-foreground" />
+						{anchorDate.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+					</Popover.Trigger>
+					<Popover.Content class="w-auto p-0" align="start">
+						<Calendar.Root
+							bind:value={calendarValue}
+							locale="fr-FR"
+							captionLayout="dropdown"
+							onValueChange={(value) => {
+								if (!value) return;
+								setAnchorDate(new Date(value.year, value.month - 1, value.day));
+								datePickerOpen = false;
+							}}
+						/>
+					</Popover.Content>
+				</Popover.Root>
 				<h3 class="ml-1 truncate text-sm font-semibold capitalize">{dayLabel}</h3>
 			</div>
 			<div class="flex items-center gap-2">
