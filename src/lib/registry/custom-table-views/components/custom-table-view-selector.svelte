@@ -121,7 +121,7 @@
 			<ChevronDown class="size-3.5 text-muted-foreground" />
 		</Button>
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Content align="start" class="min-w-52">
+	<DropdownMenu.Content align="start" class="min-w-64">
 		<DropdownMenu.Item onSelect={() => selectView(getDefaultCustomTableViewUuid(tableUuid))}>
 			<Table2 class="size-4" />
 			<span>Vue par défaut</span>
