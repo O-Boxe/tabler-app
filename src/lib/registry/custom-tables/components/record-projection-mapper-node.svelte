@@ -92,7 +92,7 @@
 			: isObject ? Object.entries(value as Record<string, unknown>) : []
 	);
 	const options = $derived(inheritedScopes);
-	const $constantItems = constants.selectAll();
+	const constantItems = constants.selectAll();
 
 	function resolveBindingLabel(binding: string): string {
 		if (!binding.startsWith('bind:')) return binding;
