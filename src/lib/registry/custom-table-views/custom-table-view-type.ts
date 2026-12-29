@@ -44,5 +44,6 @@ export interface CustomTableViewTypeDefinition {
 	label: string;
 	icon: Component<any>;
 	description?: string;
+	ConfigComponent: Component<any>;
 	Component: Component<any>;
 }
