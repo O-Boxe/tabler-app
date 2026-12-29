@@ -8,8 +8,13 @@
 	import { toast } from 'svelte-sonner';
 	import {
 		Settings2, Edit, Link2, DoorOpen, FileTextSparkles, CircleGauge,
-		Filter, Download, FileDown, CopyPlus, Eraser, Trash2
+		Filter, Download, FileDown, CopyPlus, Eraser, Trash2, Plus
 	} from '@lucide/svelte';
+	import ChooseFieldTypeDialog from '#lib/registry/custom-table-fields/components/choose-field-type-dialog.svelte';
+	import CreateFieldDialog from '#lib/registry/custom-table-fields/components/create-field-dialog.svelte';
+	import DeleteFieldDialog from '#lib/registry/custom-table-fields/components/delete-field-dialog.svelte';
+	import { page } from '$app/state';
+	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import RelationMetadataDialog from '../custom-table-view-types/database-table/relation-metadata-dialog.svelte';
 	import TableDetailsDialog from '../custom-table-view-types/database-table/table-details-dialog.svelte';
@@ -23,11 +28,13 @@
 	let {
 		table,
 		current_filter = null,
-		onReload
+		onReload,
+		onQuickFilter
 	}: {
 		table: any;
 		current_filter?: any;
 		onReload?: () => void | Promise<void>;
+		onQuickFilter?: (field: any) => void;
 	} = $props();
 
 	let clearOpen = $state(false);
@@ -40,6 +47,46 @@
 	let importOpen = $state(false);
 	let exportOpen = $state(false);
 	let duplicateOpen = $state(false);
+	let chooseFieldOpen = $state(false);
+	let createFieldOpen = $state(false);
+	let deleteFieldOpen = $state(false);
+	let clearFieldOpen = $state(false);
+	let targetField = $state(null);
+	let fieldType = $state(null);
+	let clearingField = $state(false);
+
+	function selectFieldType(selectedType: any) {
+		fieldType = selectedType;
+		chooseFieldOpen = false;
+		createFieldOpen = true;
+	}
+
+	async function clearFieldValues() {
+		if (!targetField || clearingField) return;
+		clearingField = true;
+		try {
+			await del('/custom-tables/' + encodeURIComponent(table.uuid) + '/fields/' + encodeURIComponent(targetField.uuid) + '/values');
+			clearFieldOpen = false;
+			await reload();
+			toast.success('La colonne « ' + targetField.name + ' » a été vidée.');
+		} catch (error) {
+			toast.error(error?.response?.data?.error ?? 'Impossible de vider cette colonne.');
+		} finally {
+			clearingField = false;
+		}
+	}
+
+	async function deleteField() {
+		if (!targetField) return;
+		try {
+			await del('/custom-fields/' + targetField.uuid);
+			await registerCustomTables();
+			deleteFieldOpen = false;
+			await reload();
+		} catch (error) {
+			toast.error(error?.response?.data?.error ?? 'Impossible de supprimer cette colonne.');
+		}
+	}
 
 	function reload() {
 		return onReload?.();
@@ -110,6 +157,29 @@
 		<DropdownMenu.Sub>
 			<DropdownMenu.SubTrigger><Settings2 />Configuration</DropdownMenu.SubTrigger>
 			<DropdownMenu.SubContent>
+				<DropdownMenu.Sub>
+					<DropdownMenu.SubTrigger><Settings2 />Colonnes</DropdownMenu.SubTrigger>
+					<DropdownMenu.SubContent class="max-h-[min(70vh,32rem)] w-56 overflow-y-auto">
+						<DropdownMenu.Item onclick={() => { targetField = null; fieldType = null; chooseFieldOpen = true; }}><Plus />Ajouter un champ</DropdownMenu.Item>
+						<DropdownMenu.Separator />
+						{#each (table.custom_fields ?? []).filter((field) => field.field_type !== 'id') as field (field.uuid)}
+							<DropdownMenu.Sub>
+								<DropdownMenu.SubTrigger>{field.name}</DropdownMenu.SubTrigger>
+								<DropdownMenu.SubContent class="w-48">
+									{#if (customTableFieldTypes.get(field.field_type)?.filterOperators.length ?? 0) > 0}
+										<DropdownMenu.Item disabled={!onQuickFilter} onclick={() => onQuickFilter?.(field)}><Filter />Filtre rapide</DropdownMenu.Item>
+									{/if}
+									<DropdownMenu.Item onclick={() => { targetField = field; fieldType = customTableFieldTypes.get(field.field_type); createFieldOpen = true; }}><Edit />Éditer</DropdownMenu.Item>
+									{#if !field.is_required}
+										<DropdownMenu.Item onclick={() => { targetField = field; clearFieldOpen = true; }}><Eraser />Vider la colonne</DropdownMenu.Item>
+									{/if}
+									<DropdownMenu.Item variant="destructive" onclick={() => { targetField = field; deleteFieldOpen = true; }}><Trash2 />Supprimer</DropdownMenu.Item>
+								</DropdownMenu.SubContent>
+							</DropdownMenu.Sub>
+						{/each}
+					</DropdownMenu.SubContent>
+				</DropdownMenu.Sub>
+				<DropdownMenu.Separator />
 				<DropdownMenu.Item onclick={() => (relationOpen = true)}><Link2 />Relation</DropdownMenu.Item>
 				<DropdownMenu.Item onclick={() => (portalOpen = true)}><DoorOpen />Accès au portail</DropdownMenu.Item>
 				<DropdownMenu.Item onclick={() => (pdfOpen = true)}><FileTextSparkles />Relier les PDF</DropdownMenu.Item>
@@ -158,3 +228,19 @@
 <DuplicateTableDialog bind:open={duplicateOpen} table_uuid={table.uuid} />
 <FilterPerformanceDialog bind:open={performanceOpen} table_uuid={table.uuid} table_name={table.plural_name} />
 <PdfProjectionMappingsDialog mode="uuid" table_uuid={table.uuid} allowConstants={true} bind:open={pdfOpen} />
+<ChooseFieldTypeDialog bind:open={chooseFieldOpen} onSelectFieldType={selectFieldType} />
+<CreateFieldDialog tableUuid={page.params.table_uuid} bind:open={createFieldOpen} field={targetField} fields={table.custom_fields ?? []} {fieldType} />
+<DeleteFieldDialog confirm={deleteField} bind:open={deleteFieldOpen} />
+<AlertDialog.Root bind:open={clearFieldOpen}>
+	<AlertDialog.Content size="sm">
+		<AlertDialog.Header>
+			<AlertDialog.Media class="bg-destructive/10 text-destructive dark:bg-destructive/20"><Eraser /></AlertDialog.Media>
+			<AlertDialog.Title>Vider la colonne ?</AlertDialog.Title>
+			<AlertDialog.Description>Toutes les valeurs de « {targetField?.name} » seront supprimées des enregistrements. Les enregistrements seront conservés.</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel variant="outline" disabled={clearingField}>Annuler</AlertDialog.Cancel>
+			<Button variant="destructive" disabled={clearingField} onclick={clearFieldValues}>{clearingField ? 'Vidage...' : 'Vider la colonne'}</Button>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>
