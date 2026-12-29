@@ -248,7 +248,7 @@
                     {@const columnKey = getColumnKey(option)}
                     {@const columnState = columnStates[columnKey] ?? { records: [], total: 0, loading: false, initialized: false }}
                     {@const columnRows = columnState.records}
-					<section class="flex w-72 shrink-0 flex-col rounded-lg border bg-muted/30 mt-3 overflow-clip">
+					<section class="min-h-full flex w-72 shrink-0 flex-col rounded-lg border bg-muted/30 mt-3 overflow-clip">
 						<header class="sticky top-0 z-10 flex items-center justify-between border-b bg-background px-3 py-2">
 							<h3 class="min-w-0 truncate text-sm font-medium">
 								<span class={`inline-flex max-w-full items-center rounded-md px-2 py-0.5 text-xs font-medium ${getColor(String(optionValue(option)))}`}>{optionLabel(option)}</span>
