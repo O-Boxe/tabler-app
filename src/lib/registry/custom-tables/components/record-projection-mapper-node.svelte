@@ -134,7 +134,7 @@
 				</DropdownMenu.SubContent>
 			</DropdownMenu.Sub>
 		{:else if field.field_type !== 'relation' && field.field_type !== 'relation_multiple'}
-			<DropdownMenu.Item onclick={() => onChange(currentPath)}>{field.name}</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => onChange(currentPath)}>{field.name}</DropdownMenu.Item>
 		{/if}
 	{/each}
 {/snippet}
