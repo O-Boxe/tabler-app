@@ -20,8 +20,6 @@
 		LoaderCircle,
 		CalendarClock,
 		CalendarDays,
-		ArrowDownUp,
-		ArrowLeftRight
 	} from '@lucide/svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
@@ -378,37 +376,6 @@
 				<h3 class="ml-1 truncate text-sm font-semibold capitalize">{dayLabel}</h3>
 			</div>
 			<div class="flex items-center gap-2">
-				<div class="flex items-center rounded-md border p-0.5" aria-label="Orientation du planning">
-					<Button
-						size="icon-xs"
-						variant={orientation === 'vertical' ? 'secondary' : 'ghost'}
-						aria-label="Affichage vertical"
-						onclick={() => setOrientation('vertical')}><ArrowDownUp class="size-3.5" /></Button
-					>
-					<Button
-						size="icon-xs"
-						variant={orientation === 'horizontal' ? 'secondary' : 'ghost'}
-						aria-label="Affichage horizontal"
-						onclick={() => setOrientation('horizontal')}><ArrowLeftRight class="size-3.5" /></Button
-					>
-				</div>
-				<Select.Root
-					type="single"
-					bind:value={startFieldUuid}
-					onValueChange={(value) => {
-						startFieldUuid = value;
-						updateViewProps({ start_field: value });
-						loadRecords();
-					}}
-				>
-					<Select.Trigger class="h-8 w-36 text-xs">{startField.name}</Select.Trigger>
-					<Select.Content
-						>{#each dateTimeFields as field (field.uuid)}<Select.Item
-								value={field.uuid}
-								disabled={field.uuid === endFieldUuid}>{field.name}</Select.Item
-							>{/each}</Select.Content
-					>
-				</Select.Root>
 				<span class="text-xs text-muted-foreground">→</span>
 				<Select.Root
 					type="single"
