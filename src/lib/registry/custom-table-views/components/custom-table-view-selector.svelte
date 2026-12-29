@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Check, ChevronDown, ChevronRight, Plus, Table2 } from '@lucide/svelte';
+	import { Check, ChevronDown, Plus, Table2 } from '@lucide/svelte';
+	import { selectedCustomTableViewUuid } from '../custom-table-views-registry';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu';
 	import {
@@ -23,6 +24,11 @@
 	const configuredViewsStore = customTableViews.selectAll();
 	const viewTypesStore = customTableViewTypes.selectAll();
 
+	$effect(() => {
+		const selectedUuid = $selectedCustomTableViewUuid;
+		if (selectedUuid) value = selectedUuid;
+	});
+
 	let configuredViews = $derived(
 		$configuredViewsStore.filter((view) => view.table_uuid === tableUuid)
 	);
@@ -36,6 +42,7 @@
 
 	function selectView(viewUuid: string) {
 		value = viewUuid;
+		selectedCustomTableViewUuid.set(viewUuid);
 		onValueChange?.(viewUuid);
 	}
 
