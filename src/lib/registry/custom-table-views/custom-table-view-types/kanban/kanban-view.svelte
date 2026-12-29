@@ -10,7 +10,8 @@
 	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
 	import TableSettingsDropdown from '../../components/table-settings-dropdown.svelte';
 	import { customTableViews } from '../../custom-table-views-registry';
-	import { LayoutGrid, Rows3, Eye, Save, Filter, X } from '@lucide/svelte';
+	import { LayoutGrid, Rows3, Eye, Save, Filter, X, LoaderCircle } from '@lucide/svelte';
+	import { getColor } from '#lib/registry/custom-table-fields/field-types/shared.ts';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
 	import { constants } from '#lib/registry/constants/constant-registry.ts';
@@ -109,13 +110,15 @@
 		await Promise.all((selectedField?.props?.options ?? []).map((option) => loadColumn(option, true)));
 	}
 
-	function handleColumnScroll(event, option) {
-		const key = getColumnKey(option);
-		const state = columnStates[key];
-		if (!state || state.loading || state.lastPageEmpty || state.records.length >= state.total) return;
+	function handleBoardScroll(event) {
 		const element = event.currentTarget;
-		if (element.scrollHeight - element.scrollTop - element.clientHeight < 120) {
-			loadColumn(option);
+		if (element.scrollHeight - element.scrollTop - element.clientHeight >= 160) return;
+
+		for (const option of selectedField?.props?.options ?? []) {
+			const state = columnStates[getColumnKey(option)];
+			if (state && !state.loading && !state.lastPageEmpty && state.records.length < state.total) {
+				loadColumn(option);
+			}
 		}
 	}
 
@@ -239,7 +242,7 @@
 	</div>
 {:else}
 	<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
-		<div class="min-h-0 flex-1 overflow-auto p-3 pt-0">
+		<div class="min-h-0 flex-1 overflow-auto p-3 pt-0" onscroll={handleBoardScroll}>
 			<div class="flex w-max min-w-full items-start gap-3">
                 {#each (selectedField.props?.options ?? []) as option, index}
                     {@const columnKey = getColumnKey(option)}
@@ -247,10 +250,16 @@
                     {@const columnRows = columnState.records}
 					<section class="flex w-72 shrink-0 flex-col rounded-lg border bg-muted/30 mt-3 overflow-clip">
 						<header class="sticky top-0 z-10 flex items-center justify-between border-b bg-background px-3 py-2">
-							<h3 class="truncate text-sm font-medium">{optionLabel(option)}</h3>
-							<span class="text-xs text-muted-foreground">{columnState.total}</span>
+							<h3 class="min-w-0 truncate text-sm font-medium">
+								<span class={`inline-flex max-w-full items-center rounded-md px-2 py-0.5 text-xs font-medium ${getColor(String(optionValue(option)))}`}>{optionLabel(option)}</span>
+							</h3>
+							{#if columnState.loading}
+								<LoaderCircle class="size-3.5 shrink-0 animate-spin text-muted-foreground" />
+							{:else}
+								<span class="text-xs text-muted-foreground">{columnState.total}</span>
+							{/if}
 						</header>
-						<div class="flex min-h-24 flex-col gap-2 p-2" onscroll={(event) => handleColumnScroll(event, option)}>
+						<div class="flex min-h-24 flex-col gap-2 p-2">
 							{#each columnRows as row (String(row.id))}
 								<article class="min-w-0 rounded-md border bg-background p-2 shadow-sm">
 									{#if displayMode === 'compact'}
