@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { ChevronRight, Braces } from '@lucide/svelte';
+	import { Braces } from '@lucide/svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { get } from '#lib/api.js';
 	import { constants } from '#lib/registry/constants/constant-registry';
@@ -8,7 +8,7 @@
 
 	type ConstantGroup = { uuid: string; name: string; normalized_name?: string; slug?: string };
 
-	let { onSelect }: { onSelect: (path: string) => void } = $props();
+	let { mode = 'normalized_name', onSelect }: { mode?: 'uuid' | 'normalized_name'; onSelect: (binding: string) => void } = $props();
 	let groups = $state<ConstantGroup[]>([]);
 	let constantItems = $state<Constant[]>([]);
 	let loading = $state(true);
@@ -33,9 +33,8 @@
 		}
 	});
 
-	function constantPath(item: Constant, group?: ConstantGroup) {
-		if (!group) return item.normalized_name;
-		return `${group.normalized_name ?? group.slug ?? group.uuid}.${item.normalized_name}`;
+	function constantBinding(item: Constant) {
+		return `bind:${mode === 'uuid' ? item.uuid : item.normalized_name}`;
 	}
 </script>
 
@@ -53,7 +52,7 @@
 					<DropdownMenu.SubTrigger>Général</DropdownMenu.SubTrigger>
 					<DropdownMenu.SubContent class="max-h-72 min-w-48 overflow-y-auto">
 						{#each generalConstants as item (item.uuid)}
-							<DropdownMenu.Item onSelect={() => onSelect(constantPath(item))}>{item.name}</DropdownMenu.Item>
+							<DropdownMenu.Item onSelect={() => onSelect(constantBinding(item))}>{item.name}</DropdownMenu.Item>
 						{/each}
 					</DropdownMenu.SubContent>
 				</DropdownMenu.Sub>
@@ -63,7 +62,7 @@
 					<DropdownMenu.SubTrigger>{entry.group.name}</DropdownMenu.SubTrigger>
 					<DropdownMenu.SubContent class="max-h-72 min-w-48 overflow-y-auto">
 						{#each entry.items as item (item.uuid)}
-							<DropdownMenu.Item onSelect={() => onSelect(constantPath(item, entry.group))}>{item.name}</DropdownMenu.Item>
+							<DropdownMenu.Item onSelect={() => onSelect(constantBinding(item))}>{item.name}</DropdownMenu.Item>
 						{/each}
 					</DropdownMenu.SubContent>
 				</DropdownMenu.Sub>
