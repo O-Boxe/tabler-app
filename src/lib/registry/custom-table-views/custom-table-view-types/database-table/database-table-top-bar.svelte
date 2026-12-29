@@ -10,6 +10,9 @@
 	import { del, post } from '#lib/api.js';
 	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 	import { customTableFieldTypes } from '#lib/registry/custom-table-fields/custom-table-field-types-registry.ts';
+	import FieldInput from '#lib/registry/custom-table-fields/components/field-input.svelte';
+	import { resolveFieldDefaultValue } from '#lib/registry/custom-table-fields/field-default-value.ts';
+	import { constants } from '#lib/registry/constants/constant-registry.ts';
 	import { resolveCalculationValues } from '#lib/registry/custom-table-fields/field-types/calculation/calculation-resolution';
 	import { getLineManagementMinimumWidth } from '#lib/registry/custom-table-fields/field-types/relation-multiple/line-management-width';
 	import { createFilterRule } from '#lib/registry/custom-tables/components/advanced-filter-types.ts';
@@ -78,11 +81,19 @@
 	}
 
 	let form = $state({});
+	const allConstants = constants.selectAll();
 	const calculationResolution = $derived(resolveCalculationValues(ctx.table.custom_fields, form));
 
 	$effect(() => {
 		if (addMode) {
-			form = {};
+			form = Object.fromEntries(
+				ctx.table.custom_fields.flatMap((field) => {
+					const value = resolveFieldDefaultValue(field, $allConstants ?? []);
+					return value === null || value === undefined
+						? []
+						: [[field.normalized_name, value]];
+				})
+			);
 		}
 	});
 
@@ -241,15 +252,12 @@
 				class="min-h-full w-(--width) shrink-0 border-e border-border"
 			>
 				{#if fieldType && fieldType.InputComponent}
-					<svelte:component
-						this={fieldType.InputComponent}
+					<FieldInput
+						{field}
 						{value}
-						onChange={(newValue) => {
-							handleChange(field, newValue);
-						}}
-						config={field.props}
-						required={field.is_required}
-					></svelte:component>
+						tableUuid={ctx.table.uuid}
+						onChange={(newValue) => handleChange(field, newValue)}
+					/>
 				{:else if fieldType?.DisplayComponent}
 					{#if field.field_type === 'calculation' && calculationResolution.errors[field.normalized_name]}
 						<span
