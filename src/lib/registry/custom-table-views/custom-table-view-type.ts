@@ -11,6 +11,18 @@ export type CustomTableViewType = string;
 
 export type CustomTableViewProps = Record<string, unknown>;
 
+/** Reserved identifier used by the selector and renderer for the built-in view. */
+export const DEFAULT_CUSTOM_TABLE_VIEW_UUID = 'default';
+
+export function createDefaultCustomTableView(tableUuid: string): CustomTableView {
+	return {
+		uuid: DEFAULT_CUSTOM_TABLE_VIEW_UUID,
+		table_uuid: tableUuid,
+		type: 'database-table',
+		props: {}
+	};
+}
+
 export interface CustomTableView extends RegistryItem {
 	table_uuid: string;
 	type: CustomTableViewType;
