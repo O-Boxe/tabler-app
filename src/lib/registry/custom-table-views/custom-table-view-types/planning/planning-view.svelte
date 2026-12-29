@@ -404,26 +404,29 @@ import { CalendarDate } from '@internationalized/date';
 					}}>Aujourd’hui</Button
 				>
 				<PopoverPrimitive.Root bind:open={datePickerOpen}>
-					<PopoverPrimitive.Trigger
+					<button
 						type="button"
 						class="inline-flex h-8 items-center gap-2 rounded-md border bg-background px-2 text-xs font-medium shadow-xs outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
 						aria-label="Choisir une date"
+						aria-haspopup="dialog"
+						aria-expanded={datePickerOpen}
+						onclick={() => (datePickerOpen = !datePickerOpen)}
 					>
 						<CalendarDays class="size-3.5 text-muted-foreground" />
 						{anchorDate.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-					</PopoverPrimitive.Trigger>
+					</button>
 					<PopoverPrimitive.Portal>
 						<PopoverPrimitive.Content class="z-50 w-auto rounded-md border bg-popover p-0 text-popover-foreground shadow-md outline-none" sideOffset={4} align="start">
-						<Calendar.Root
-							bind:value={calendarValue}
-							locale="fr-FR"
-							captionLayout="dropdown"
-							onValueChange={(value) => {
-								if (!value) return;
-								setAnchorDate(new Date(value.year, value.month - 1, value.day));
-								datePickerOpen = false;
-							}}
-						/>
+							<Calendar.Root
+								bind:value={calendarValue}
+								locale="fr-FR"
+								captionLayout="dropdown"
+								onValueChange={(value) => {
+									if (!value) return;
+									setAnchorDate(new Date(value.year, value.month - 1, value.day));
+									datePickerOpen = false;
+								}}
+							/>
 						</PopoverPrimitive.Content>
 					</PopoverPrimitive.Portal>
 				</PopoverPrimitive.Root>
