@@ -652,7 +652,7 @@
 							class="sticky left-0 z-40 flex w-0 items-center justify-start overflow-visible"
 							style="grid-column: 1; grid-row: 2 / -2;"
 						>
-							{#each leftIndicators as item (String(item.record.id))}
+							{#each leftIndicators as item, i (String(item.record.id))}
 								{@const colors = [
 									'bg-blue-500',
 									'bg-emerald-500',
@@ -662,7 +662,7 @@
 								]}
 								<div class="group relative">
 									<button
-										class="h-7 w-1.5 rounded-r-md {colors[item.index % colors.length]} shadow-sm"
+										class="h-7 w-1.5 {i === leftIndicators.length - 1 ? 'rounded-r-md' : 'rounded-none'} {colors[item.index % colors.length]} shadow-sm"
 										aria-label="Afficher l'événement #{item.record.id}"
 										onclick={() => scrollToEvent(item.record.id)}
 									></button>
@@ -683,7 +683,7 @@
 							class="sticky right-0 z-40 flex w-0 items-center justify-end overflow-visible"
 							style="grid-column: -1; grid-row: 2 / -2;"
 						>
-							{#each rightIndicators as item (String(item.record.id))}
+							{#each rightIndicators as item, i (String(item.record.id))}
 								{@const colors = [
 									'bg-blue-500',
 									'bg-emerald-500',
@@ -693,7 +693,7 @@
 								]}
 								<div class="group relative">
 									<button
-										class="h-7 w-1.5 rounded-l-md {colors[item.index % colors.length]} shadow-sm"
+										class="h-7 w-1.5 {i === rightIndicators.length - 1 ? 'rounded-l-md' : 'rounded-none'} {colors[item.index % colors.length]} shadow-sm"
 										aria-label="Afficher l'événement #{item.record.id}"
 										onclick={() => scrollToEvent(item.record.id)}
 									></button>
