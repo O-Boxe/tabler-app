@@ -93,6 +93,7 @@
 	);
 	const options = $derived(inheritedScopes);
 	const constantItems = constants.selectAll();
+	const customTablesList = customTables.selectAll();
 
 	function resolveBindingLabel(binding: string): string {
 		if (!binding.startsWith('bind:')) return binding;
@@ -100,12 +101,25 @@
 		const identifier = binding.slice('bind:'.length).split('.').filter(Boolean).at(-1);
 		if (!identifier) return binding;
 
-		const constant = $constantItems.find((item) => item.uuid === identifier);
+		const constant = $constantItems.find(
+			(item) => item.uuid === identifier || item.normalized_name === identifier
+		);
 		if (constant) return constant.name;
 
-		const field = [...fields, ...inheritedScopes.flatMap((scope) => scope.fields)]
-			.find((item) => item.uuid === identifier);
-		return field?.name ?? binding;
+		const knownFields: CustomTableField[] = [
+			...fields,
+			...inheritedScopes.flatMap((scope) => scope.fields),
+			...$customTablesList.flatMap((table) => table.custom_fields ?? [])
+		];
+		const visited = new Set<string>();
+		for (let index = 0; index < knownFields.length; index += 1) {
+			const field = knownFields[index];
+			if (!field || visited.has(field.uuid)) continue;
+			visited.add(field.uuid);
+			if (field.uuid === identifier || field.normalized_name === identifier) return field.name;
+			knownFields.push(...getChildFields(field));
+		}
+		return binding;
 	}
 
 	const triggerLabel = $derived(typeof value === 'string' ? resolveBindingLabel(value) : 'Sélectionner un champ…');
@@ -163,7 +177,7 @@
 {#if value === null || typeof value === 'string'}
 	<div class="flex min-w-0 flex-wrap items-center gap-3 rounded-lg border bg-background px-3 py-2">
 		<div class="min-w-0 flex-1">
-			<p class="truncate text-xs font-medium">{typeof value === 'string' ? value : 'Champ à associer'}</p>
+			<p class="truncate text-xs font-medium">{typeof value === 'string' ? triggerLabel : 'Champ à associer'}</p>
 			<p class="text-[11px] text-muted-foreground">{typeof value === 'string' ? 'Association actuelle' : 'Aucune association'}</p>
 		</div>
 		<div class="w-full min-w-48 sm:w-64">
