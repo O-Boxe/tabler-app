@@ -300,11 +300,11 @@
 						<div class="flex min-h-24 flex-1 flex-col gap-2 p-2">
 							{#each columnRows as row (String(row.id))}
 								<article class={`min-w-0 rounded-md border bg-background p-2 shadow-sm transition-opacity ${String(draggingRecordId) === String(row.id) ? "opacity-40" : ""}`}>
+									<button type="button" draggable="true" class="mb-1 flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing" aria-label="Déplacer la carte" title="Déplacer la carte" ondragstart={(event) => startCardDrag(event, row, columnKey)} ondragend={endCardDrag}>
+										<GripVertical class="size-3.5" />
+									</button>
 									{#if displayMode === 'card'}
 										<div class="flex items-start gap-1">
-											<button type="button" draggable="true" class="mt-0.5 flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing" aria-label="Déplacer la carte" title="Déplacer la carte" ondragstart={(event) => startCardDrag(event, row, columnKey)} ondragend={endCardDrag}>
-												<GripVertical class="size-3.5" />
-											</button>
 										<div class="min-w-0 flex-1">
 											<CustomTableRecordCard tableUuid={table.uuid} record={row} />
 										</div>
