@@ -167,7 +167,6 @@
 		updateViewProps({ display_mode: mode });
 	}
 
-
 	function handleChange(row, field, value) {
 		const actual = row.values?.[field.normalized_name];
 		if (actual === value || (actual == null && value === '')) {
@@ -300,11 +299,11 @@
 						<div class="flex min-h-24 flex-1 flex-col gap-2 p-2">
 							{#each columnRows as row (String(row.id))}
 								<article class={`min-w-0 rounded-md border bg-background p-2 shadow-sm transition-opacity ${String(draggingRecordId) === String(row.id) ? "opacity-40" : ""}`}>
-									<button type="button" draggable="true" class="mb-1 flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing" aria-label="Déplacer la carte" title="Déplacer la carte" ondragstart={(event) => startCardDrag(event, row, columnKey)} ondragend={endCardDrag}>
-										<GripVertical class="size-3.5" />
-									</button>
 									{#if displayMode === 'card'}
 										<div class="flex items-start gap-1">
+										<button type="button" draggable="true" class="flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing" aria-label="Déplacer la carte" title="Déplacer la carte" ondragstart={(event) => startCardDrag(event, row, columnKey)} ondragend={endCardDrag}>
+											<GripVertical class="size-3.5" />
+										</button>
 										<div class="min-w-0 flex-1">
 											<CustomTableRecordCard tableUuid={table.uuid} record={row} />
 										</div>
@@ -312,9 +311,12 @@
 											<Eye class="size-3.5" />
 										</Button>
 									</div>
-								{:else}
-									<div class="mb-2 flex items-center justify-between">
-										<span class="text-xs text-muted-foreground">#{row.id}</span>
+									{:else}
+									<div class="mb-2 flex items-center gap-1">
+										<button type="button" draggable="true" class="flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing" aria-label="Déplacer la carte" title="Déplacer la carte" ondragstart={(event) => startCardDrag(event, row, columnKey)} ondragend={endCardDrag}>
+											<GripVertical class="size-3.5" />
+										</button>
+										<span class="flex-1 text-xs text-muted-foreground">#{row.id}</span>
 										<Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(row.id)}>
 											<Eye class="size-3.5" />
 										</Button>
@@ -344,7 +346,7 @@
 								<div class="py-2 text-center text-xs text-muted-foreground">Chargement…</div>
 							{:else if columnRows.length < columnState.total}
 								<div class="py-2 text-center text-xs text-muted-foreground">Faites défiler pour charger la suite</div>
-						{/if}
+							{/if}
 						</div>
 					</section>
 				{/each}
