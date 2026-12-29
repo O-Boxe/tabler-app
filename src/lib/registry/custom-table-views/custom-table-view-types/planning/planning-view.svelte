@@ -612,14 +612,14 @@
 				>
 					{#each hours as hour (hour)}
 						<div
-							class="sticky top-0 z-30 border-r border-b bg-background px-2 py-2 text-[11px] font-medium text-muted-foreground"
+							class="sticky top-0 z-30 border-r border-b bg-background/50 px-2 py-2 text-[11px] font-medium text-muted-foreground"
 							style="grid-column: {hour + 2}; grid-row: 1;"
 						>
 							{String(hour).padStart(2, '0')}:00
 						</div>
 					{/each}
 					<div
-						class="sticky left-0 top-0 z-40 grid w-max grid-flow-col grid-rows-2 content-start justify-items-center gap-x-0.5 gap-y-0.5 overflow-visible"
+						class="sticky left-0 top-0 z-40 grid w-max grid-flow-col grid-rows-2 content-start justify-items-center overflow-visible"
 						style="grid-column: 1; grid-row: 1;"
 					>
 						{#each leftIndicators as item, i (String(item.record.id))}
@@ -630,7 +630,7 @@
 								'bg-amber-500',
 								'bg-rose-500'
 							]}
-							<div class="group relative">
+							<div class="group relative flex h-fit">
 								<button
 									class="size-3.5 rounded-full {colors[item.index % colors.length]}"
 									aria-label="Afficher l'événement #{item.record.id}"
@@ -651,7 +651,7 @@
 						{/each}
 					</div>
 					<div
-						class="sticky right-0 top-0 z-40 grid w-max grid-flow-col grid-rows-2 content-start justify-items-center gap-x-0.5 gap-y-0.5 overflow-visible"
+						class="sticky right-0 top-0 z-40 grid w-max grid-flow-col grid-rows-2 content-start justify-items-center overflow-visible"
 						style="grid-column: -1; grid-row: 1;"
 					>
 						{#each rightIndicators as item, i (String(item.record.id))}
@@ -662,7 +662,7 @@
 								'bg-amber-500',
 								'bg-rose-500'
 							]}
-							<div class="group relative">
+							<div class="group relative flex h-fit">
 								<button
 									class="size-3.5 rounded-full {colors[item.index % colors.length]}"
 									aria-label="Afficher l'événement #{item.record.id}"
@@ -674,7 +674,7 @@
 										item.index % 5
 									]}"
 								>
-									<div class="mb-1 text-xs font-semibold">
+									<div class="text-xs font-semibold">
 										#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}
 									</div>
 									<CustomTableRecordCard tableUuid={table.uuid} record={item.record} />
