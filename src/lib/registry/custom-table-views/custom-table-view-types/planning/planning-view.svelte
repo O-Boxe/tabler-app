@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, onDestroy, tick } from 'svelte';
 	import { get, put } from '#lib/api.js';
 	import Button from '#lib/components/ui/button/button.svelte';
 	import * as Select from '#lib/components/ui/select/index.js';
@@ -25,6 +25,13 @@
 	let displayMode = $state(props.display_mode === 'card' ? 'card' : 'edit');
 	let orientation = $state(props.orientation === 'horizontal' ? 'horizontal' : 'vertical');
 	let records = $state([]);
+	let scrollContainer = $state(null);
+	let eventElements = {};
+	let topIndicators = $state([]);
+	let bottomIndicators = $state([]);
+	let leftIndicators = $state([]);
+	let rightIndicators = $state([]);
+	let resizeObserver;
 	let loading = $state(false);
 	let edited = $state({});
 	let expandedRecords = $state({});
@@ -88,6 +95,7 @@
 				if (page.length < 100 || all.length >= (response.total ?? 0)) break;
 			}
 			records = all;
+		await refreshStickyIndicators();
 		} catch (error) {
 			console.error('Impossible de charger le planning.', error);
 		} finally { loading = false; }
@@ -119,6 +127,42 @@
 		const laneCount = Math.max(1, laneEnds.length);
 		return items.map((item) => ({ ...item, laneCount }));
 	});
+
+	function registerEventElement(node, recordId) {
+		eventElements[recordId] = node;
+		return { destroy() { if (eventElements[recordId] === node) delete eventElements[recordId]; } };
+	}
+	function updateStickyIndicators() {
+		if (!scrollContainer) return;
+		const bounds = scrollContainer.getBoundingClientRect();
+		const next = { top: [], bottom: [], left: [], right: [] };
+		for (const item of scheduleItems) {
+			const node = eventElements[item.record.id];
+			if (!node) continue;
+			const rect = node.getBoundingClientRect();
+			if (orientation === 'vertical') {
+				if (rect.bottom < bounds.top + 2) next.top.push(item);
+				else if (rect.top > bounds.bottom - 2) next.bottom.push(item);
+			} else {
+				if (rect.right < bounds.left + 2) next.left.push(item);
+				else if (rect.left > bounds.right - 2) next.right.push(item);
+			}
+		}
+		topIndicators = next.top;
+		bottomIndicators = next.bottom;
+		leftIndicators = next.left;
+		rightIndicators = next.right;
+	}
+	async function refreshStickyIndicators() {
+		await tick();
+		updateStickyIndicators();
+	}
+	function scrollToEvent(recordId) {
+		const node = eventElements[recordId];
+		if (!node || !scrollContainer) return;
+		node.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'start' });
+	}
+
 	function timeLabel(date) { return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
 	function navigateDay(amount) { anchorDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + amount); loadRecords(); }
 	function setDisplayMode(mode) { displayMode = mode; updateViewProps({ display_mode: mode }); }
@@ -158,11 +202,15 @@
 	}
 	function openRecord(recordId) { selectedRecordId = recordId; detailOpen = true; }
 	onMount(() => {
+		resizeObserver = new ResizeObserver(() => updateStickyIndicators());
+		if (scrollContainer) resizeObserver.observe(scrollContainer);
 		if (!startFieldUuid || !endFieldUuid) {
 			draftStartFieldUuid = startFieldUuid ?? dateTimeFields[0]?.uuid ?? null;
 			draftEndFieldUuid = endFieldUuid ?? dateTimeFields.find((field) => field.uuid !== draftStartFieldUuid)?.uuid ?? null;
 		} else loadRecords();
 	});
+	$effect(() => { scheduleItems; expandedRecords; orientation; displayMode; refreshStickyIndicators(); });
+	onDestroy(() => resizeObserver?.disconnect());
 </script>
 
 {#if dateTimeFields.length < 2}
@@ -216,8 +264,17 @@
 				</Select.Root>
 			</div>
 		</div>
-		<div class="min-h-0 flex-1 overflow-auto border-b">
+		<div bind:this={scrollContainer} onscroll={updateStickyIndicators} class="relative min-h-0 flex-1 overflow-auto border-b">
+
 			{#if orientation === 'vertical'}
+				<div class="sticky top-0 z-40 h-0 w-full shrink-0">
+					<div class="absolute left-0 right-0 top-0 flex flex-wrap justify-center gap-1 px-2">
+						{#each topIndicators as item (String(item.record.id))}
+							{@const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
+							<div class="group relative"><button class="size-3 rounded-full shadow-sm ring-2 ring-background {colors[item.index % colors.length]}" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button><div class="pointer-events-none absolute left-1/2 top-5 z-50 hidden w-72 -translate-x-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"><div class="mb-1 text-xs font-semibold">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div></div>
+						{/each}
+					</div>
+				</div>
 				{@const laneCount = Math.max(1, ...scheduleItems.map((item) => item.lane + 1))}
 				<div class="grid min-w-[640px] border-t" style="grid-template-columns: 4rem repeat({laneCount}, minmax(0, 1fr)); grid-template-rows: repeat(24, minmax(64px, auto));">
 					{#each hours as hour (hour)}
@@ -228,7 +285,7 @@
 					{/each}
 					{#each scheduleItems as item (String(item.record.id))}
 						{@const colors = ['bg-blue-100 text-blue-950 dark:bg-blue-950 dark:text-blue-100', 'bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100', 'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-100', 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100', 'bg-rose-100 text-rose-950 dark:bg-rose-950 dark:text-rose-100']}
-						<div class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`} style="grid-row: {item.startHour + 1} / {item.endHour + 1}; grid-column: {item.lane + 2};">
+						<div use:registerEventElement={item.record.id} class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`} style="grid-row: {item.startHour + 1} / {item.endHour + 1}; grid-column: {item.lane + 2};">
 							{#if displayMode === 'card'}
 								<div class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="mb-0.5 text-[10px] font-semibold">{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button></div>
 							{:else}
@@ -238,7 +295,19 @@
 						</div>
 					{/each}
 				</div>
+				<div class="sticky bottom-0 z-40 h-0 w-full shrink-0"><div class="absolute bottom-0 left-0 right-0 flex flex-wrap justify-center gap-1 px-2">
+					{#each bottomIndicators as item (String(item.record.id))}
+						{@const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
+						<div class="group relative"><button class="size-3 rounded-full shadow-sm ring-2 ring-background {colors[item.index % colors.length]}" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button><div class="pointer-events-none absolute bottom-5 left-1/2 z-50 hidden w-72 -translate-x-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"><div class="mb-1 text-xs font-semibold">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div></div>
+					{/each}
+				</div></div>
 			{:else}
+				<div class="sticky left-0 z-40 h-0 w-0 shrink-0"><div class="absolute left-0 top-2 flex flex-col gap-1">
+					{#each leftIndicators as item (String(item.record.id))}
+						{@const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
+						<div class="group relative"><button class="size-3 rounded-full shadow-sm ring-2 ring-background {colors[item.index % colors.length]}" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button><div class="pointer-events-none absolute left-5 top-1/2 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"><div class="mb-1 text-xs font-semibold">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div></div>
+					{/each}
+				</div></div>
 				{@const laneCount = Math.max(1, ...scheduleItems.map((item) => item.lane + 1))}
 				<div class="min-w-max">
 					<div class="sticky top-0 z-20 grid border-b bg-background" style="grid-template-columns: repeat(24, minmax(160px, max-content));">
@@ -250,7 +319,7 @@
 						{/each}
 						{#each scheduleItems as item (String(item.record.id))}
 							{@const colors = ['bg-blue-100 text-blue-950 dark:bg-blue-950 dark:text-blue-100', 'bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100', 'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-100', 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100', 'bg-rose-100 text-rose-950 dark:bg-rose-950 dark:text-rose-100']}
-							<div class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`} style="grid-column: {item.startHour + 1} / {item.endHour + 1}; grid-row: {item.lane + 1};">
+							<div use:registerEventElement={item.record.id} class={`z-10 m-1 min-w-0 self-stretch rounded-md px-2 py-1 ${colors[item.index % colors.length]}`} style="grid-column: {item.startHour + 1} / {item.endHour + 1}; grid-row: {item.lane + 1};">
 								{#if displayMode === 'card'}
 									<div class="flex items-start gap-1"><div class="min-w-0 flex-1"><div class="mb-0.5 text-[10px] font-semibold">{timeLabel(item.clippedStart)} – {timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div><Button size="icon-xs" variant="ghost" aria-label="Voir l'enregistrement" onclick={() => openRecord(item.record.id)}><Eye class="size-3" /></Button></div>
 								{:else}
@@ -261,6 +330,12 @@
 						{/each}
 					</div>
 				</div>
+				<div class="sticky right-0 z-40 h-0 w-0 shrink-0"><div class="absolute right-0 top-2 flex flex-col gap-1">
+					{#each rightIndicators as item (String(item.record.id))}
+						{@const colors = ['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500']}
+						<div class="group relative"><button class="size-3 rounded-full shadow-sm ring-2 ring-background {colors[item.index % colors.length]}" aria-label="Afficher l'événement #{item.record.id}" onclick={() => scrollToEvent(item.record.id)}></button><div class="pointer-events-none absolute right-5 top-1/2 z-50 hidden w-72 -translate-y-1/2 rounded-md border bg-background p-2 text-foreground shadow-lg group-hover:block"><div class="mb-1 text-xs font-semibold">#{item.record.id} · {timeLabel(item.clippedStart)}–{timeLabel(item.clippedEnd)}</div><CustomTableRecordCard tableUuid={table.uuid} record={item.record} /></div></div>
+					{/each}
+				</div></div>
 			{/if}
 			{#if loading}<div class="flex justify-center py-3 text-xs text-muted-foreground"><LoaderCircle class="mr-2 size-3.5 animate-spin" />Chargement du planning…</div>{/if}
 			{#if !loading && !scheduleItems.length}<div class="py-8 text-center text-sm text-muted-foreground">Aucun événement sur cette journée.</div>{/if}
