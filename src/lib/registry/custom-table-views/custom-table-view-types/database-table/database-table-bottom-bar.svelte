@@ -50,7 +50,7 @@
 	import CsvExportDialog from '#lib/registry/custom-tables/components/csv-export-dialog.svelte';
 	import DuplicateTableDialog from '#lib/registry/custom-tables/components/duplicate-table-dialog.svelte';
 	import FilterPerformanceDialog from './filter-performance-dialog.svelte';
-	import { serializeApiFilter } from '#lib/registry/custom-tables/components/advanced-filter-types.ts';
+	import { createFilterRule, serializeApiFilter } from '#lib/registry/custom-tables/components/advanced-filter-types.ts';
 	import PdfProjectionMappingsDialog from '#lib/registry/pdf-editor/variables/pdf-projection-mappings-dialog.svelte';
 	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
 	import TableSettingsDropdown from '../../components/table-settings-dropdown.svelte';
@@ -99,6 +99,14 @@
 			uuid: constant.uuid
 		}))
 	);
+
+	function quickFilter(field) {
+		advancedFilterEnabled = false;
+		advancedFilter = null;
+		simpleFilters = [...simpleFilters, createFilterRule(field)];
+		ctx.offset = 0;
+		ctx.reload();
+	}
 
 	function openAdvancedFilterDialog() {
 		draftAdvancedFilter = advancedFilterEnabled ? advancedFilter : null;
@@ -316,7 +324,7 @@
 	{/if}
 	<div class="flex items-center justify-between p-1">
 		<div class="flex items-center gap-1">
-			<TableSettingsDropdown table={ctx.table} current_filter={currentFilter} onReload={ctx.reload} />
+			<TableSettingsDropdown table={ctx.table} current_filter={currentFilter} onQuickFilter={quickFilter} onReload={ctx.reload} />
 
 			<h5>{ctx.table.plural_name}</h5>
 		</div>
