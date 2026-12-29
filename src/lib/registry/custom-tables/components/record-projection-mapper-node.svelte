@@ -4,6 +4,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
+	import RecordProjectionConstantMenu from './record-projection-constant-menu.svelte';
 	import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
 
 	type FieldScope = { fields: CustomTableField[]; prefix: string; depth: number };
@@ -13,6 +14,7 @@
 		value,
 		fields,
 		mode = 'normalized_name',
+		allowConstants = false,
 		prefix = '',
 		inheritedScopes = [],
 		path = '',
@@ -25,6 +27,7 @@
 		value: unknown;
 		fields: CustomTableField[];
 		mode?: 'uuid' | 'normalized_name';
+		allowConstants?: boolean;
 		prefix?: string;
 		inheritedScopes?: FieldScope[];
 		path?: string;
@@ -166,6 +169,10 @@
 						</DropdownMenu.Group>
 					{:else}
 						{@render relationFieldItems(fields, prefix, relationDepth)}
+					{/if}
+					{#if allowConstants}
+						<DropdownMenu.Separator />
+						<RecordProjectionConstantMenu onSelect={onChange} />
 					{/if}
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
