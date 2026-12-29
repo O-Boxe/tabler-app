@@ -26,6 +26,7 @@
 	} from '@lucide/svelte';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
+	import AdvancedFilterCondition from '#lib/registry/custom-tables/components/advanced-filter-condition.svelte';
 	import { constants } from '#lib/registry/constants/constant-registry.ts';
 	import {
 		createFilterGroup,
@@ -65,6 +66,7 @@
 	let advancedFilterOpen = $state(false);
 	let advancedFilterEnabled = $state(Boolean(props.advanced_filter));
 	let advancedFilter = $state(props.advanced_filter ?? null);
+	let simpleFilters = $state([]);
 	let draftAdvancedFilter = $state(createFilterGroup());
 	const allConstants = constants.selectAll();
 	const bindableValues = $derived(
@@ -130,6 +132,13 @@
 				{ [endField.normalized_name]: { gte: dayStart().toISOString() } }
 			];
 			if (advancedFilterEnabled && advancedFilter) clauses.push(advancedFilter);
+			else if (simpleFilters.length) {
+				const simpleFilter = serializeApiFilter(
+					{ kind: 'group', id: 'simple-filters', mode: 'and', children: simpleFilters },
+					table.custom_fields
+				);
+				if (simpleFilter) clauses.push(simpleFilter);
+			}
 			const all = [];
 			let offset = 0;
 			while (true) {
@@ -286,11 +295,22 @@
 		}
 	}
 	function quickFilter(field) {
-		draftAdvancedFilter = {
-			...createFilterGroup(),
-			children: [...(advancedFilter ? parseApiFilter(advancedFilter, table.custom_fields, $allConstants ?? []).children : []), createFilterRule(field)]
-		};
-		advancedFilterOpen = true;
+		advancedFilterEnabled = false;
+		advancedFilter = null;
+		simpleFilters = [...simpleFilters, createFilterRule(field)];
+		loadRecords();
+	}
+
+	function updateSimpleFilter(updatedFilter) {
+		simpleFilters = simpleFilters.map((filter) =>
+			filter.id === updatedFilter.id ? updatedFilter : filter
+		);
+		loadRecords();
+	}
+
+	function removeSimpleFilter(filterId) {
+		simpleFilters = simpleFilters.filter((filter) => filter.id !== filterId);
+		loadRecords();
 	}
 
 	function openAdvancedFilterDialog() {
@@ -795,6 +815,19 @@
 			onCancel={() => (edited = {})}
 			onSave={saveChanges}
 		/>
+		{#if !advancedFilterEnabled && simpleFilters.length > 0}
+			<div class="overflow-x-auto border-t bg-background p-1">
+				<div class="flex w-max min-w-full items-center gap-2">
+					{#each simpleFilters as filter, index (filter.id)}
+						{@const field = table.custom_fields.find((candidate) => candidate.uuid === filter.fieldUuid)}
+						{#if field}
+							{#if index > 0}<span class="text-xs font-medium text-muted-foreground">ET</span>{/if}
+							<AdvancedFilterCondition rule={filter} fields={[field]} showField={false} onChange={updateSimpleFilter} onRemove={() => removeSimpleFilter(filter.id)} />
+						{/if}
+					{/each}
+				</div>
+			</div>
+		{/if}
 		<div class="grid grid-cols-3 items-center bg-background p-1">
 			<div class="flex min-w-0 items-center gap-2">
 				<TableSettingsDropdown {table} onQuickFilter={quickFilter} onReload={loadRecords} />
