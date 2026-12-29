@@ -162,18 +162,22 @@
 					<DropdownMenu.SubContent class="max-h-[min(70vh,32rem)] w-56 overflow-y-auto">
 						<DropdownMenu.Item onclick={() => { targetField = null; fieldType = null; chooseFieldOpen = true; }}><Plus />Ajouter un champ</DropdownMenu.Item>
 						<DropdownMenu.Separator />
-						{#each (table.custom_fields ?? []).filter((field) => field.field_type !== 'id') as field (field.uuid)}
+						{#each (table.custom_fields ?? []) as field (field.uuid)}
 							<DropdownMenu.Sub>
 								<DropdownMenu.SubTrigger>{field.name}</DropdownMenu.SubTrigger>
 								<DropdownMenu.SubContent class="w-48">
-									{#if (customTableFieldTypes.get(field.field_type)?.filterOperators.length ?? 0) > 0}
+									{#if field.field_type === 'id'}
 										<DropdownMenu.Item disabled={!onQuickFilter} onclick={() => onQuickFilter?.(field)}><Filter />Filtre rapide</DropdownMenu.Item>
+									{:else}
+										{#if (customTableFieldTypes.get(field.field_type)?.filterOperators.length ?? 0) > 0}
+											<DropdownMenu.Item disabled={!onQuickFilter} onclick={() => onQuickFilter?.(field)}><Filter />Filtre rapide</DropdownMenu.Item>
+										{/if}
+										<DropdownMenu.Item onclick={() => { targetField = field; fieldType = customTableFieldTypes.get(field.field_type); createFieldOpen = true; }}><Edit />Éditer</DropdownMenu.Item>
+										{#if !field.is_required}
+											<DropdownMenu.Item onclick={() => { targetField = field; clearFieldOpen = true; }}><Eraser />Vider la colonne</DropdownMenu.Item>
+										{/if}
+										<DropdownMenu.Item variant="destructive" onclick={() => { targetField = field; deleteFieldOpen = true; }}><Trash2 />Supprimer</DropdownMenu.Item>
 									{/if}
-									<DropdownMenu.Item onclick={() => { targetField = field; fieldType = customTableFieldTypes.get(field.field_type); createFieldOpen = true; }}><Edit />Éditer</DropdownMenu.Item>
-									{#if !field.is_required}
-										<DropdownMenu.Item onclick={() => { targetField = field; clearFieldOpen = true; }}><Eraser />Vider la colonne</DropdownMenu.Item>
-									{/if}
-									<DropdownMenu.Item variant="destructive" onclick={() => { targetField = field; deleteFieldOpen = true; }}><Trash2 />Supprimer</DropdownMenu.Item>
 								</DropdownMenu.SubContent>
 							</DropdownMenu.Sub>
 						{/each}
