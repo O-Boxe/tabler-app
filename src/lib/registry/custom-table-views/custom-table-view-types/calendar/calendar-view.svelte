@@ -24,6 +24,7 @@
 	import { constants } from '#lib/registry/constants/constant-registry.ts';
 	import {
 		createFilterGroup,
+		createFilterRule,
 		parseApiFilter,
 		serializeApiFilter
 	} from '#lib/registry/custom-tables/components/advanced-filter-types.ts';
@@ -210,6 +211,14 @@
 			saving = false;
 		}
 	}
+	function quickFilter(field) {
+		draftAdvancedFilter = {
+			...createFilterGroup(),
+			children: [...(advancedFilter ? parseApiFilter(advancedFilter, table.custom_fields, $allConstants ?? []).children : []), createFilterRule(field)]
+		};
+		advancedFilterOpen = true;
+	}
+
 	function openAdvancedFilterDialog() {
 		draftAdvancedFilter = advancedFilter
 			? parseApiFilter(advancedFilter, table.custom_fields, $allConstants ?? [])
@@ -430,7 +439,7 @@
 		/>
 		<div class="grid grid-cols-3 items-center bg-background p-1">
 			<div class="flex min-w-0 items-center gap-2">
-				<TableSettingsDropdown {table} onReload={loadRecords} />
+				<TableSettingsDropdown {table} onQuickFilter={quickFilter} onReload={loadRecords} />
 				<h5 class="truncate text-sm font-medium">{table.plural_name}</h5>
 				<span class="hidden text-xs text-muted-foreground sm:inline"
 					>{records.length} enregistrements</span
