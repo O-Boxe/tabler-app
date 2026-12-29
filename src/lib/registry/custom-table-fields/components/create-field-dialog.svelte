@@ -133,6 +133,7 @@
 					{/if}
 					<DefaultValueConfig
 						{fieldType}
+						tableUuid={tableUuid}
 						config={fieldProps as Record<string, unknown>}
 						onChange={(newConfig) => (fieldProps = { ...newConfig })}
 					/>
