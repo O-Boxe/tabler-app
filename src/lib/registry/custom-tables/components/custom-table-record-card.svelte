@@ -47,7 +47,7 @@
 
 	const tables = customTables.selectAll();
 	const table = $derived($tables.find((candidate) => candidate.uuid === tableUuid));
-	const displayLines = $derived.by(() => {
+	const displayGroups = $derived.by(() => {
 		if (!record) return [];
 
 		const fields: TableField[] = table?.custom_fields ?? [];
@@ -57,24 +57,19 @@
 		const configuredGroups = table?.relation_display_fields;
 		const groups = configuredGroups == null ? (idField ? [[idField.uuid]] : []) : configuredGroups;
 
-		const lines = groups
-			.map((group) =>
-				group
-					.map((uuid) => {
-						const field = fields.find((candidate) => candidate.uuid === uuid);
-						return field ? valueLabel(record.values[field.normalized_name]) : '';
-					})
-					.filter(Boolean)
-					.join(' ')
-			)
-			.filter(Boolean);
-
-		if (lines.length > 0) return lines;
-
-		const idValue = idField ? valueLabel(record.values[idField.normalized_name]) : '';
-		return [idValue || String(record.id) || `Entrée #${record.id}`];
+		return groups.length > 0 ? groups : idField ? [[idField.uuid]] : [];
 	});
-
+	const displayLines = $derived(
+		displayGroups.map((group) =>
+			group
+				.map((uuid) => {
+					const field = table?.custom_fields?.find((candidate) => candidate.uuid === uuid);
+					return field ? valueLabel(record?.values[field.normalized_name]) : '';
+				})
+				.filter(Boolean)
+				.join(' ')
+		)
+	);
 	function valueLabel(value: unknown): string {
 		if (typeof value === 'string' || typeof value === 'number') return String(value);
 		if (typeof value === 'boolean') return value ? 'Oui' : 'Non';
@@ -110,12 +105,25 @@
 		{/if}
 	</Button>
 {:else}
-	<span
+	<div
 		class="flex min-w-0 flex-1 flex-col rounded-sm px-1"
 		aria-label={displayLines.join(' ')}
 	>
-		{#each displayLines as line, index (index)}
-			<span class="min-w-0 truncate">{line}</span>
+		{#each displayGroups as group, groupIndex (groupIndex)}
+			<div class="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5">
+				{#each group as fieldUuid (fieldUuid)}
+					{@const field = table?.custom_fields?.find((candidate) => candidate.uuid === fieldUuid)}
+					{@const fieldValue = field ? record?.values[field.normalized_name] : null}
+					{#if field?.field_type === 'relation' && fieldValue != null}
+						<RelationDisplay
+							value={fieldValue as RelationFieldValue}
+							config={(field.props ?? {}) as RelationFieldConfig}
+						/>
+					{:else if field}
+						<span class="min-w-0">{valueLabel(fieldValue)}</span>
+					{/if}
+				{/each}
+			</div>
 		{/each}
-	</span>
+	</div>
 {/if}
