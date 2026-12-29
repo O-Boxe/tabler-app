@@ -53,6 +53,7 @@
 	import { serializeApiFilter } from '#lib/registry/custom-tables/components/advanced-filter-types.ts';
 	import PdfProjectionMappingsDialog from '#lib/registry/pdf-editor/variables/pdf-projection-mappings-dialog.svelte';
 	import ViewRowCountControl from '../../components/view-row-count-control.svelte';
+	import TableSettingsDropdown from '../../components/table-settings-dropdown.svelte';
 
 
 	let {
@@ -343,86 +344,18 @@
 	{/if}
 	<div class="flex items-center justify-between p-1">
 		<div class="flex items-center gap-1">
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
-					{#snippet child({ props })}
-						<Button {...props} variant="ghost" size="icon-xs" aria-label="Paramètres de la table">
-							<Settings2 />
-						</Button>
-					{/snippet}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content side="top" align="start" class="w-45">
-
-					<DropdownMenu.Item onclick={() => (tableExportDialogOpen = true)}>
-						<Download />
-						Exporter en CSV
-					</DropdownMenu.Item>
-					<DropdownMenu.Item onclick={() => (tableImportDialogOpen = true)}>
-						<FileDown />
-						Importer
-					</DropdownMenu.Item>
-                    <DropdownMenu.Separator></DropdownMenu.Separator>
-					<DropdownMenu.Item onclick={() => (tableDetailsDialogOpen = true)}>
-						<Edit />
-						Général
-					</DropdownMenu.Item>
-					<DropdownMenu.Sub>
-						<DropdownMenu.SubTrigger>
-							<CircleGauge />
-							Performance
-						</DropdownMenu.SubTrigger>
-						<DropdownMenu.SubContent>
-							<DropdownMenu.Item onclick={() => (filterPerformanceDialogOpen = true)}>
-								<Filter />
-								Filtres
-							</DropdownMenu.Item>
-						</DropdownMenu.SubContent>
-					</DropdownMenu.Sub>
-					<DropdownMenu.Sub>
-						<DropdownMenu.SubTrigger>
-							<Settings2 />
-							Configuration
-						</DropdownMenu.SubTrigger>
-						<DropdownMenu.SubContent>
-							<DropdownMenu.Item onclick={() => (relationMetadataDialogOpen = true)}>
-								<Link2 />
-								Relation
-							</DropdownMenu.Item>
-							<DropdownMenu.Item onclick={() => (portalAccessIsOpen = true)}>
-								<DoorOpen />
-								Accès au portail
-							</DropdownMenu.Item>
-							<DropdownMenu.Item onclick={() => (pdfMappingTableIsOpen = true)}>
-								<FileTextSparkles />
-								Relié les pdfs
-							</DropdownMenu.Item>
-						</DropdownMenu.SubContent>
-					</DropdownMenu.Sub>
-                    <DropdownMenu.Separator></DropdownMenu.Separator>
-					<DropdownMenu.Item onclick={() => (duplicateTableDialogOpen = true)}>
-						<CopyPlus />
-						Dupliquer la table
-					</DropdownMenu.Item>
-					<DropdownMenu.Item
-						onclick={() => {
-							clearTableDialogOpen = true;
-						}}
-					>
-						<Eraser />
-						Vider la table
-					</DropdownMenu.Item>
-
-					<DropdownMenu.Item
-						variant="destructive"
-						onclick={() => {
-							deleteTableDialogOpen = true;
-						}}
-					>
-						<Trash2 />
-						Supprimer la table
-					</DropdownMenu.Item>
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
+			<TableSettingsDropdown
+				onGeneral={() => (tableDetailsDialogOpen = true)}
+				onRelation={() => (relationMetadataDialogOpen = true)}
+				onPortalAccess={() => (portalAccessIsOpen = true)}
+				onPdfMappings={() => (pdfMappingTableIsOpen = true)}
+				onFilterPerformance={() => (filterPerformanceDialogOpen = true)}
+				onImport={() => (tableImportDialogOpen = true)}
+				onExport={() => (tableExportDialogOpen = true)}
+				onDuplicate={() => (duplicateTableDialogOpen = true)}
+				onClear={() => (clearTableDialogOpen = true)}
+				onDelete={() => (deleteTableDialogOpen = true)}
+			/>
 
 			<h5>{ctx.table.plural_name}</h5>
 		</div>
