@@ -213,7 +213,7 @@
 				</div>
 			{:else}
 				<div class="border-s-2 border-dashed ps-3">
-					<RecordProjectionMapperNode value={(value as unknown[])[0] ?? {}} fields={selectedRelationFields} mode={mode}
+					<RecordProjectionMapperNode value={(value as unknown[])[0] ?? {}} fields={selectedRelationFields} mode={mode} {allowConstants}
 						prefix={fieldPath(selectedRelation, prefix)} inheritedScopes={[...inheritedScopes, { fields, prefix, depth: relationDepth }]}
 						path={`${path}[]`} relationBindings={relationBindings}
 						onRelationBindingChange={onRelationBindingChange} depth={depth + 1} relationDepth={relationDepth}
@@ -250,7 +250,7 @@
 								Impossible de déterminer la relation source pour « {key} ». Associez les objets imbriqués à une relation de la table courante.
 							</div>
 						{:else}
-							<RecordProjectionMapperNode value={child} fields={childScope?.fields ?? fields} mode={mode}
+							<RecordProjectionMapperNode value={child} fields={childScope?.fields ?? fields} mode={mode} {allowConstants}
 								prefix={childScope?.prefix ?? prefix} inheritedScopes={childScope ? [...inheritedScopes, { fields, prefix, depth: relationDepth }] : inheritedScopes} path={`${path}.${key}`}
 								relationBindings={relationBindings} onRelationBindingChange={onRelationBindingChange}
 								depth={depth + 1} relationDepth={childScope ? relationDepth + (childScope.field.field_type === 'relation' ? 1 : 0) : relationDepth}
