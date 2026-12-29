@@ -250,7 +250,7 @@
 							<h3 class="truncate text-sm font-medium">{optionLabel(option)}</h3>
 							<span class="text-xs text-muted-foreground">{columnState.total}</span>
 						</header>
-						<div class="flex max-h-[calc(100vh-240px)] min-h-24 flex-col gap-2 overflow-y-auto p-2" onscroll={(event) => handleColumnScroll(event, option)}>
+						<div class="flex min-h-24 flex-col gap-2 p-2" onscroll={(event) => handleColumnScroll(event, option)}>
 							{#each columnRows as row (String(row.id))}
 								<article class="min-w-0 rounded-md border bg-background p-2 shadow-sm">
 									{#if displayMode === 'compact'}
