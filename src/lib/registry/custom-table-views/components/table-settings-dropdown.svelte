@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import { registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
+	import { registerCustomTables, customTables } from '#lib/registry/custom-tables/custom-tables-registry.ts';
 	import { localizeHref, path } from '#lib/path.js';
 	import { toast } from 'svelte-sonner';
 	import {
@@ -47,10 +47,12 @@
 
 	function saveTableDetails(details: any) {
 		table = { ...table, ...details };
+		customTables.update(table.uuid, details);
 	}
 
 	function saveRelationMetadata(metadata: any) {
 		table = { ...table, ...metadata };
+		customTables.update(table.uuid, metadata);
 	}
 
 	function clearTable() {
