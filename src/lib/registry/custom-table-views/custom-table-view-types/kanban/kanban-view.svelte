@@ -310,6 +310,12 @@
 				{/each}
 			</div>
 		</div>
+		<UnsavedChangesBar
+			hasChanges={Object.values(edited).some((values) => Object.keys(values).length > 0)}
+			{saving}
+			onCancel={() => (edited = {})}
+			onSave={saveChanges}
+		/>
 		<div class="flex items-center justify-between border-t bg-background p-1">
 			<div class="flex min-w-0 items-center gap-2">
 				<TableSettingsDropdown {table} onReload={reloadColumns} />
@@ -336,12 +342,7 @@
 				<ViewRowCountControl {ctx} />
 			</div>
 		</div>
-		<UnsavedChangesBar
-			hasChanges={Object.values(edited).some((values) => Object.keys(values).length > 0)}
-			{saving}
-			onCancel={() => (edited = {})}
-			onSave={saveChanges}
-		/>
+
 	</div>
 {/if}
 
