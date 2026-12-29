@@ -6,8 +6,7 @@
 	import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
 	import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
 
-	type FieldOption = { value: string; label: string };
-	type FieldScope = { fields: CustomTableField[]; prefix: string };
+	type FieldScope = { fields: CustomTableField[]; prefix: string; depth: number };
 	const MAX_RELATION_DEPTH = 7;
 
 	let {
@@ -149,15 +148,15 @@
 		<div class="w-full min-w-48 sm:w-64">
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger class="flex h-9 w-full items-center justify-between rounded-md border bg-background px-3 text-xs hover:bg-accent">
-					<span class="truncate">{typeof value === 'string' ? (options.find((option) => option.value === value)?.label ?? value) : 'Sélectionner un champ…'}</span>
+					<span class="truncate">{typeof value === 'string' ? value : 'Sélectionner un champ…'}</span>
 					<ChevronDown class="ms-2 size-3.5 shrink-0 text-muted-foreground" />
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content class="max-h-80 min-w-56 overflow-y-auto">
 					{#if options.length > 0}
 						<DropdownMenu.Group>
 							<DropdownMenu.GroupHeading>Champs du contexte parent</DropdownMenu.GroupHeading>
-							{#each options as option (option.value)}
-								<DropdownMenu.Item onclick={() => onChange(option.value)}>{option.label}</DropdownMenu.Item>
+							{#each options as scope, scopeIndex (scopeIndex)}
+								{@render relationFieldItems(scope.fields, scope.prefix, scope.depth)}
 							{/each}
 						</DropdownMenu.Group>
 						<DropdownMenu.Separator />
@@ -206,7 +205,7 @@
 			{:else}
 				<div class="border-s-2 border-dashed ps-3">
 					<RecordProjectionMapperNode value={(value as unknown[])[0] ?? {}} fields={selectedRelationFields} mode={mode}
-						prefix={fieldPath(selectedRelation, prefix)} inheritedScopes={[...inheritedScopes, { fields, prefix }]}
+						prefix={fieldPath(selectedRelation, prefix)} inheritedScopes={[...inheritedScopes, { fields, prefix, depth: relationDepth }]}
 						path={`${path}[]`} relationBindings={relationBindings}
 						onRelationBindingChange={onRelationBindingChange} depth={depth + 1} relationDepth={relationDepth}
 						onChange={(next) => {
