@@ -11,7 +11,7 @@
 	import UnsavedChangesBar from '../../components/unsaved-changes-bar.svelte';
 	import TableSettingsDropdown from '../../components/table-settings-dropdown.svelte';
 	import { customTableViews } from '../../custom-table-views-registry';
-	import { Pencil, CreditCard, Eye, Filter, X, LoaderCircle } from '@lucide/svelte';
+	import { Pencil, CreditCard, Eye, Filter, X, LoaderCircle, GripVertical } from '@lucide/svelte';
 	import { getColor } from '#lib/registry/custom-table-fields/field-types/shared/index.ts';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import AdvancedFilter from '#lib/registry/custom-tables/components/advanced-filter.svelte';
@@ -43,6 +43,9 @@
 	let detailOpen = $state(false);
 	let selectedRecordId = $state(null);
 	let saving = $state(false);
+	let draggingRecordId = $state(null);
+	let dropColumnKey = $state(null);
+	let movingRecord = $state(false);
 
 	const selectFields = $derived(table.custom_fields.filter((field) => field.field_type === 'select'));
 	const suggestedField = $derived(selectFields[0] ?? null);
@@ -197,6 +200,40 @@
 		}
 	}
 
+	function startCardDrag(event, row, sourceColumnKey) {
+		if (movingRecord) { event.preventDefault(); return; }
+		draggingRecordId = row.id;
+		event.dataTransfer.effectAllowed = 'move';
+		event.dataTransfer.setData('text/plain', JSON.stringify({ recordId: row.id, sourceColumnKey }));
+	}
+
+	function allowCardDrop(event, targetColumnKey) {
+		event.preventDefault();
+		if (draggingRecordId !== null) { event.dataTransfer.dropEffect = 'move'; dropColumnKey = targetColumnKey; }
+	}
+
+	async function dropCard(event, option, targetColumnKey) {
+		event.preventDefault();
+		dropColumnKey = null;
+		let payload;
+		try { payload = JSON.parse(event.dataTransfer.getData('text/plain')); }
+		catch { draggingRecordId = null; return; }
+		const { recordId, sourceColumnKey } = payload ?? {};
+		if (recordId == null || sourceColumnKey === targetColumnKey || movingRecord) { draggingRecordId = null; return; }
+		const sourceOption = selectedField.props.options.find((item) => getColumnKey(item) === sourceColumnKey);
+		if (!sourceOption) { draggingRecordId = null; return; }
+		movingRecord = true;
+		try {
+			await put('/custom-tables/' + table.uuid + '/records/' + recordId, { ...(edited[recordId] ?? {}), [selectedField.normalized_name]: optionValue(option) });
+			const nextEdited = { ...edited };
+			delete nextEdited[recordId];
+			edited = nextEdited;
+			await Promise.all([loadColumn(sourceOption, true), loadColumn(option, true)]);
+		} catch (error) { console.error('Impossible de déplacer cet enregistrement.', error); }
+		finally { movingRecord = false; draggingRecordId = null; dropColumnKey = null; }
+	}
+
+	function endCardDrag() { draggingRecordId = null; dropColumnKey = null; }
 	function openRecord(recordId) {
 		selectedRecordId = recordId;
 		detailOpen = true;
@@ -249,7 +286,7 @@
                     {@const columnKey = getColumnKey(option)}
                     {@const columnState = columnStates[columnKey] ?? { records: [], total: 0, loading: false, initialized: false }}
                     {@const columnRows = columnState.records}
-					<section class="flex min-h-full w-72 shrink-0 flex-col self-stretch rounded-lg border bg-muted/30 mt-3 overflow-clip">
+					<section class={`flex min-h-full w-72 shrink-0 flex-col self-stretch rounded-lg border bg-muted/30 mt-3 overflow-clip transition-colors ${dropColumnKey === columnKey ? "border-primary bg-primary/5" : ""}`} ondragover={(event) => allowCardDrop(event, columnKey)} ondragleave={() => (dropColumnKey = null)} ondrop={(event) => dropCard(event, option, columnKey)}>
 						<header class="sticky top-0 z-10 flex items-center justify-between border-b bg-background px-3 py-2">
 							<h3 class="min-w-0 truncate text-sm font-medium">
 								<span class={`inline-flex max-w-full items-center rounded-md px-2 py-0.5 text-xs font-medium ${getColor(String(optionValue(option)))}`}>{optionLabel(option)}</span>
@@ -262,9 +299,12 @@
 						</header>
 						<div class="flex min-h-24 flex-1 flex-col gap-2 p-2">
 							{#each columnRows as row (String(row.id))}
-								<article class="min-w-0 rounded-md border bg-background p-2 shadow-sm">
+								<article class={`min-w-0 rounded-md border bg-background p-2 shadow-sm transition-opacity ${String(draggingRecordId) === String(row.id) ? "opacity-40" : ""}`}>
 									{#if displayMode === 'card'}
-										<div class="flex items-start gap-2">
+										<div class="flex items-start gap-1">
+											<button type="button" draggable="true" class="mt-0.5 flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing" aria-label="Déplacer la carte" title="Déplacer la carte" ondragstart={(event) => startCardDrag(event, row, columnKey)} ondragend={endCardDrag}>
+												<GripVertical class="size-3.5" />
+											</button>
 										<div class="min-w-0 flex-1">
 											<CustomTableRecordCard tableUuid={table.uuid} record={row} />
 										</div>
