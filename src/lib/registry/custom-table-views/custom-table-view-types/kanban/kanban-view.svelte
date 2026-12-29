@@ -212,17 +212,13 @@
 				{/each}
 			</div>
 		</div>
-		<div class="flex items-center justify-between border-t bg-background p-2">
-			<div class="flex items-center gap-2">
-				<span class="text-sm text-muted-foreground">{rows.length} enregistrements affichés</span>
-				{#if Object.values(edited).some((values) => Object.keys(values).length > 0)}
-					<Button size="xs" onclick={saveChanges} disabled={saving}>
-						<Save class="size-3" />{saving ? 'Sauvegarde...' : 'Sauvegarder'}
-					</Button>
-				{/if}
-			</div>
-			<div class="flex items-center gap-2">
+		<div class="flex items-center justify-between border-t bg-background p-1">
+			<div class="flex min-w-0 items-center gap-2">
 				<TableSettingsDropdown {table} onReload={loadRows} />
+				<h5 class="truncate text-sm font-medium">{table.plural_name}</h5>
+				<span class="hidden text-xs text-muted-foreground sm:inline">{rows.length} enregistrements affichés</span>
+			</div>
+			<div class="flex shrink-0 items-center gap-2">
 				<div class="flex items-center rounded-md border p-0.5">
 					<Button size="icon-xs" variant={displayMode === 'normal' ? 'secondary' : 'ghost'} aria-label="Mode normal" onclick={() => setDisplayMode('normal')}>
 						<Rows3 class="size-3.5" />
@@ -232,6 +228,11 @@
 					</Button>
 				</div>
 				<ViewRowCountControl {ctx} />
+				{#if Object.values(edited).some((values) => Object.keys(values).length > 0)}
+					<Button size="xs" onclick={saveChanges} disabled={saving}>
+						<Save class="size-3" />{saving ? 'Sauvegarde...' : 'Sauvegarder'}
+					</Button>
+				{/if}
 			</div>
 		</div>
 	</div>
