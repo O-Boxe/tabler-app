@@ -16,6 +16,7 @@
 	let host = $state<HTMLDivElement>();
 	let skipNextExternalSync = false;
 	let isEditing = $state(false);
+	let previewHeight = $state(0);
 	let interactionsDisabled = false;
 
 	function disableEditorInteractions() {
@@ -32,6 +33,7 @@
 
 	function stopEditing() {
 		isEditing = false;
+		previewHeight = 0;
 		enableEditorInteractions();
 
 		window.getSelection()?.removeAllRanges();
@@ -92,6 +94,7 @@
         if (isEditing) {
             return
         }
+		previewHeight = editor?.getBoundingClientRect().height ?? 0;
 		disableEditorInteractions();
 		isEditing = true;
 
@@ -242,7 +245,7 @@
 </script>
 
 {#if component}
-	<div bind:this={host} class="pdf-rich-text-host" style="position: relative; width: 100%;">
+	<div bind:this={host} class="pdf-rich-text-host" style="position: relative; width: 100%;" style:height={isEditing && previewHeight > 0 ? `${previewHeight}px` : undefined}>
 	<div
 		{...normalInteractionProps}
 		{...editingInteractionProps}
@@ -280,7 +283,7 @@
 		style:border-start-end-radius={px(borderStartEndRadius)}
 		style:border-end-start-radius={px(borderEndStartRadius)}
 		style:border-end-end-radius={px(borderEndEndRadius)}
-		style:visibility={isEditing ? 'hidden' : undefined}
+		style:display={isEditing ? 'none' : undefined}
 	></div>
 	{#if isEditing}
 		<PdfRichTextEditingView
