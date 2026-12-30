@@ -7,7 +7,7 @@
 		resolvePdfVariablePreview,
 		type PdfRichTextSegment
 	} from '../text-content';
-	import { registerPdfTextEditor, notifyPdfTextEditorSelectionChange } from './text-editor-bridge';
+	import { registerPdfTextEditor, notifyPdfTextEditorSelectionChange, notifyPdfTextEditorToolbarChange } from './text-editor-bridge';
 	import PdfRichTextEditingView from './pdf-rich-text-editing-view.svelte';
 	import { collectPdfTextEditorSegments, renderPdfTextEditorHtml } from './text-editor-dom';
 
@@ -31,6 +31,7 @@
 	}
 
 	function stopEditing() {
+		notifyPdfTextEditorToolbarChange(id, null);
 		isEditing = false;
 		enableEditorInteractions();
 
@@ -239,7 +240,7 @@
 {#if component}
 	<div bind:this={host} class="pdf-rich-text-host" style="position: relative; width: 100%;">
 		<div {...restProps} class={['rich-text-input m-0', restProps?.class].filter(Boolean).join(' ')} bind:this={editor} contenteditable={false} role="textbox" aria-label="Texte du document" aria-multiline="true" ondblclick={handleDoubleClick} style:display={isEditing ? 'none' : undefined} style:font-family="Arial, Helvetica, sans-serif" style:font-size={px(fontSize)} style:font-weight="400" style:font-style="normal" style:line-height="1.2" style:letter-spacing="0px" style:font-kerning="normal" style:text-align={textAlign} style:color style:font-synthesis="none" style:white-space="pre-wrap" style:position="relative" style:padding-block-start={px(paddingBlockStart)} style:padding-block-end={px(paddingBlockEnd)} style:padding-inline-start={px(paddingInlineStart)} style:padding-inline-end={px(paddingInlineEnd)} style:background-color={background} style:border-block-start-width={px(borderBlockStartWidth)} style:border-block-end-width={px(borderBlockEndWidth)} style:border-inline-start-width={px(borderInlineStartWidth)} style:border-inline-end-width={px(borderInlineEndWidth)} style:border-style={borderStyle} style:border-color={borderColor} style:border-start-start-radius={px(borderStartStartRadius)} style:border-start-end-radius={px(borderStartEndRadius)} style:border-end-start-radius={px(borderEndStartRadius)} style:border-end-end-radius={px(borderEndEndRadius)}>{@html renderPdfTextEditorHtml(textSegments, "var(--px)")}</div>
-		{#if isEditing}<PdfRichTextEditingView value={textSegments} scaleMultiplier="var(--px)" onChange={updatePdfText} onExit={stopEditing} />{/if}
+		{#if isEditing}<PdfRichTextEditingView value={textSegments} scaleMultiplier="var(--px)" onChange={updatePdfText} onToolbarPropsChange={(props) => notifyPdfTextEditorToolbarChange(id, props)} onExit={stopEditing} />{:else}{@const clearToolbar = notifyPdfTextEditorToolbarChange(id, null)}{/if}
 	</div>
 {/if}
 <style>
