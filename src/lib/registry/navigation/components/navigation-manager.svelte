@@ -69,7 +69,9 @@
 	const isSettings = $derived(mode === 'settings');
 	function isActive(kind: 'table' | 'sheet', uuid: string) {
 		const target = localizeHref(`${path.home}/${kind === 'table' ? 'tables' : 'dashboards'}/${uuid}`);
-		return page.url.pathname.replace(/\\/$/, '') === target.replace(/\\/$/, '');
+		const currentPath = page.url.pathname.endsWith('/') ? page.url.pathname.slice(0, -1) : page.url.pathname;
+		const targetPath = target.endsWith('/') ? target.slice(0, -1) : target;
+		return currentPath === targetPath;
 	}
 	const groupedTables = $derived(
 		new Set($contents.flatMap((c) => c.tables.map((t) => t.table_uuid)))
