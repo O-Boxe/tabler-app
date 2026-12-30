@@ -11,7 +11,7 @@ export class TextGeometry {
  measureCharacter(id:string,offset:number){const s=this.getSegment(id),node=s?.element&&this.textNode(s.element);if(!s||!node||!s.text.length)return this.measureCaret(id,offset);const i=Math.max(0,Math.min(offset,s.text.length-1)),r=document.createRange();r.setStart(node,i);r.setEnd(node,i+1);const b=r.getBoundingClientRect();return b.height?{left:b.left,top:b.top,height:b.height,width:b.width}:null;}
  pointFromPointer(line:TextLine,p:PointerPosition,segments:TextSegment[]):TextPoint|null{
   const list=segments.filter(s=>line.segmentIds.includes(s.id)&&s.element);let best:TextPoint|null=null,dist=Infinity;
-  for(const s of list){const b=s.element!.getBoundingClientRect();if(p.x>=b.left&&p.x<=b.right&&p.y>=b.top&&p.y<=b.bottom){for(let i=0;i<=s.text.length;i++){const g=this.measureCaret(s.id,i);if(g&&Math.abs(g.left-p.x)<dist){dist=Math.abs(g.left-p.x);best={lineId:line.id,segmentId:s.id,offset:i,affinity:"forward"};}}}else{const edge=p.x<b.left?0:s.text.length,d=Math.hypot(p.x-(edge?b.right:b.left),p.y-(b.top+b.height/2));if(d<dist){dist=d;best={lineId:line.id,segmentId:s.id,offset:edge,affinity:"forward"};}}}
+  for(const s of list){const b=s.element!.getBoundingClientRect();if(p.x>=b.left&&p.x<=b.right&&p.y>=b.top&&p.y<=b.bottom){for(const i of (s.atomic ? [0,s.text.length] : Array.from({length:s.text.length+1},(_,index)=>index))){const g=this.measureCaret(s.id,i);if(g&&Math.abs(g.left-p.x)<dist){dist=Math.abs(g.left-p.x);best={lineId:line.id,segmentId:s.id,offset:i,affinity:"forward"};}}}else{const edge=p.x<b.left?0:s.text.length,d=Math.hypot(p.x-(edge?b.right:b.left),p.y-(b.top+b.height/2));if(d<dist){dist=d;best={lineId:line.id,segmentId:s.id,offset:edge,affinity:"forward"};}}}
   return best;
  }
 }
