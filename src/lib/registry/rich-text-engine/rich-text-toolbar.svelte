@@ -1,7 +1,6 @@
 <script lang="ts">
-  import type { RichTextToolbarProps } from "./rich-text-editor-surface.svelte";
-
-  let { formatting, disabled, onToggleStyle, onFontSizeChange }: RichTextToolbarProps = $props();
+  interface Props { formatting: { bold: boolean | null; italic: boolean | null; underline: boolean | null; fontSize: string | number | null } | null; disabled: boolean; onToggleStyle: (style: "bold" | "italic" | "underline") => void; onFontSizeChange: (size: string | number) => void; }
+  let { formatting, disabled, onToggleStyle, onFontSizeChange }: Props = $props();
   const sizes = [10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48];
 </script>
 
