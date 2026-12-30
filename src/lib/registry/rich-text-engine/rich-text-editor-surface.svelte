@@ -653,7 +653,7 @@
   .rich-text-caret {
     position: absolute;
     z-index: 2;
-    width: calc(1 * var(--rich-text-scale, 1) * 1px);
+    width: 1px;
     background: currentColor;
     pointer-events: none;
     opacity: 1;
