@@ -17,6 +17,7 @@
       underline: boolean | null;
       strikethrough: boolean | null;
       fontSize: string | number | null;
+      lineHeight: string | number | null;
       fontFamily: string | null;
       color: string | null;
     } | null;
@@ -24,6 +25,7 @@
     onToggleStyle: (style: "bold" | "italic" | "underline" | "strikethrough") => void;
     onClearFormatting: () => void;
     onFontSizeChange: (size: string | number) => void;
+    onLineHeightChange: (height: string | number) => void;
     onFontFamilyChange: (family: string) => void;
     onTextColorChange: (color: string) => void;
   }
@@ -36,6 +38,7 @@
     onToggleStyle,
     onClearFormatting,
     onFontSizeChange,
+    onLineHeightChange,
     onFontFamilyChange,
     onTextColorChange
   }: Props = $props();
@@ -46,6 +49,7 @@
   const selectedColor = $derived(formatting?.color ?? "#000000");
   const selectedFontSize = $derived(String(Number.parseFloat(String(formatting?.fontSize ?? 16)) || 16));
   const selectedFontFamily = $derived(formatting?.fontFamily ?? "Arial");
+  const selectedLineHeight = $derived(String(Number.parseFloat(String(formatting?.lineHeight ?? formatting?.fontSize ?? 14)) || 14));
 </script>
 
 <div class={orientation === "vertical" ? "flex w-full min-w-0 flex-col items-stretch gap-1 rounded-md border bg-background p-1" : "flex w-fit max-w-full min-w-max items-center gap-0.5 rounded-md border bg-background p-1"} role="toolbar" aria-label="Mise en forme du texte" onpointerdown={(event) => event.preventDefault()}>
