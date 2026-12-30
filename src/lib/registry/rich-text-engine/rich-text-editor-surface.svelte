@@ -136,6 +136,7 @@
     }
     const cursor = editor.cursor.get();
     if (cursor) editor.cursor.set(toPoint(cursor), cursor.preferredX);
+    updateCaretPosition();
   }
 
   function textNode(element: HTMLElement): Text | null {
@@ -365,7 +366,6 @@
   .rich-text-caret {
     position: absolute;
     z-index: 2;
-    top: 0;
     width: 1px;
     background: currentColor;
     pointer-events: none;
