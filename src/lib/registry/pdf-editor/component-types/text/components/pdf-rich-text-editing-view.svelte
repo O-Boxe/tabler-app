@@ -85,6 +85,7 @@
     class="pdf-rich-text-engine"
     style="width: 100%; min-height: 100%;"
     {scaleMultiplier}
+    defaultFontSize={14}
     ariaLabel="Texte du document"
     showToolbar={false}
     {selectionRetention}
@@ -101,6 +102,7 @@
     min-height: 0;
     overflow: visible;
     white-space: pre-wrap;
+    font-family: Arial, Helvetica, sans-serif;
   }
   .pdf-rich-text-engine {
     min-width: 100%;
