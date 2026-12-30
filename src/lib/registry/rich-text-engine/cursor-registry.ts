@@ -55,13 +55,35 @@ export class CursorRegistry {
     for (const id of targetLine.segmentIds) {
       const segment = this.segments.get(id);
       if (!segment) continue;
-      for (let offset = 0; offset <= segment.text.length;) {
+
+      // Atomic segments can only be entered at either edge.
+      const offsets = segment.atomic
+        ? (segment.text.length > 0 ? [0, segment.text.length] : [0])
+        : null;
+
+      const consider = (offset: number) => {
         const measured = this.geometry.measureCaret(id, offset);
         if (measured && Math.abs(measured.left - x) < distance) {
           distance = Math.abs(measured.left - x);
           best = { lineId: targetLine.id, segmentId: id, offset, affinity: "forward" };
         }
-        offset = this.nextOffset(segment.text, offset);
+      };
+
+      if (offsets) {
+        for (const offset of offsets) consider(offset);
+        continue;
+      }
+
+      // Always evaluate offset 0, including empty segments, then stop at
+      // the end. nextOffset("") is 0, so a conventional while loop would
+      // otherwise never terminate for an empty segment.
+      let offset = 0;
+      while (true) {
+        consider(offset);
+        if (offset >= segment.text.length) break;
+        const next = this.nextOffset(segment.text, offset);
+        if (next <= offset) break;
+        offset = next;
       }
     }
     return best ? this.set(best, x) : this.get();
