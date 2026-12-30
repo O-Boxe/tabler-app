@@ -1,4 +1,4 @@
-import { DEFAULT_EDITOR_OPTIONS, type EditorOptions, type PointerPosition, type TextPoint } from "./types";
+import { DEFAULT_EDITOR_OPTIONS, type EditorOptions, type PointerPosition, type TextPoint, type TextSegment } from "./types";
 import { TextSegmentRegistry } from "./text-segment-registry";
 import { TextLineRegistry } from "./line-registry";
 import { TextGeometry } from "./geometry";
@@ -12,7 +12,6 @@ export class RichTextEditorRegistry {
   readonly cursor: CursorRegistry;
   readonly selection: TextSelectionRegistry;
   readonly options: EditorOptions;
-
   private root: HTMLElement | null = null;
   private dragging = false;
 
@@ -40,7 +39,6 @@ export class RichTextEditorRegistry {
     if (root.tabIndex < 0) root.tabIndex = 0;
   }
 
-  /** Sets the DOM root without installing listeners; useful when a component owns event forwarding. */
   setRootElement(root: HTMLElement | null) {
     this.root = root;
     if (!root) this.dragging = false;
@@ -68,9 +66,7 @@ export class RichTextEditorRegistry {
     this.options.lineHeight = height;
   }
 
-  getLineHeight() {
-    return this.lines.getLineHeight();
-  }
+  getLineHeight() { return this.lines.getLineHeight(); }
 
   setCursor(point: TextPoint) {
     this.selection.clear();
@@ -83,69 +79,259 @@ export class RichTextEditorRegistry {
   }
 
   selectAll() {
-    const selection = this.selection.selectAll();
-    if (selection) this.cursor.set(selection.focus);
+    const value = this.selection.selectAll();
+    if (value) this.cursor.set(value.focus);
+  }
+
+  insertText(value: string) {
+    if (!value) return false;
+    const parts = value.replace(/\r\n?/g, "\n").split("\n");
+    this.deleteSelection();
+    let point = this.cursor.get();
+    if (!point) point = this.firstPoint();
+    if (!point) return false;
+    this.cursor.set(point);
+
+    for (let index = 0; index < parts.length; index += 1) {
+      const text = parts[index];
+      if (text) {
+        const segment = this.segments.get(point.segmentId);
+        if (!segment || segment.atomic) {
+          const created = this.createAdjacentSegment(point, text);
+          point = { ...point, segmentId: created.id, offset: text.length };
+        } else {
+          this.segments.insertText(segment.id, point.offset, text);
+          point = { ...point, offset: point.offset + text.length };
+        }
+        this.cursor.set(point);
+      }
+      if (index < parts.length - 1) point = this.splitLineAt(point);
+    }
+    this.cursor.set(point);
+    this.selection.clear();
+    return true;
+  }
+
+  insertLineBreak() {
+    this.deleteSelection();
+    const point = this.cursor.get() ?? this.firstPoint();
+    if (!point) return false;
+    const next = this.splitLineAt(point);
+    this.cursor.set(next);
+    this.selection.clear();
+    return true;
+  }
+
+  deleteBackward() {
+    if (this.selection.isActive()) return this.deleteSelection();
+    const point = this.cursor.get();
+    if (!point) return false;
+    const segment = this.segments.get(point.segmentId);
+    if (!segment) return false;
+
+    if (!segment.atomic && point.offset > 0) {
+      const start = this.previousCodePointOffset(segment.text, point.offset);
+      this.segments.deleteText(segment.id, start, point.offset);
+      this.cursor.set({ ...point, offset: start });
+      return true;
+    }
+
+    const line = this.lines.get(point.lineId)!;
+    const segmentIndex = line.segmentIds.indexOf(segment.id);
+    if (segmentIndex > 0) {
+      const previous = this.segments.get(line.segmentIds[segmentIndex - 1])!;
+      if (previous.atomic) {
+        this.cursor.set({ ...point, segmentId: previous.id, offset: 0 });
+        return this.removeAtomic(previous, point);
+      }
+      const offset = previous.text.length;
+      if (!segment.atomic) {
+        previous.text += segment.text;
+        this.segments.remove(segment.id);
+        this.lines.removeSegment(line.id, segment.id);
+      } else {
+        this.segments.remove(segment.id);
+        this.lines.removeSegment(line.id, segment.id);
+      }
+      this.cursor.set({ ...point, segmentId: previous.id, offset });
+      return true;
+    }
+
+    const lineIndex = this.lines.indexOf(line.id);
+    const previousLine = this.lines.all()[lineIndex - 1];
+    if (!previousLine) return false;
+    const previousSegment = this.segments.get(previousLine.segmentIds.at(-1) ?? "");
+    if (!previousSegment) {
+      this.lines.mergeWithNext(previousLine.id);
+      this.cursor.set({ ...point, lineId: previousLine.id, segmentId: segment.id, offset: 0 });
+      return true;
+    }
+    const offset = previousSegment.text.length;
+    if (!segment.atomic) previousSegment.text += segment.text;
+    this.segments.remove(segment.id);
+    this.lines.removeSegment(line.id, segment.id);
+    this.lines.mergeWithNext(previousLine.id);
+    this.cursor.set({ ...point, lineId: previousLine.id, segmentId: previousSegment.id, offset });
+    return true;
+  }
+
+  deleteForward() {
+    if (this.selection.isActive()) return this.deleteSelection();
+    const point = this.cursor.get();
+    if (!point) return false;
+    const segment = this.segments.get(point.segmentId);
+    if (!segment) return false;
+    if (!segment.atomic && point.offset < segment.text.length) {
+      const end = this.nextCodePointOffset(segment.text, point.offset);
+      this.segments.deleteText(segment.id, point.offset, end);
+      return true;
+    }
+    const line = this.lines.get(point.lineId)!;
+    const index = line.segmentIds.indexOf(segment.id);
+    const next = this.segments.get(line.segmentIds[index + 1] ?? "");
+    if (next) {
+      if (!next.atomic) segment.text += next.text;
+      this.segments.remove(next.id);
+      this.lines.removeSegment(line.id, next.id);
+      return true;
+    }
+    const nextLine = this.lines.all()[this.lines.indexOf(line.id) + 1];
+    if (!nextLine) return false;
+    const first = this.segments.get(nextLine.segmentIds[0] ?? "");
+    if (first && !first.atomic) segment.text += first.text;
+    if (first) {
+      this.segments.remove(first.id);
+      this.lines.removeSegment(nextLine.id, first.id);
+    }
+    this.lines.mergeWithNext(line.id);
+    return true;
+  }
+
+  deleteSelection() {
+    const range = this.selection.getOrderedRange();
+    if (!range || this.selection.get()?.collapsed) return false;
+    const start = range.start;
+    const end = range.end;
+    const startLineIndex = this.lines.indexOf(start.lineId);
+    const endLineIndex = this.lines.indexOf(end.lineId);
+    const startLine = this.lines.get(start.lineId);
+    const endLine = this.lines.get(end.lineId);
+    const startSegment = this.segments.get(start.segmentId);
+    const endSegment = this.segments.get(end.segmentId);
+    if (!startLine || !endLine || !startSegment || !endSegment) return false;
+
+    if (start.lineId === end.lineId && start.segmentId === end.segmentId) {
+      if (!startSegment.atomic) this.segments.deleteText(start.segmentId, start.offset, end.offset);
+    } else {
+      const startIndex = startLine.segmentIds.indexOf(start.segmentId);
+      const endIndex = endLine.segmentIds.indexOf(end.segmentId);
+      const prefix = startSegment.atomic ? "" : startSegment.text.slice(0, start.offset);
+      const suffix = endSegment.atomic ? "" : endSegment.text.slice(end.offset);
+      startSegment.text = prefix + suffix;
+
+      for (const id of startLine.segmentIds.slice(startIndex + 1)) {
+        this.segments.remove(id);
+        this.lines.removeSegment(startLine.id, id);
+      }
+      for (let lineIndex = startLineIndex + 1; lineIndex <= endLineIndex; lineIndex += 1) {
+        const line = this.lines.all()[startLineIndex + 1];
+        if (!line) break;
+        for (const id of [...line.segmentIds]) {
+          this.segments.remove(id);
+          this.lines.removeSegment(line.id, id);
+        }
+        if (line.id === endLine.id) break;
+        this.lines.remove(line.id);
+      }
+      if (endLine.id !== startLine.id) {
+        this.lines.mergeWithNext(startLine.id);
+      }
+      // Keep the original start segment as the surviving insertion point.
+      if (endSegment.id !== startSegment.id) this.segments.remove(endSegment.id);
+      void endIndex;
+    }
+
+    this.cursor.set({ ...start, offset: startSegment.atomic ? 0 : Math.min(start.offset, startSegment.text.length) });
+    this.selection.clear();
+    return true;
+  }
+
+  handleBeforeInput(event: InputEvent) {
+    switch (event.inputType) {
+      case "insertText":
+      case "insertReplacementText":
+        if (event.data !== null) { event.preventDefault(); return this.insertText(event.data); }
+        return false;
+      case "insertParagraph":
+      case "insertLineBreak":
+        event.preventDefault(); return this.insertLineBreak();
+      case "deleteContentBackward":
+      case "deleteWordBackward":
+        event.preventDefault();
+        if (event.inputType === "deleteWordBackward") return this.deleteWordBackward();
+        return this.deleteBackward();
+      case "deleteContentForward":
+      case "deleteWordForward":
+        event.preventDefault();
+        return event.inputType === "deleteWordForward" ? this.deleteWordForward() : this.deleteForward();
+      case "insertFromPaste":
+        return false;
+      default:
+        return false;
+    }
   }
 
   handleKeyDown(event: KeyboardEvent) {
     const previous = this.cursor.get();
     if (!previous) return false;
-
     const modifier = event.ctrlKey || event.metaKey;
-    const extend = event.shiftKey;
-    let handled = true;
+    const shift = event.shiftKey;
+    const key = event.key;
 
-    if (modifier && event.key.toLowerCase() === "a") {
+    if (modifier && key.toLowerCase() === "a") {
+      event.preventDefault(); this.selectAll(); return true;
+    }
+    if (modifier && key.toLowerCase() === "z") return false;
+    if (key === "Backspace" || key === "Delete" || key === "Enter") {
       event.preventDefault();
-      this.selectAll();
-      return true;
+      if (key === "Backspace") return event.shiftKey ? this.deleteLineBackward() : this.deleteBackward();
+      if (key === "Delete") return this.deleteForward();
+      return this.insertLineBreak();
     }
 
-    switch (event.key) {
+    let handled = true;
+    switch (key) {
       case "ArrowLeft":
       case "ArrowRight":
-        event.preventDefault();
-        if (modifier) {
-          event.key === "ArrowLeft" ? this.cursor.moveWordLeft() : this.cursor.moveWordRight();
+        if (this.selection.isActive() && !shift && !modifier) {
+          const range = this.selection.getOrderedRange()!;
+          this.cursor.set(key === "ArrowLeft" ? range.start : range.end);
+        } else if (modifier) {
+          key === "ArrowLeft" ? this.cursor.moveWordLeft() : this.cursor.moveWordRight();
         } else {
-          event.key === "ArrowLeft" ? this.cursor.moveLeft() : this.cursor.moveRight();
+          key === "ArrowLeft" ? this.cursor.moveLeft() : this.cursor.moveRight();
         }
         break;
       case "ArrowUp":
       case "ArrowDown":
-        event.preventDefault();
-        this.cursor.moveVertical(event.key === "ArrowUp" ? -1 : 1);
-        break;
+        this.cursor.moveVertical(key === "ArrowUp" ? -1 : 1); break;
       case "Home":
       case "End":
-        event.preventDefault();
-        this.cursor.moveToLineBoundary(event.key === "End");
+        if (modifier) this.moveDocumentBoundary(key === "End");
+        else this.cursor.moveToLineBoundary(key === "End");
         break;
       case "Escape":
-        this.selection.clear();
-        return true;
+        this.selection.clear(); return true;
       default:
         handled = false;
     }
-
-    if (handled) {
-      const cursor = this.cursor.get();
-      if (cursor) {
-        const point: TextPoint = {
-          lineId: cursor.lineId,
-          segmentId: cursor.segmentId,
-          offset: cursor.offset,
-          affinity: cursor.affinity
-        };
-        if (extend) {
-          this.selection.extend(point);
-          if (!this.selection.get()) this.selection.set(previous, point);
-        } else {
-          this.selection.clear();
-        }
-      }
-    }
-    return handled;
+    if (!handled) return false;
+    event.preventDefault();
+    const current = this.cursor.get();
+    if (!current) return true;
+    if (shift) this.selection.extend(this.toPoint(current));
+    else this.selection.clear();
+    return true;
   }
 
   handlePointerDown(event: PointerEvent) {
@@ -168,31 +354,125 @@ export class RichTextEditorRegistry {
     return true;
   }
 
-  handlePointerUp() {
-    this.dragging = false;
-  }
+  handlePointerUp() { this.dragging = false; }
 
   pointFromPointer(position: PointerPosition): TextPoint | null {
     const lines = this.lines.all();
     let chosen = lines[0];
     let bestDistance = Infinity;
-
     for (const line of lines) {
       const rect = line.element?.getBoundingClientRect();
       const top = rect?.top ?? line.top;
       const height = rect?.height ?? line.height;
-      const distance =
-        position.y < top ? top - position.y : position.y > top + height ? position.y - top - height : 0;
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        chosen = line;
-      }
+      const distance = position.y < top ? top - position.y : position.y > top + height ? position.y - top - height : 0;
+      if (distance < bestDistance) { bestDistance = distance; chosen = line; }
     }
-
     if (!chosen) return null;
-    const segments = chosen.segmentIds
-      .map((id) => this.segments.get(id))
-      .filter((segment) => !!segment);
+    const segments = chosen.segmentIds.map((id) => this.segments.get(id)).filter((item): item is TextSegment => !!item);
     return this.geometry.pointFromPointer(chosen, position, segments);
+  }
+
+  getText() { return this.lines.all().map((line) => line.segmentIds.map((id) => this.segments.get(id)?.text ?? "").join("")).join("\n"); }
+
+  private splitLineAt(point: TextPoint): TextPoint {
+    const line = this.lines.get(point.lineId)!;
+    const index = line.segmentIds.indexOf(point.segmentId);
+    const current = this.segments.get(point.segmentId)!;
+    let rightSegments: string[] = [];
+    if (current.atomic) {
+      rightSegments = line.segmentIds.slice(index);
+    } else {
+      const right = this.segments.create({ ...this.copySegment(current), text: current.text.slice(point.offset) });
+      current.text = current.text.slice(0, point.offset);
+      rightSegments = [right.id, ...line.segmentIds.slice(index + 1)];
+    }
+    const nextLine = this.lines.createLine(rightSegments, this.lines.indexOf(line.id) + 1);
+    line.segmentIds = line.segmentIds.slice(0, current.atomic ? index : index + 1);
+    const first = this.segments.get(nextLine.segmentIds[0] ?? "");
+    if (!first) {
+      const empty = this.segments.create({ text: "" });
+      this.lines.addSegment(nextLine.id, empty.id);
+      return { lineId: nextLine.id, segmentId: empty.id, offset: 0, affinity: "forward" };
+    }
+    return { lineId: nextLine.id, segmentId: first.id, offset: 0, affinity: "forward" };
+  }
+
+  private createAdjacentSegment(point: TextPoint, text: string) {
+    const line = this.lines.get(point.lineId)!;
+    const index = line.segmentIds.indexOf(point.segmentId);
+    const segment = this.segments.create({ text });
+    this.lines.addSegment(line.id, segment.id, index + 1);
+    return segment;
+  }
+
+  private copySegment(segment: TextSegment) {
+    return { text: segment.text, style: { ...segment.style }, classes: [...segment.classes], attributes: { ...segment.attributes }, marks: [...(segment.marks ?? [])], metadata: { ...segment.metadata }, atomic: segment.atomic, selectable: segment.selectable };
+  }
+
+  private removeAtomic(segment: TextSegment, point: TextPoint) {
+    this.segments.remove(segment.id);
+    this.lines.removeSegment(point.lineId, segment.id);
+    const line = this.lines.get(point.lineId)!;
+    const target = this.segments.get(line.segmentIds[Math.max(0, line.segmentIds.indexOf(point.segmentId))] ?? line.segmentIds[0] ?? "");
+    if (target) this.cursor.set({ ...point, segmentId: target.id, offset: 0 });
+    return true;
+  }
+
+  private firstPoint(): TextPoint | null {
+    const line = this.lines.first();
+    const segment = this.segments.get(line.segmentIds[0] ?? "");
+    return segment ? { lineId: line.id, segmentId: segment.id, offset: 0, affinity: "forward" } : null;
+  }
+
+  private toPoint(cursor: NonNullable<ReturnType<CursorRegistry["get"]>>): TextPoint {
+    return { lineId: cursor.lineId, segmentId: cursor.segmentId, offset: cursor.offset, affinity: cursor.affinity };
+  }
+
+  private previousCodePointOffset(text: string, offset: number) {
+    const previous = text.charCodeAt(offset - 1);
+    return previous >= 0xdc00 && previous <= 0xdfff && offset > 1 ? offset - 2 : offset - 1;
+  }
+
+  private nextCodePointOffset(text: string, offset: number) {
+    const current = text.charCodeAt(offset);
+    return current >= 0xd800 && current <= 0xdbff && offset + 1 < text.length ? offset + 2 : offset + 1;
+  }
+
+  private deleteWordBackward() {
+    const cursor = this.cursor.get();
+    if (!cursor) return false;
+    if (this.selection.isActive()) return this.deleteSelection();
+    this.cursor.moveWordLeft();
+    const start = this.cursor.get();
+    if (!start) return false;
+    this.selection.set(this.toPoint(start), this.toPoint(cursor));
+    return this.deleteSelection();
+  }
+
+  private deleteWordForward() {
+    const cursor = this.cursor.get();
+    if (!cursor) return false;
+    if (this.selection.isActive()) return this.deleteSelection();
+    this.cursor.moveWordRight();
+    const end = this.cursor.get();
+    if (!end) return false;
+    this.selection.set(this.toPoint(cursor), this.toPoint(end));
+    return this.deleteSelection();
+  }
+
+  private deleteLineBackward() {
+    const cursor = this.cursor.get();
+    if (!cursor) return false;
+    const line = this.lines.get(cursor.lineId)!;
+    const first = this.segments.get(line.segmentIds[0] ?? "");
+    if (!first) return false;
+    this.selection.set({ lineId: line.id, segmentId: first.id, offset: 0, affinity: "forward" }, this.toPoint(cursor));
+    return this.deleteSelection();
+  }
+
+  private moveDocumentBoundary(end: boolean) {
+    const line = end ? this.lines.last() : this.lines.first();
+    const segment = this.segments.get(end ? line.segmentIds.at(-1) ?? "" : line.segmentIds[0] ?? "");
+    if (segment) this.cursor.set({ lineId: line.id, segmentId: segment.id, offset: end ? segment.text.length : 0, affinity: end ? "backward" : "forward" });
   }
 }
