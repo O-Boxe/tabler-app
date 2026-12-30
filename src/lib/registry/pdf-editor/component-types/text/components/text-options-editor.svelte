@@ -119,11 +119,11 @@
     <div class="space-y-1.5">
       <span class="text-xs font-medium">Mise en forme</span>
       {#if activeToolbar}
-        <div class="max-w-full overflow-x-auto rounded-md bg-muted/40 p-1" data-rich-text-toolbar>
-          <RichTextToolbar {...activeToolbar} />
+        <div class="w-full rounded-md bg-muted/40 p-1" data-rich-text-toolbar>
+          <RichTextToolbar {...activeToolbar} orientation="vertical" />
         </div>
       {/if}
-      <p class="text-[10px] text-muted-foreground">Sélectionne le texte dans l’aperçu PDF, puis applique sa mise en forme ici. La sélection est conservée pendant les interactions avec les options.</p>
+      <p class="text-[10px] text-muted-foreground">Double-clique sur le texte dans l’aperçu PDF pour entrer en mode édition et faire apparaître la barre d’outils. Sélectionne ensuite un passage pour le mettre en forme, ou ne sélectionne rien pour appliquer les changements à tout le texte.</p>
     </div>
 
     <section class="space-y-2 border-t pt-3">
