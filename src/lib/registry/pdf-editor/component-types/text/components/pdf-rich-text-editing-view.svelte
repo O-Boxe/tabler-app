@@ -26,6 +26,7 @@
       text: segment.content,
       style: { ...segment.style },
       atomic: segment.type === "variable",
+      className: segment.type === "variable" ? "pdf-variable-token" : undefined,
       selectable: true,
       metadata: segment.type === "variable" ? { pdfVariableId: segment.variableId } : {}
     }));
@@ -105,5 +106,13 @@
   .pdf-rich-text-editing-view :global(.rich-text-line) {
     min-height: 0;
     line-height: inherit;
+  }
+  .pdf-rich-text-editing-view :global(.pdf-variable-token) {
+    display: inline-block;
+    border-radius: 4px;
+    background: rgba(34, 197, 94, 0.16);
+    padding: 0 3px;
+    cursor: default;
+    user-select: all;
   }
 </style>
