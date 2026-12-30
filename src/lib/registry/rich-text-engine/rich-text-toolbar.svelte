@@ -55,7 +55,7 @@
       onOpenChange={(open) => { activePopover = open ? "font-family" : null; }}
     >
       <PopoverTrigger
-        class="inline-flex h-6 {orientation === "vertical" ? "w-full" : "w-[142px]"} items-center justify-between rounded-sm border-0 bg-transparent px-2 text-xs shadow-none outline-none hover:bg-muted focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50"
+        class={["inline-flex h-6 items-center justify-between rounded-sm border-0 bg-transparent px-2 text-xs shadow-none outline-none hover:bg-muted focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50", orientation === "vertical" ? "w-full" : "w-[142px]"].join(" ")}
         disabled={disabled}
         aria-label="Police de caractères"
         data-rich-text-toolbar-overlay
@@ -93,7 +93,7 @@
     onOpenChange={(open) => { activePopover = open ? "font-size" : null; }}
   >
     <PopoverTrigger
-      class="inline-flex h-6 {orientation === "vertical" ? "w-full" : "w-[72px]"} items-center justify-between rounded-sm border-0 bg-transparent px-2 text-xs shadow-none outline-none hover:bg-muted focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50"
+      class={["inline-flex h-6 items-center justify-between rounded-sm border-0 bg-transparent px-2 text-xs shadow-none outline-none hover:bg-muted focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50", orientation === "vertical" ? "w-full" : "w-[72px]"].join(" ")}
       disabled={disabled}
       aria-label="Taille de police"
       data-rich-text-toolbar-overlay
@@ -101,7 +101,7 @@
       <span>{selectedFontSize} px</span>
       <ChevronDown class="size-3 text-muted-foreground" />
     </PopoverTrigger>
-    <PopoverContent data-rich-text-toolbar-overlay class="w-24 p-1" side="bottom" align="start">
+    <PopoverContent data-rich-text-toolbar-overlay class="w-24 p-1" side={orientation === "vertical" ? "right" : "bottom"} align="start">
       <div class="flex max-h-56 flex-col overflow-y-auto">
         {#each sizes as size}
           <button
@@ -192,7 +192,7 @@
       disabled={disabled}
       onmousedown={(event) => event.preventDefault()}
     />
-    <PopoverContent data-rich-text-toolbar-overlay class="w-64 p-3" side="bottom" align="start">
+    <PopoverContent data-rich-text-toolbar-overlay class="w-64 p-3" side={orientation === "vertical" ? "right" : "bottom"} align="start">
       <div class="mb-2 flex items-center justify-between">
         <span class="text-xs font-medium">Couleur du texte</span>
         <span class="font-mono text-[10px] text-muted-foreground">{selectedColor.toUpperCase()}</span>
