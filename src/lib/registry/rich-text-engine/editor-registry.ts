@@ -136,6 +136,25 @@ export class RichTextEditorRegistry {
       return true;
     }
 
+    if (segment.atomic && point.offset > 0) {
+      const line = this.lines.get(point.lineId)!;
+      const index = line.segmentIds.indexOf(segment.id);
+      const previousId = line.segmentIds[index - 1];
+      const nextId = line.segmentIds[index + 1];
+      this.segments.remove(segment.id);
+      this.lines.removeSegment(line.id, segment.id);
+      const target = this.segments.get(previousId ?? nextId ?? "");
+      if (target) {
+        const targetLine = this.lines.all().find((item) => item.segmentIds.includes(target.id))!;
+        this.cursor.set({ ...point, lineId: targetLine.id, segmentId: target.id, offset: previousId ? target.text.length : 0 });
+      } else {
+        const empty = this.segments.create({ text: "" });
+        this.lines.addSegment(line.id, empty.id);
+        this.cursor.set({ ...point, segmentId: empty.id, offset: 0 });
+      }
+      return true;
+    }
+
     const line = this.lines.get(point.lineId)!;
     const segmentIndex = line.segmentIds.indexOf(segment.id);
     const previous = this.segments.get(line.segmentIds[segmentIndex - 1] ?? "");
@@ -240,8 +259,8 @@ export class RichTextEditorRegistry {
 
     const startIndex = startLine.segmentIds.indexOf(start.segmentId);
     const endIndex = endLine.segmentIds.indexOf(end.segmentId);
-    const prefix = startSegment.atomic ? "" : startSegment.text.slice(0, start.offset);
-    const suffix = endSegment.atomic ? "" : endSegment.text.slice(end.offset);
+    const prefix = startSegment.atomic ? (start.offset >= startSegment.text.length ? startSegment.text : "") : startSegment.text.slice(0, start.offset);
+    const suffix = endSegment.atomic ? (end.offset === 0 ? endSegment.text : "") : endSegment.text.slice(end.offset);
 
     if (start.lineId === end.lineId && start.segmentId === end.segmentId) {
       startSegment.text = prefix + suffix;
