@@ -38,6 +38,7 @@
   let lastContent = content;
   let editorComponent: { focus: (options?: FocusOptions) => void; getElement: () => HTMLDivElement | undefined } | undefined;
   let composing = false;
+  let caretPosition = $state<{ left: number; top: number; height: number } | null>(null);
 
   function snapshot(): TextSegmentInput[] {
     const lines = editor.lines.all();
@@ -47,7 +48,7 @@
         const isLastSegment = segmentIndex === line.segmentIds.length - 1;
         return {
           id: segment.id,
-          text: segment.text + (isLastSegment && lineIndex < lines.length - 1 ? "\\n" : ""),
+          text: segment.text + (isLastSegment && lineIndex < lines.length - 1 ? "\n" : ""),
           style: { ...segment.style },
           classes: [...segment.classes],
           attributes: { ...segment.attributes },
@@ -79,7 +80,7 @@
     editor.lines.setSegments(firstLine.id, []);
     let activeLine = firstLine;
     for (const item of items.length ? items : [{ text: "" }]) {
-      const chunks = item.text.replace(/\\r\\n?/g, "\\n").split("\\n");
+      const chunks = item.text.replace(/\r\n?/g, "\n").split("\n");
       for (let index = 0; index < chunks.length; index += 1) {
         const segment = editor.segments.create({ ...item, id: index === 0 ? item.id : undefined, text: chunks[index] });
         editor.lines.addSegment(activeLine.id, segment.id);
@@ -113,6 +114,20 @@
       void replaceContent(incoming);
     }
   });
+
+  function updateCaretPosition() {
+    const root = editorComponent?.getElement();
+    const cursor = editor.cursor.get();
+    if (!root || !cursor?.visible) { caretPosition = null; return; }
+    const measured = editor.geometry.measureCaret(cursor.segmentId, cursor.offset);
+    if (!measured) { caretPosition = null; return; }
+    const bounds = root.getBoundingClientRect();
+    caretPosition = {
+      left: measured.left - bounds.left - root.clientLeft + root.scrollLeft,
+      top: measured.top - bounds.top - root.clientTop + root.scrollTop,
+      height: measured.height || editor.getLineHeight()
+    };
+  }
 
   function bindRenderedElements() {
     for (const row of rows) {
