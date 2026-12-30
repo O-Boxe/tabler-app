@@ -1,47 +1,70 @@
 # Rich Text Engine
 
-Standalone editing engine foundation. It is intentionally isolated from the PDF editor and does not alter its current data model.
+Standalone rich-text editing foundation. It remains isolated from the PDF editor and does not change the PDF editor's existing `textSegments` contract.
 
-## Registries
+## Architecture
 
-- `TextSegmentRegistry`: ordered text runs with stable IDs, text, styles, classes, attributes, marks, metadata, atomic/selectable flags, element binding and text mutation helpers.
-- `TextLineRegistry`: ordered lines, segment membership, DOM binding, split/merge helpers and configurable fixed line height.
-- `CursorRegistry`: one actual caret represented by a line ID, segment ID and UTF-16 character offset. It exposes segment-relative `left`, geometry, horizontal/word/vertical navigation and Home/End.
-- `TextSelectionRegistry`: anchor and focus points (the anchor is not registered as a real cursor), direction, ordered range, containment, extension and select-all.
-- `TextGeometry`: DOM Range measurements for caret and character rectangles, plus pointer-to-text-position resolution.
-- `RichTextEditorRegistry`: central keyboard/pointer event handling, lifecycle and configuration.
+- `TextSegmentRegistry`: ordered styled text runs, metadata, marks, attributes, atomic/selectable flags and text mutations.
+- `TextLineRegistry`: ordered lines, segment membership, split/merge and configurable line height.
+- `TextGeometry`: DOM Range measurements and pointer-to-text-position mapping.
+- `CursorRegistry`: line/segment/UTF-16 offset cursor, horizontal/vertical movement and word navigation.
+- `TextSelectionRegistry`: independent anchor/focus points, direction and ordered ranges.
+- `RichTextEditorRegistry`: keyboard commands and editing operations.
+- `RichTextEditor`: low-level focusable contenteditable event surface.
+- `RichTextEditorSurface`: renderer and bridge between DOM events and the registries.
 
-## Basic setup
+## Usage
 
-```ts
-const editor = new RichTextEditorRegistry({ lineHeight: 26 });
-const line = editor.lines.first();
-const segment = editor.segments.create({
-  text: "Hello Tabler",
-  style: { fontSize: 16, fontWeight: 500 },
-  classes: ["text-run", "font-medium"]
-});
-editor.lines.addSegment(line.id, segment.id);
+```svelte
+<script lang="ts">
+  import { RichTextEditorSurface } from "$lib/registry/rich-text-engine";
 
-// In the renderer, bind the actual elements after rendering:
-editor.segments.bindElement(segment.id, segmentElement);
-editor.lines.setElement(line.id, lineElement);
-editor.mount(editorElement);
-editor.setCursor({ lineId: line.id, segmentId: segment.id, offset: 0, affinity: "forward" });
+  let surface: { getEditor: () => RichTextEditorRegistry } | undefined;
+
+  const initialContent = [
+    { text: "Hello ", style: { fontSize: 16 } },
+    { text: "Tabler", style: { fontWeight: 700, color: "#16a34a" } }
+  ];
+</script>
+
+<RichTextEditorSurface
+  bind:this={surface}
+  content={initialContent}
+  onChange={(segments, plainText) => {
+    console.log(segments, plainText);
+  }}
+/>
 ```
 
-The consuming component owns rendering and re-rendering. Bind the rendered elements after each render. Put the caret overlay inside a relatively positioned segment wrapper and use `cursor.left` as its absolute X position.
+Content is passed as an ordered array of segment inputs. Newlines in a segment's `text` are expanded into line records. The `onChange` callback serializes line breaks back into newline characters, so the result can be passed to `setContent` or persisted.
 
-## Input
+## Editing commands
 
-Implemented: ArrowLeft/ArrowRight, Ctrl/Cmd+ArrowLeft/ArrowRight word navigation, ArrowUp/ArrowDown using measured caret X coordinates, Home/End, Shift+Arrow selection, Ctrl/Cmd+A, pointer caret placement and pointer-drag selection.
+- Character insertion through `beforeinput`; paste inserts plain text and supports multiple lines.
+- Enter / Shift+Enter creates a new logical line and preserves the style of the split segment.
+- Backspace / Delete remove characters, segments, atomic segments, or merge adjacent lines at line boundaries.
+- Ctrl/Cmd+Backspace and Ctrl/Cmd+Delete delete a word.
+- Arrow keys move the cursor; Ctrl/Cmd+ArrowLeft/ArrowRight move by word; Up/Down use measured DOM geometry; Home/End move to line boundaries; Ctrl/Cmd+Home/End move to document boundaries.
+- Shift+Arrow extends selection; Ctrl/Cmd+A selects all; pointer drag selects text.
+- Copy, cut and paste use plain text. Selection is represented by the native DOM Range so partial-segment selections are highlighted at character precision.
+- Cursor and selection state are exposed through `onCursorChange` and `onSelectionChange`; content changes through `onChange`.
 
-Vertical movement does not infer a position from character counts: it measures candidate caret coordinates in the destination line and chooses the closest horizontal position. The preferred X coordinate is retained across consecutive vertical moves.
+Atomic segments render as non-editable inline elements. They can be removed as a unit.
 
-## Line height
+## Line height and imperative API
 
-Pass `lineHeight` to the constructor or call `editor.setLineHeight(number)`. The value is validated and applied to every registered line.
+```ts
+const editor = surface?.getEditor();
+editor?.setLineHeight(28);
+editor?.insertText("Inserted text");
+editor?.insertLineBreak();
+editor?.deleteBackward();
+editor?.deleteForward();
+editor?.selectAll();
+```
 
-## Scope
+The surface also exposes `getEditor()`, `setContent(items)` and `focus()`.
 
-This is the modular foundation, not yet a complete text renderer or replacement for the current PDF editor. IME/composition, full editing commands (insert/delete/replace), undo/redo, bidi navigation, multi-node segment geometry, browser fallbacks and automated interaction tests remain follow-up layers. The DOM is a measurement/rendering surface; registries remain the source of truth.
+## Current scope
+
+The DOM is currently the text measurement and native-selection surface while the registries own the document model. The editor supports basic IME commit handling, but composition behavior varies by browser and needs dedicated cross-browser tests. Undo/redo history, rich clipboard serialization, formatting commands, bidi text navigation, robust grapheme-cluster navigation (including emoji sequences), accessibility announcements and automated browser tests are not implemented yet. This engine is not yet wired into the existing PDF editor.
