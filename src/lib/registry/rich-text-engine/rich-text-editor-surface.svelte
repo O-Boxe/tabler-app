@@ -72,7 +72,9 @@
   // Allows consumers to render the same editor-bound toolbar anywhere in
   // their own layout instead of using the built-in floating selection bar.
   $effect(() => {
-    onToolbarPropsChange(editor.selection.isActive() ? toolbarProps : null);
+    // The PDF options panel owns a persistent toolbar: it must remain available
+    // even when the caret is collapsed and no text range is selected.
+    onToolbarPropsChange(toolbarProps);
   });
   const undoStack: TextSegmentInput[][] = [];
   const redoStack: TextSegmentInput[][] = [];
@@ -384,20 +386,45 @@
     return { lineId: cursor.lineId, segmentId: cursor.segmentId, offset: cursor.offset, affinity: cursor.affinity };
   }
 
+  function getFormattingRange() {
+    if (editor.selection.isActive()) return editor.selection.getOrderedRange();
+
+    // Prefer the last logical selection retained by the editor registry. The
+    // browser's native Selection may have collapsed when a toolbar control
+    // received the pointer, but that must not turn a selection edit into a
+    // whole-document edit.
+    if (preservedToolbarSelection) {
+      const { anchor, focus } = preservedToolbarSelection;
+      if (editor.segments.get(anchor.segmentId) && editor.segments.get(focus.segmentId)) {
+        editor.selection.set(anchor, focus);
+        editor.cursor.set(focus);
+        return editor.selection.getOrderedRange();
+      }
+      preservedToolbarSelection = null;
+    }
+
+    // No range means global mode: select the complete text component.
+    const lines = editor.lines.all();
+    const firstLine = lines[0];
+    const lastLine = lines.at(-1);
+    if (!firstLine || !lastLine) return null;
+    const firstSegment = editor.segments.get(firstLine.segmentIds[0] ?? "");
+    const lastSegment = editor.segments.get(lastLine.segmentIds.at(-1) ?? "");
+    if (!firstSegment || !lastSegment) return null;
+    const start: TextPoint = { lineId: firstLine.id, segmentId: firstSegment.id, offset: 0, affinity: "forward" };
+    const end: TextPoint = { lineId: lastLine.id, segmentId: lastSegment.id, offset: lastSegment.text.length, affinity: "backward" };
+    editor.selection.set(start, end);
+    editor.cursor.set(end);
+    return editor.selection.getOrderedRange();
+  }
+
   async function applyFormatting(
     patch: Record<string, string | number | boolean | null | undefined>,
     restoreEditorFocus = true
   ) {
     if (disabled) return;
-    // A toolbar click can make the browser collapse its native selection even
-    // though the user still intends to format the previously selected text.
-    if (!editor.selection.isActive() && preservedToolbarSelection) {
-      const { anchor, focus } = preservedToolbarSelection;
-      if (editor.segments.get(anchor.segmentId) && editor.segments.get(focus.segmentId)) {
-        editor.selection.set(anchor, focus);
-        editor.cursor.set(focus);
-      }
-    }
+    const range = getFormattingRange();
+    if (!range) return;
     const before = snapshot();
     if (!editor.formatSelection(patch)) return;
     commitHistory(before);
@@ -423,7 +450,7 @@
   }
 
   function onClearFormatting() {
-    const range = editor.selection.getOrderedRange();
+    const range = getFormattingRange();
     if (!range) return;
     const lines = editor.lines.all();
     const firstLine = editor.lines.indexOf(range.start.lineId);
