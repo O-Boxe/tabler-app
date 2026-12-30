@@ -7,3 +7,5 @@ export * from "./selection-registry";
 export * from "./editor-registry";
 export { default as RichTextEditor } from "./rich-text-editor.svelte";
 export { default as RichTextEditorSurface } from "./rich-text-editor-surface.svelte";
+
+export { default as RichTextToolbar } from "./rich-text-toolbar.svelte";
