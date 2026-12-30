@@ -333,7 +333,7 @@
 			style:font-size={px(14)}
 			style:font-weight="400"
 			style:font-style="normal"
-			style:line-height="1.2"
+			style:line-height="calc(1.2 * var(--px, 1))"
 			style:letter-spacing="0px"
 			style:font-kerning="normal"
 			style:text-align={textAlign}
