@@ -103,7 +103,7 @@
     white-space: pre-wrap;
   }
   .pdf-rich-text-editing-view :global(.rich-text-line) {
-    min-height: 0 !important;
-    line-height: inherit !important;
+    min-height: 0;
+    line-height: inherit;
   }
 </style>

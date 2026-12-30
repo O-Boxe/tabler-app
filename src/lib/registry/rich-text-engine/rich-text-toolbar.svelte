@@ -46,7 +46,7 @@
   const selectedFontFamily = $derived(formatting?.fontFamily ?? "Arial");
 </script>
 
-<div class="flex w-fit max-w-full items-center gap-0.5 rounded-md border bg-background p-1" style={`zoom: ${scaleMultiplier}`} role="toolbar" aria-label="Mise en forme du texte">
+<div class="flex w-fit max-w-full min-w-max items-center gap-0.5 rounded-md border bg-background p-1" role="toolbar" aria-label="Mise en forme du texte">
   <div class="flex items-center gap-0.5">
     <Popover
       open={activePopover === "font-family"}
@@ -61,7 +61,7 @@
         <span class="truncate" style="font-family: {selectedFontFamily}">{selectedFontFamily}</span>
         <ChevronDown class="ml-1 size-3 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent data-rich-text-toolbar-overlay style={`zoom: ${scaleMultiplier}`} class="w-40 p-1" side="bottom" align="start">
+      <PopoverContent data-rich-text-toolbar-overlay class="w-40 p-1" side="bottom" align="start">
         <div class="flex flex-col">
           {#each fontFamilies as family}
             <button
@@ -99,7 +99,7 @@
       <span>{selectedFontSize} px</span>
       <ChevronDown class="size-3 text-muted-foreground" />
     </PopoverTrigger>
-    <PopoverContent data-rich-text-toolbar-overlay style={`zoom: ${scaleMultiplier}`} class="w-24 p-1" side="bottom" align="start">
+    <PopoverContent data-rich-text-toolbar-overlay class="w-24 p-1" side="bottom" align="start">
       <div class="flex max-h-56 flex-col overflow-y-auto">
         {#each sizes as size}
           <button
@@ -190,7 +190,7 @@
       disabled={disabled || !formatting}
       onmousedown={(event) => event.preventDefault()}
     />
-    <PopoverContent data-rich-text-toolbar-overlay style={`zoom: ${scaleMultiplier}`} class="w-64 p-3" side="bottom" align="start">
+    <PopoverContent data-rich-text-toolbar-overlay class="w-64 p-3" side="bottom" align="start">
       <div class="mb-2 flex items-center justify-between">
         <span class="text-xs font-medium">Couleur du texte</span>
         <span class="font-mono text-[10px] text-muted-foreground">{selectedColor.toUpperCase()}</span>
