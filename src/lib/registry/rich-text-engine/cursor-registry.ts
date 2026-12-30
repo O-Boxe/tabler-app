@@ -45,48 +45,79 @@ export class CursorRegistry {
   moveVertical(direction: -1 | 1) {
     if (!this.cursor) return null;
     const current = this.cursor;
-    const index = this.lines.indexOf(current.lineId);
-    const targetLine = this.lines.all()[index + direction];
-    if (!targetLine) return this.get();
+    const currentGeometry = this.geometry.measureCaret(
+      current.segmentId,
+      current.offset,
+      current.affinity
+    );
+    if (!currentGeometry) return this.get();
 
-    const x = current.preferredX ?? this.geometry.measureCaret(current.segmentId, current.offset)?.left ?? 0;
-    let best: TextPoint | null = null;
-    let distance = Infinity;
-    for (const id of targetLine.segmentIds) {
-      const segment = this.segments.get(id);
-      if (!segment) continue;
+    const preferredX = current.preferredX ?? currentGeometry.left;
+    const rows: Array<{ top: number; points: Array<{ point: TextPoint; left: number }> }> = [];
 
-      // Atomic segments can only be entered at either edge.
-      const offsets = segment.atomic
-        ? (segment.text.length > 0 ? [0, segment.text.length] : [0])
-        : null;
+    // A single logical line may occupy multiple visual rows. Enumerate real
+    // caret stops and group them by their rendered vertical position.
+    for (const line of this.lines.all()) {
+      for (const id of line.segmentIds) {
+        const segment = this.segments.get(id);
+        if (!segment) continue;
 
-      const consider = (offset: number) => {
-        const measured = this.geometry.measureCaret(id, offset);
-        if (measured && Math.abs(measured.left - x) < distance) {
-          distance = Math.abs(measured.left - x);
-          best = { lineId: targetLine.id, segmentId: id, offset, affinity: "forward" };
+        const consider = (offset: number, affinity: "forward" | "backward") => {
+          const measured = this.geometry.measureCaret(id, offset, affinity);
+          if (!measured) return;
+          let row = rows.find((candidate) => Math.abs(candidate.top - measured.top) <= 2);
+          if (!row) {
+            row = { top: measured.top, points: [] };
+            rows.push(row);
+          }
+          row.points.push({
+            point: { lineId: line.id, segmentId: id, offset, affinity },
+            left: measured.left
+          });
+        };
+
+        if (segment.atomic) {
+          consider(0, "forward");
+          if (segment.text.length > 0) consider(segment.text.length, "backward");
+          continue;
         }
-      };
 
-      if (offsets) {
-        for (const offset of offsets) consider(offset);
-        continue;
-      }
-
-      // Always evaluate offset 0, including empty segments, then stop at
-      // the end. nextOffset("") is 0, so a conventional while loop would
-      // otherwise never terminate for an empty segment.
-      let offset = 0;
-      while (true) {
-        consider(offset);
-        if (offset >= segment.text.length) break;
-        const next = this.nextOffset(segment.text, offset);
-        if (next <= offset) break;
-        offset = next;
+        let offset = 0;
+        while (true) {
+          consider(offset, offset === 0 ? "forward" : "backward");
+          // At a soft-wrap boundary, the same character offset can represent
+          // the end of the previous visual row or the start of the next one.
+          if (offset > 0 && offset < segment.text.length) consider(offset, "forward");
+          if (offset >= segment.text.length) break;
+          const next = this.nextOffset(segment.text, offset);
+          if (next <= offset) break;
+          offset = next;
+        }
       }
     }
-    return best ? this.set(best, x) : this.get();
+
+    rows.sort((a, b) => a.top - b.top);
+    const currentRowIndex = rows.findIndex((row) =>
+      row.points.some(({ point }) =>
+        point.lineId === current.lineId &&
+        point.segmentId === current.segmentId &&
+        point.offset === current.offset &&
+        point.affinity === current.affinity
+      )
+    );
+    const targetRow = rows[currentRowIndex + direction];
+    if (!targetRow) return this.get();
+
+    let best: TextPoint | null = null;
+    let distance = Infinity;
+    for (const candidate of targetRow.points) {
+      const nextDistance = Math.abs(candidate.left - preferredX);
+      if (nextDistance < distance) {
+        distance = nextDistance;
+        best = candidate.point;
+      }
+    }
+    return best ? this.set(best, preferredX) : this.get();
   }
 
   moveToLineBoundary(end = false) {
