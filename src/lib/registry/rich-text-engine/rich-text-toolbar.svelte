@@ -7,16 +7,38 @@
     SelectTrigger,
     SelectValue
   } from "$lib/components/ui/select";
+  import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger
+  } from "$lib/components/ui/popover";
+  import ColorPicker from "$lib/registry/pdf-editor/components/color-picker/color-picker.svelte";
 
   interface Props {
-    formatting: { bold: boolean | null; italic: boolean | null; underline: boolean | null; fontSize: string | number | null } | null;
+    formatting: {
+      bold: boolean | null;
+      italic: boolean | null;
+      underline: boolean | null;
+      fontSize: string | number | null;
+      color: string | null;
+    } | null;
     disabled: boolean;
     onToggleStyle: (style: "bold" | "italic" | "underline") => void;
     onFontSizeChange: (size: string | number) => void;
+    onTextColorChange: (color: string) => void;
   }
 
-  let { formatting, disabled, onToggleStyle, onFontSizeChange }: Props = $props();
+  let {
+    formatting,
+    disabled,
+    onToggleStyle,
+    onFontSizeChange,
+    onTextColorChange
+  }: Props = $props();
+
   const sizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72];
+  let colorPopoverOpen = $state(false);
+  const selectedColor = $derived(formatting?.color ?? "#000000");
 </script>
 
 <div class="flex w-fit max-w-full items-center gap-1 rounded-lg border bg-background p-1" role="toolbar" aria-label="Mise en forme du texte">
@@ -68,4 +90,31 @@
     onmousedown={(event) => event.preventDefault()}
     onclick={() => onToggleStyle("underline")}
   ><span class="underline underline-offset-2">U</span></Button>
+  <div class="mx-1 h-5 w-px bg-border"></div>
+  <Popover bind:open={colorPopoverOpen}>
+    <PopoverTrigger>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        class="relative"
+        aria-label="Couleur du texte"
+        disabled={disabled || !formatting}
+        onmousedown={(event) => event.preventDefault()}
+      >
+        <span class="flex size-4 items-center justify-center rounded-sm border border-border text-[11px] font-semibold">A</span>
+        <span
+          class="absolute bottom-1 left-1/2 h-1 w-4 -translate-x-1/2 rounded-full border border-black/10"
+          style="background-color: {selectedColor}"
+        ></span>
+      </Button>
+    </PopoverTrigger>
+    <PopoverContent class="w-64 p-3" side="bottom" align="start">
+      <div class="mb-2 flex items-center justify-between">
+        <span class="text-xs font-medium">Couleur du texte</span>
+        <span class="font-mono text-[10px] text-muted-foreground">{selectedColor.toUpperCase()}</span>
+      </div>
+      <ColorPicker value={selectedColor} onValueChange={onTextColorChange} />
+    </PopoverContent>
+  </Popover>
 </div>
