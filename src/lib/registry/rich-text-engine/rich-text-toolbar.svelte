@@ -92,23 +92,13 @@
   ><span class="underline underline-offset-2">U</span></Button>
   <div class="mx-1 h-5 w-px bg-border"></div>
   <Popover bind:open={colorPopoverOpen}>
-    <PopoverTrigger>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        class="relative"
-        aria-label="Couleur du texte"
-        disabled={disabled || !formatting}
-        onmousedown={(event) => event.preventDefault()}
-      >
-        <span class="flex size-4 items-center justify-center rounded-sm border border-border text-[11px] font-semibold">A</span>
-        <span
-          class="absolute bottom-1 left-1/2 h-1 w-4 -translate-x-1/2 rounded-full border border-black/10"
-          style="background-color: {selectedColor}"
-        ></span>
-      </Button>
-    </PopoverTrigger>
+    <PopoverTrigger
+      class="text-color-trigger relative inline-flex size-8 items-center justify-center rounded-md text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+      style="--text-color: {selectedColor}"
+      aria-label="Couleur du texte"
+      disabled={disabled || !formatting}
+      onmousedown={(event) => event.preventDefault()}
+    />
     <PopoverContent class="w-64 p-3" side="bottom" align="start">
       <div class="mb-2 flex items-center justify-between">
         <span class="text-xs font-medium">Couleur du texte</span>
@@ -118,3 +108,22 @@
     </PopoverContent>
   </Popover>
 </div>
+
+<style>
+  :global(.text-color-trigger::before) {
+    content: "A";
+  }
+
+  :global(.text-color-trigger::after) {
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    width: 16px;
+    height: 3px;
+    border: 1px solid rgb(0 0 0 / 12%);
+    border-radius: 9999px;
+    background: var(--text-color);
+    content: "";
+    transform: translateX(-50%);
+  }
+</style>
