@@ -67,6 +67,10 @@
 	} | null>(null);
 
 	const isSettings = $derived(mode === 'settings');
+	function isActive(kind: 'table' | 'sheet', uuid: string) {
+		const target = localizeHref(`${path.home}/${kind === 'table' ? 'tables' : 'dashboards'}/${uuid}`);
+		return page.url.pathname.replace(/\\/$/, '') === target.replace(/\\/$/, '');
+	}
 	const groupedTables = $derived(
 		new Set($contents.flatMap((c) => c.tables.map((t) => t.table_uuid)))
 	);
@@ -667,13 +671,13 @@
 								ondragover={(e) => showEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
 								ondragleave={(e) => clearEntryDropIndicator(e, group.uuid, entry.kind, entry.uuid)}
 								ondrop={(e) => dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
-								class={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/10' : 'border-b-2 border-b-primary bg-primary/10') : 'border-y-2 border-transparent'}`}
+								class={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${isActive(entry.kind, entry.uuid) ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground' : ''} ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/10' : 'border-b-2 border-b-primary bg-primary/10') : 'border-y-2 border-transparent'}`}
 							>
 								<GripVertical class="size-4 shrink-0 cursor-grab text-muted-foreground" />
 								{#if table && !$hidden.some((h) => h.uuid === table.uuid)}
 									<Database class="size-4 shrink-0" /><a
 										class="min-w-0 flex-1 truncate"
-										href={localizeHref(`${path.home}/tables/${table.uuid}`)} aria-current={page.url.pathname.endsWith('/tables/' + table.uuid) ? 'page' : undefined}>{table.plural_name}</a
+										href={localizeHref(`${path.home}/tables/${table.uuid}`)} aria-current={isActive('table', table.uuid) ? 'page' : undefined}>{table.plural_name}</a
 									>
 									<Button
 										size="icon"
@@ -684,7 +688,7 @@
 								{:else if sheet}
 									<LayoutDashboard class="size-4 shrink-0" /><a
 										class="min-w-0 flex-1 truncate"
-										href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)} aria-current={page.url.pathname.endsWith('/dashboards/' + sheet.uuid) ? 'page' : undefined}>{sheet.name}</a
+										href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)} aria-current={isActive('sheet', sheet.uuid) ? 'page' : undefined}>{sheet.name}</a
 									>
 								{/if}
 							</div>
@@ -790,7 +794,7 @@
 																	ondrop={(e) =>
 																		dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
 																	{...props}
-																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${page.url.pathname.endsWith((entry.kind === 'table' ? '/tables/' : '/dashboards/') + entry.uuid) ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground' : ''} ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-primary ring-inset' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-primary ring-inset') : 'border-y-2 border-transparent'}`}
+																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${isActive(entry.kind, entry.uuid) ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground' : ''} ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-primary ring-inset' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-primary ring-inset') : 'border-y-2 border-transparent'}`}
 																>
 																	{#if editMode}<GripVertical
 																			class="size-3.5 shrink-0 cursor-grab text-muted-foreground"
@@ -822,7 +826,7 @@
 																	ondrop={(e) =>
 																		dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
 																	{...props}
-																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-primary ring-inset' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-primary ring-inset') : 'border-y-2 border-transparent'}`}
+																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${isActive(entry.kind, entry.uuid) ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground' : ''} ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-primary ring-inset' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-primary ring-inset') : 'border-y-2 border-transparent'}`}
 																>
 																	{#if editMode}<GripVertical
 																			class="size-3.5 shrink-0 cursor-grab text-muted-foreground"
@@ -861,7 +865,7 @@
 								dragging = null;
 								dropTarget = null;
 							}}
-							class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+							class={`flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${isActive('table', table.uuid) ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground' : ''}`}
 						>
 							{#if isSettings || editMode}<GripVertical
 									class="size-4 cursor-grab text-muted-foreground"
@@ -885,7 +889,7 @@
 								dragging = null;
 								dropTarget = null;
 							}}
-							class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+							class={`flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${isActive('sheet', sheet.uuid) ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground' : ''}`}
 						>
 							<GripVertical class="size-4 cursor-grab text-muted-foreground" /><LayoutDashboard
 								class="size-4"
@@ -920,7 +924,7 @@
 										dragging = null;
 										dropTarget = null;
 									}}
-									class="flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent"
+									class={`flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent ${isActive('table', table.uuid) ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground' : ''}`}
 								>
 									{#if editMode}<GripVertical
 											class="size-3.5 cursor-grab text-muted-foreground"
@@ -941,7 +945,7 @@
 										dragging = null;
 										dropTarget = null;
 									}}
-									class="flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent"
+									class={`flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent ${isActive('sheet', sheet.uuid) ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground' : ''}`}
 								>
 									{#if editMode}<GripVertical
 											class="size-3.5 cursor-grab text-muted-foreground"
