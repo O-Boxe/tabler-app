@@ -14,11 +14,9 @@
 		notifyPdfTextEditorToolbarChange
 	} from './text-editor-bridge';
 	import PdfRichTextEditingView from './pdf-rich-text-editing-view.svelte';
-	import { renderPdfTextEditorHtml } from './text-editor-dom';
 
 	let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
 	let host = $state<HTMLDivElement>();
-	let skipNextExternalSync = false;
 	let isEditing = $state(false);
 	let interactionsDisabled = false;
 	let preservedNativeRange: Range | null = null;
@@ -76,7 +74,6 @@
 		const pending = pendingPdfText;
 		pendingPdfText = null;
 		if (!pending) return;
-		skipNextExternalSync = true;
 		repository.updateProps(id, {
 			textSegments: pending,
 			content: getPdfTextContent(pending)
@@ -117,26 +114,6 @@
 
 	function handleSelectionChange() {
 		notifyPdfTextEditorSelectionChange(id);
-	}
-
-	function placeCaretAtPoint(event: MouseEvent) {
-		const position = document.caretPositionFromPoint?.(event.clientX, event.clientY);
-		if (position && editor?.contains(position.offsetNode)) {
-			const range = document.createRange();
-			range.setStart(position.offsetNode, position.offset);
-			range.collapse(true);
-			const selection = window.getSelection();
-			selection?.removeAllRanges();
-			selection?.addRange(range);
-			return;
-		}
-
-		const range = document.caretRangeFromPoint?.(event.clientX, event.clientY);
-		if (range && editor?.contains(range.startContainer)) {
-			const selection = window.getSelection();
-			selection?.removeAllRanges();
-			selection?.addRange(range);
-		}
 	}
 
 	function handleDoubleClick(event: MouseEvent) {
@@ -252,18 +229,6 @@
 			: createPdfTextSegmentsFromContent(String(component?.props.content ?? 'Texte'), variables);
 		return resolvePdfVariablePreview(segments, variables);
 	});
-	$effect(() => {
-		const target = editor;
-		const segments = textSegments;
-		if (!target) return;
-		if (skipNextExternalSync) {
-			skipNextExternalSync = false;
-			return;
-		}
-		const html = renderPdfTextEditorHtml(segments, 'var(--px)');
-		if (target.innerHTML !== html) target.innerHTML = html;
-	});
-
 	const textAlign = $derived(String(component?.props.textAlign ?? 'left'));
 	const color = $derived(String(component?.props.color ?? '#111827'));
 	const paddingBlockStart = $derived(
