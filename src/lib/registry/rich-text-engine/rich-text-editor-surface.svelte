@@ -53,6 +53,8 @@
   let composing = false;
   let caretPosition = $state<{ left: number; top: number; height: number; color: string } | null>(null);
   let formatting = $state<RichTextFormattingState | null>(null);
+  // Keep the logical range while focus moves from the editor to an external toolbar.
+  let preservedToolbarSelection: SelectionState | null = null;
   let surfaceElement: HTMLDivElement;
   let toolbarElement: HTMLDivElement;
   let toolbarPosition = $state<{ top: number; left: number } | null>(null);
@@ -241,6 +243,10 @@
     revision += 1;
     onCursorChange(editor.cursor.get());
     onSelectionChange(editor.selection.get());
+    const currentSelection = editor.selection.get();
+    if (currentSelection && !currentSelection.collapsed) {
+      preservedToolbarSelection = currentSelection;
+    }
     formatting = editor.getSelectionFormatting();
     if (emit) onChange(snapshot(), editor.getText());
   }
@@ -375,6 +381,15 @@
     restoreEditorFocus = true
   ) {
     if (disabled) return;
+    // A toolbar click can make the browser collapse its native selection even
+    // though the user still intends to format the previously selected text.
+    if (!editor.selection.isActive() && preservedToolbarSelection) {
+      const { anchor, focus } = preservedToolbarSelection;
+      if (editor.segments.get(anchor.segmentId) && editor.segments.get(focus.segmentId)) {
+        editor.selection.set(anchor, focus);
+        editor.cursor.set(focus);
+      }
+    }
     const before = snapshot();
     if (!editor.formatSelection(patch)) return;
     commitHistory(before);
@@ -583,6 +598,8 @@
 
   async function handlePointerDown(event: PointerEvent) {
     if (disabled || event.button !== 0) return;
+    // A fresh pointer interaction in the editor supersedes the old toolbar range.
+    preservedToolbarSelection = null;
     toolbarVisible = false;
     if (editor.handlePointerDown(event)) {
       event.preventDefault();
