@@ -255,6 +255,17 @@
     }
   }
 
+  async function handleCompositionEnd(event: CompositionEvent) {
+    composing = false;
+    if (event.data) {
+      editor.insertText(event.data);
+      refresh();
+      await tick();
+      bindRenderedElements();
+      syncNativeSelection();
+    }
+  }
+
   function handlePointerUp() { editor.handlePointerUp(); }
   function handlePointerCancel() { editor.handlePointerUp(); }
 
@@ -286,13 +297,14 @@
   onCopy={handleCopy}
   onCut={handleCut}
   onCompositionStart={() => { composing = true; }}
-  onCompositionEnd={() => { composing = false; }}
+  onCompositionEnd={handleCompositionEnd}
 >
   {#each rows as row (row.line.id)}
     <div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id}>
       {#each row.segments as segment (segment.id)}
         <span
-          class="rich-text-segment"
+          class={["rich-text-segment", ...segment.classes].join(" ")}
+          {...segment.attributes}
           bind:this={segment.element}
           data-segment-id={segment.id}
           data-atomic={segment.atomic ? "true" : undefined}
