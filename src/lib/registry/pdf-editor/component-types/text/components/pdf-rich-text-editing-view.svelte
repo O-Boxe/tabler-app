@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { RichTextEditorSurface } from "#lib/registry/rich-text-engine";
-  import type { TextSegmentInput } from "#lib/registry/rich-text-engine";
+  import type { RichTextToolbarProps, TextSegmentInput } from "#lib/registry/rich-text-engine";
   import {
     normalizePdfTextSegments,
     type PdfRichTextSegment
@@ -13,10 +13,11 @@
     scaleMultiplier?: string | number;
     class?: string;
     onChange: (value: PdfRichTextSegment[]) => void;
+    onToolbarPropsChange: (props: RichTextToolbarProps | null) => void;
     onExit: () => void;
   }
 
-  let { value, style = "", scaleMultiplier = 1, class: className = "", onChange, onExit }: Props = $props();
+  let { value, style = "", scaleMultiplier = 1, class: className = "", onChange, onToolbarPropsChange, onExit }: Props = $props();
   let root: HTMLDivElement;
   let skipNextIncomingSync = false;
   let engineContent = $state.raw<TextSegmentInput[]>(toEngineSegments(value));
@@ -80,6 +81,8 @@
     style="width: 100%; min-height: 100%;"
     {scaleMultiplier}
     ariaLabel="Texte du document"
+    showToolbar={false}
+    onToolbarPropsChange={onToolbarPropsChange}
     onChange={handleChange}
   />
 </div>
