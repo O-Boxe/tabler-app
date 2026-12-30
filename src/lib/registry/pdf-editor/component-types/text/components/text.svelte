@@ -272,6 +272,12 @@
 			.filter((size) => Number.isFinite(size) && size > 0);
 		return segmentSizes.length > 0 ? Math.max(...segmentSizes) : 14;
 	});
+	const lineHeight = $derived.by(() => {
+		const segmentLineHeights = textSegments
+			.map((segment) => Number(segment.style.lineHeight ?? segment.style.fontSize))
+			.filter((height) => Number.isFinite(height) && height > 0);
+		return segmentLineHeights.length > 0 ? Math.max(...segmentLineHeights) : fontSize;
+	});
 	const textAlign = $derived(String(component?.props.textAlign ?? 'left'));
 	const color = $derived(String(component?.props.color ?? '#111827'));
 	const paddingBlockStart = $derived(
