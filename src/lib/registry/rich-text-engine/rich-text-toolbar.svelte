@@ -15,12 +15,14 @@
       underline: boolean | null;
       strikethrough: boolean | null;
       fontSize: string | number | null;
+      fontFamily: string | null;
       color: string | null;
     } | null;
     disabled: boolean;
     onToggleStyle: (style: "bold" | "italic" | "underline" | "strikethrough") => void;
     onClearFormatting: () => void;
     onFontSizeChange: (size: string | number) => void;
+    onFontFamilyChange: (family: string) => void;
     onTextColorChange: (color: string) => void;
   }
 
@@ -30,17 +32,59 @@
     onToggleStyle,
     onClearFormatting,
     onFontSizeChange,
+    onFontFamilyChange,
     onTextColorChange
   }: Props = $props();
 
   const sizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72];
-  let activePopover = $state<"font-size" | "color" | null>(null);
+  const fontFamilies = ["Arial", "Inter", "Georgia", "Times New Roman", "Courier New", "Verdana"];
+  let activePopover = $state<"font-family" | "font-size" | "color" | null>(null);
   const selectedColor = $derived(formatting?.color ?? "#000000");
   const selectedFontSize = $derived(String(Number.parseFloat(String(formatting?.fontSize ?? 16)) || 16));
+  const selectedFontFamily = $derived(formatting?.fontFamily ?? "Arial");
 </script>
 
 <div class="flex w-fit max-w-full items-center gap-0.5 rounded-md border bg-background p-1" role="toolbar" aria-label="Mise en forme du texte">
-  <Popover
+  <div class="flex items-center gap-0.5">
+    <Popover
+      open={activePopover === "font-family"}
+      onOpenChange={(open) => { activePopover = open ? "font-family" : null; }}
+    >
+      <PopoverTrigger
+        class="inline-flex h-6 w-[142px] items-center justify-between rounded-sm border-0 bg-transparent px-2 text-xs shadow-none outline-none hover:bg-muted focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50"
+        disabled={disabled || !formatting}
+        aria-label="Police de caractères"
+        data-rich-text-toolbar-overlay
+      >
+        <span class="truncate" style="font-family: {selectedFontFamily}">{selectedFontFamily}</span>
+        <ChevronDown class="ml-1 size-3 shrink-0 text-muted-foreground" />
+      </PopoverTrigger>
+      <PopoverContent data-rich-text-toolbar-overlay class="w-40 p-1" side="bottom" align="start">
+        <div class="flex flex-col">
+          {#each fontFamilies as family}
+            <button
+              type="button"
+              class="flex h-8 items-center justify-between rounded-sm px-2 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+              class:bg-accent={selectedFontFamily === family}
+              aria-pressed={selectedFontFamily === family}
+              style="font-family: {family}"
+              onclick={() => {
+                onFontFamilyChange(family);
+                activePopover = null;
+              }}
+            >
+              <span>{family}</span>
+              {#if selectedFontFamily === family}
+                <span class="text-xs text-muted-foreground">✓</span>
+              {/if}
+            </button>
+          {/each}
+        </div>
+      </PopoverContent>
+    </Popover>
+  </div>
+  <div class="mx-0.5 h-4 w-px bg-border"></div>
+    <Popover
     open={activePopover === "font-size"}
     onOpenChange={(open) => { activePopover = open ? "font-size" : null; }}
   >
