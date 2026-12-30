@@ -128,6 +128,23 @@
     </PopoverContent>
   </Popover>
   <div class={orientation === "vertical" ? "my-0.5 h-px w-full bg-border" : "mx-0.5 h-4 w-px bg-border"}></div>
+  <label class={orientation === "vertical" ? "flex h-7 w-full items-center justify-between gap-2 rounded-sm px-2 text-xs text-muted-foreground" : "flex h-6 items-center gap-1 rounded-sm px-1 text-xs text-muted-foreground"} title="Hauteur de ligne">
+    <span class="shrink-0">Interligne</span>
+    <input
+      type="number"
+      min="1"
+      max="200"
+      step="0.5"
+      value={selectedLineHeight}
+      aria-label="Hauteur de ligne en pixels"
+      disabled={disabled}
+      class="h-6 w-[54px] min-w-0 rounded-sm border border-input bg-background px-1 text-center text-xs text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+      onpointerdown={(event) => event.stopPropagation()}
+      onchange={(event) => onLineHeightChange(event.currentTarget.value)}
+    />
+    <span>px</span>
+  </label>
+  <div class={orientation === "vertical" ? "my-0.5 h-px w-full bg-border" : "mx-0.5 h-4 w-px bg-border"}></div>
   <div class={orientation === "vertical" ? "flex w-full items-center justify-between gap-1" : "contents"}>
   <Button
     type="button"
