@@ -241,6 +241,7 @@
 </script>
 
 {#if component}
+	<div class="pdf-rich-text-host" style="position: relative; width: 100%;">
 	<div
 		{...normalInteractionProps}
 		{...editingInteractionProps}
@@ -278,7 +279,7 @@
 		style:border-start-end-radius={px(borderStartEndRadius)}
 		style:border-end-start-radius={px(borderEndStartRadius)}
 		style:border-end-end-radius={px(borderEndEndRadius)}
-		style:display={isEditing ? 'none' : undefined}
+		style:visibility={isEditing ? 'hidden' : undefined}
 	></div>
 	{#if isEditing}
 		<PdfRichTextEditingView
@@ -288,6 +289,7 @@
 			onExit={stopEditing}
 		/>
 	{/if}
+	</div>
 {/if}
 
 <style>
