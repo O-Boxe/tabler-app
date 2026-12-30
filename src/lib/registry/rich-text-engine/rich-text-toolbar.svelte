@@ -55,7 +55,7 @@
     <SelectTrigger class="h-6! w-[72px] rounded-sm border-0 bg-transparent px-2 text-xs shadow-none hover:bg-muted focus:ring-0">
       <SelectValue />
     </SelectTrigger>
-    <SelectContent>
+    <SelectContent data-rich-text-toolbar-overlay>
       {#each sizes as size}
         <SelectItem value={String(size)}>{size} px</SelectItem>
       {/each}
@@ -127,7 +127,7 @@
       disabled={disabled || !formatting}
       onmousedown={(event) => event.preventDefault()}
     />
-    <PopoverContent class="w-64 p-3" side="bottom" align="start">
+    <PopoverContent data-rich-text-toolbar-overlay class="w-64 p-3" side="bottom" align="start">
       <div class="mb-2 flex items-center justify-between">
         <span class="text-xs font-medium">Couleur du texte</span>
         <span class="font-mono text-[10px] text-muted-foreground">{selectedColor.toUpperCase()}</span>
