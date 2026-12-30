@@ -379,14 +379,28 @@
   }
 
   function onClearFormatting() {
-    void applyFormatting({
-      fontWeight: undefined,
-      fontStyle: undefined,
-      textDecoration: undefined,
-      textDecorationLine: undefined,
-      fontSize: undefined,
-      color: undefined
-    });
+    const range = editor.selection.getOrderedRange();
+    if (!range) return;
+    const lines = editor.lines.all();
+    const firstLine = editor.lines.indexOf(range.start.lineId);
+    const lastLine = editor.lines.indexOf(range.end.lineId);
+    const styleKeys = new Set<string>();
+    for (let lineIndex = firstLine; lineIndex <= lastLine; lineIndex += 1) {
+      const line = lines[lineIndex];
+      if (!line) continue;
+      const from = lineIndex === firstLine ? line.segmentIds.indexOf(range.start.segmentId) : 0;
+      const to = lineIndex === lastLine ? line.segmentIds.indexOf(range.end.segmentId) : line.segmentIds.length - 1;
+      for (let index = from; index <= to; index += 1) {
+        const segment = editor.segments.get(line.segmentIds[index] ?? "");
+        if (!segment || segment.atomic) continue;
+        const start = lineIndex === firstLine && index === from ? range.start.offset : 0;
+        const end = lineIndex === lastLine && index === to ? range.end.offset : segment.text.length;
+        if (end <= start) continue;
+        Object.keys(segment.style).forEach((key) => styleKeys.add(key));
+      }
+    }
+    const patch = Object.fromEntries([...styleKeys].map((key) => [key, undefined]));
+    if (styleKeys.size) void applyFormatting(patch);
   }
 
   function onFontSizeChange(size: string | number) {
