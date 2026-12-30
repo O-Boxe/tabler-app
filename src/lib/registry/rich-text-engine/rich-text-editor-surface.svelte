@@ -5,9 +5,9 @@
   import { RichTextEditorRegistry } from "./editor-registry";
   import type { EditorOptions, TextSegment, TextSegmentInput, TextLine, CursorState, SelectionState, TextPoint } from "./types";
 
-  export interface RichTextFormattingState { bold: boolean | null; italic: boolean | null; underline: boolean | null; strikethrough: boolean | null; fontSize: string | number | null; lineHeight: string | number | null; fontFamily: string | null; color: string | null; }
+  export interface RichTextFormattingState { bold: boolean | null; italic: boolean | null; underline: boolean | null; strikethrough: boolean | null; fontSize: string | number | null; fontFamily: string | null; color: string | null; }
 
-  export interface RichTextToolbarProps { formatting: RichTextFormattingState | null; disabled: boolean; onToggleStyle: (style: "bold" | "italic" | "underline" | "strikethrough") => void; onClearFormatting: () => void; onFontSizeChange: (size: string | number) => void; onLineHeightChange: (height: string | number) => void; onFontFamilyChange: (family: string) => void; onTextColorChange: (color: string) => void; }
+  export interface RichTextToolbarProps { formatting: RichTextFormattingState | null; disabled: boolean; onToggleStyle: (style: "bold" | "italic" | "underline" | "strikethrough") => void; onClearFormatting: () => void; onFontSizeChange: (size: string | number) => void; onFontFamilyChange: (family: string) => void; onTextColorChange: (color: string) => void; }
 
   export interface RichTextSelectionRetention {
     capture: () => void;
@@ -69,7 +69,7 @@
   let toolbarElement: HTMLDivElement;
   let toolbarPosition = $state<{ top: number; left: number } | null>(null);
   let toolbarVisible = $state(false);
-  const toolbarProps = $derived({ formatting, disabled, onToggleStyle, onClearFormatting, onFontSizeChange, onLineHeightChange, onFontFamilyChange, onTextColorChange });
+  const toolbarProps = $derived({ formatting, disabled, onToggleStyle, onClearFormatting, onFontSizeChange, onFontFamilyChange, onTextColorChange });
 
   // Allows consumers to render the same editor-bound toolbar anywhere in
   // their own layout instead of using the built-in floating selection bar.
@@ -145,18 +145,6 @@
     );
   }
 
-  function getLogicalDimension(value: unknown, fallback: number): number {
-    if (typeof value === "number" && Number.isFinite(value) && value > 0) return value;
-    if (typeof value === "string") {
-      const match = value.trim().match(/^([0-9]*\.?[0-9]+)(px|pt)?$/i);
-      if (match) {
-        const amount = Number(match[1]);
-        return match[2]?.toLowerCase() === "pt" ? amount * (96 / 72) : amount;
-      }
-    }
-    return fallback;
-  }
-
   function getSegmentFontSize(segment: TextSegment): number {
     const value = segment.style.fontSize;
     if (typeof value === "number" && Number.isFinite(value) && value > 0) return value;
@@ -177,7 +165,7 @@
     "boxFlex", "columnCount", "fillOpacity", "flex", "flexGrow", "flexShrink",
     "floodOpacity", "fontWeight", "gridArea", "gridColumn", "gridColumnEnd",
     "gridColumnSpan", "gridColumnStart", "gridRow", "gridRowEnd", "gridRowSpan",
-    "gridRowStart", "lineHeight", "opacity", "order", "orphans", "scale",
+    "gridRowStart", "opacity", "order", "orphans", "scale",
     "stopOpacity", "strokeDasharray", "strokeDashoffset", "strokeMiterlimit",
     "strokeOpacity", "strokeWidth", "tabSize", "widows", "zIndex", "zoom"
   ]);
@@ -197,9 +185,8 @@
         ? key
         : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
       let cssValue: string;
-      if (key === "lineHeight") {
-        cssValue = typeof value === "number" ? scaledPx(value) : scaleCssValue(String(value));
-      } else if (key.startsWith("--") || unitlessCssProperties.has(key)) {
+      if (key === "lineHeight") return [];
+      if (key.startsWith("--") || unitlessCssProperties.has(key)) {
         // Unitless line-height values are ratios, but explicit pixel dimensions
         // must still follow the editor scale.
         cssValue = typeof value === "string" && /-?(?:\d+\.?\d*|\.\d+)px\b/i.test(value)
@@ -270,12 +257,9 @@
   function refresh(emit = true) {
     rows = editor.lines.all().map((line) => {
       const segments = line.segmentIds.map((id) => editor.segments.get(id)).filter((item): item is TextSegment => !!item);
-      const maxLineHeight = segments.reduce((max, segment) => {
-        const fontSize = getSegmentFontSize(segment);
-        return Math.max(max, getLogicalDimension(segment.style.lineHeight, fontSize));
-      }, 0);
-      // Keep line height in logical px; scaledPx() applies the multiplier once.
-      editor.lines.setHeight(line.id, maxLineHeight > 0 ? maxLineHeight : defaultFontSize);
+      const maxFontSize = segments.reduce((max, segment) => Math.max(max, getSegmentFontSize(segment)), defaultFontSize);
+      // Keep the same unitless line-height ratio as the PDF renderer.
+      editor.lines.setHeight(line.id, maxFontSize * 1.2);
       return { line, segments };
     });
     revision += 1;
@@ -506,12 +490,6 @@
     const value = typeof size === "string" ? Number(size) : size;
     if (!Number.isFinite(value) || value <= 0) return;
     void applyFormatting({ fontSize: value });
-  }
-
-  function onLineHeightChange(height: string | number) {
-    const value = typeof height === "string" ? Number(height) : height;
-    if (!Number.isFinite(value) || value <= 0 || value > 200) return;
-    void applyFormatting({ lineHeight: value });
   }
 
   function onFontFamilyChange(family: string) {
