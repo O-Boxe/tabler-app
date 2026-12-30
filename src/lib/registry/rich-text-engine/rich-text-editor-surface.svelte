@@ -5,9 +5,9 @@
   import { RichTextEditorRegistry } from "./editor-registry";
   import type { EditorOptions, TextSegment, TextSegmentInput, TextLine, CursorState, SelectionState, TextPoint } from "./types";
 
-  export interface RichTextFormattingState { bold: boolean | null; italic: boolean | null; underline: boolean | null; fontSize: string | number | null; }
+  export interface RichTextFormattingState { bold: boolean | null; italic: boolean | null; underline: boolean | null; fontSize: string | number | null; color: string | null; }
 
-  export interface RichTextToolbarProps { formatting: RichTextFormattingState | null; disabled: boolean; onToggleStyle: (style: "bold" | "italic" | "underline") => void; onFontSizeChange: (size: string | number) => void; }
+  export interface RichTextToolbarProps { formatting: RichTextFormattingState | null; disabled: boolean; onToggleStyle: (style: "bold" | "italic" | "underline") => void; onFontSizeChange: (size: string | number) => void; onTextColorChange: (color: string) => void; }
 
   interface Props {
     content?: TextSegmentInput[];
@@ -49,7 +49,7 @@
   let composing = false;
   let caretPosition = $state<{ left: number; top: number; height: number } | null>(null);
   let formatting = $state<RichTextFormattingState | null>(null);
-  const toolbarProps = $derived({ formatting, disabled, onToggleStyle, onFontSizeChange });
+  const toolbarProps = $derived({ formatting, disabled, onToggleStyle, onFontSizeChange, onTextColorChange });
   const undoStack: TextSegmentInput[][] = [];
   const redoStack: TextSegmentInput[][] = [];
   const HISTORY_LIMIT = 100;
@@ -326,7 +326,7 @@
     void applyFormatting({ fontSize: value });
   }
 
-  function handleReady(element: HTMLDivElement) {
+  function onTextColorChange(color: string) {\n    if (!/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(color)) return;\n    void applyFormatting({ color });\n  }\n\n  function handleReady(element: HTMLDivElement) {
     editor.setRootElement(element);
   }
 
