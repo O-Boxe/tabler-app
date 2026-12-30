@@ -14,6 +14,7 @@
     options?: Partial<EditorOptions>;
     class?: string;
     style?: string;
+    scaleMultiplier?: string | number;
     disabled?: boolean;
     placeholder?: string;
     ariaLabel?: string;
@@ -29,6 +30,7 @@
     options = {},
     class: className = "",
     style = "",
+    scaleMultiplier = 1,
     disabled = false,
     placeholder,
     ariaLabel = "Éditeur de texte",
@@ -162,6 +164,10 @@
     "strokeOpacity", "strokeWidth", "tabSize", "widows", "zIndex", "zoom"
   ]);
 
+  function scaledPx(value: number): string {
+    return `calc(${value} * var(--rich-text-scale, 1) * 1px)`;
+  }
+
   function getSegmentStyle(segment: TextSegment): string {
     return Object.entries(segment.style).flatMap(([key, value]) => {
       if (value === null || value === undefined || value === false || value === "") return [];
@@ -170,7 +176,7 @@
         : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
       const cssValue = typeof value === "number" && value !== 0
         && !key.startsWith("--") && !unitlessCssProperties.has(key)
-        ? `${value}px`
+        ? scaledPx(value)
         : String(value);
       return [`${cssKey}:${cssValue}`];
     }).join(";");
@@ -617,7 +623,7 @@
   onDestroy(() => editor.destroy());
 </script>
 
-<div class="rich-text-surface" bind:this={surfaceElement}>
+<div class="rich-text-surface" bind:this={surfaceElement} style={`--rich-text-scale: ${scaleMultiplier}; ${style}`}>
   {#if showToolbar && formatting && toolbarVisible}
     <div
       class="rich-text-floating-toolbar"
@@ -653,7 +659,7 @@
     onCompositionEnd={handleCompositionEnd}
   >
     {#each rows as row (row.line.id)}
-      <div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id} style="min-height: {row.line.height}px; line-height: {row.line.height}px">
+      <div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id} style={`min-height: ${scaledPx(row.line.height)}; line-height: ${scaledPx(row.line.height)}`}>
         {#each row.segments as segment (segment.id)}
           <span
             class={["rich-text-segment", ...segment.classes].join(" ")}
@@ -668,7 +674,7 @@
       </div>
     {/each}
     {#if caretPosition}
-      <span class="rich-text-caret" aria-hidden="true" style="left:{caretPosition.left}px;top:{caretPosition.top}px;height:{caretPosition.height}px"></span>
+      <span class="rich-text-caret" aria-hidden="true" style={`left:${caretPosition.left}px;top:${caretPosition.top}px;height:${scaledPx(caretPosition.height)}`}></span>
     {/if}
   </RichTextEditor>
 </div>
@@ -679,15 +685,15 @@
   :global(.rich-text-editor) { min-height: 1.5em; user-select: text; }
   .rich-text-line {
     position: relative;
-    min-height: 16px;
-    line-height: 16px;
+    min-height: calc(16 * var(--rich-text-scale, 1) * 1px);
+    line-height: calc(16 * var(--rich-text-scale, 1) * 1px);
     white-space: pre;
   }
   .rich-text-segment { position: relative; white-space: pre; }
   .rich-text-caret {
     position: absolute;
     z-index: 2;
-    width: 1px;
+    width: calc(1 * var(--rich-text-scale, 1) * 1px);
     background: currentColor;
     pointer-events: none;
     animation: rich-text-blink 1s steps(2, start) infinite;
