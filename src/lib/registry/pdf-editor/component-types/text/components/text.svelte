@@ -95,11 +95,6 @@
 		handleSelectionChange();
 	}
 
-	function handleNativeDragStart(event: DragEvent) {
-		event.preventDefault();
-		event.stopPropagation();
-	}
-
 	$effect(() => {
 		const target = host;
 		if (!target) return;
@@ -129,21 +124,6 @@
 			host?.querySelector<HTMLElement>('.rich-text-editor')?.focus();
 			handleSelectionChange();
 		});
-	}
-
-	function handleEditingClick(event: MouseEvent) {
-		if (isEditing) {
-			event.stopPropagation();
-		}
-	}
-
-	function handleKeydown(event: KeyboardEvent) {
-		event.stopPropagation();
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			stopEditing();
-			host?.querySelector<HTMLElement>('.rich-text-editor')?.blur();
-		}
 	}
 
 	function handleOutsidePointerDown(event: PointerEvent) {
@@ -206,19 +186,6 @@
 	});
 
 	const normalInteractionProps = $derived(isEditing ? {} : restProps);
-	const editingInteractionProps = $derived(
-		isEditing
-			? {
-					onclick: handleEditingClick,
-					ondragstart: handleNativeDragStart,
-					onkeydown: handleKeydown,
-					onkeyup: handleSelectionChange,
-					onmouseup: handleSelectionChange,
-					onfocus: handleSelectionChange,
-					oninput: handleInput
-				}
-			: {}
-	);
 	const componentStore = repository.select(id);
 	const component = $derived($componentStore);
 	const variables = $derived((component?.variables ?? []) as PdfComponentVariable[]);
