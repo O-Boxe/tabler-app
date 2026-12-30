@@ -177,7 +177,7 @@
       if (value === null || value === undefined || value === false || value === "") return [];
       const cssKey = key.startsWith("--")
         ? key
-        : key.replace(/[A-Z]/g, (letter) => \`-\${letter.toLowerCase()}\`);
+        : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
       let cssValue: string;
       if (key.startsWith("--") || unitlessCssProperties.has(key)) {
         // Unitless line-height values are ratios, but explicit pixel dimensions
@@ -190,7 +190,7 @@
       } else {
         cssValue = typeof value === "string" ? scaleCssValue(value) : String(value);
       }
-      return [\`\${cssKey}:\${cssValue}\`];
+      return [`${cssKey}:${cssValue}`];
     }).join(";");
   }
 
