@@ -193,20 +193,46 @@ export class CursorRegistry {
 
   private word(direction: -1 | 1) {
     if (!this.cursor) return null;
-    const isWord = (value: string) => /[\p{L}\p{N}_]/u.test(value);
+    const isWord = (value: string) => /[\\p{L}\\p{N}_]/u.test(value);
     const readAdjacent = () => direction < 0 ? this.characterBefore() : this.characterAfter();
+    const move = () => {
+      const before = this.cursor;
+      const moved = this.horizontal(direction);
+      const after = this.cursor;
+      return !!moved && !!after && !!before && (
+        before.lineId !== after.lineId ||
+        before.segmentId !== after.segmentId ||
+        before.offset !== after.offset
+      );
+    };
+
+    // Atomic segments are indivisible tokens, not separators. Consume one
+    // token at a time and stop so word navigation cannot loop on its edges.
+    let value = readAdjacent();
+    if (value === "\\uFFFC") {
+      move();
+      return this.get();
+    }
 
     // Ctrl/Cmd + Left skips separators, then the preceding word.
     // Ctrl/Cmd + Right skips the current word, then following separators.
-    let value = readAdjacent();
     while (value !== null && !isWord(value)) {
-      this.horizontal(direction);
+      if (!move()) break;
       value = readAdjacent();
+      if (value === "\\uFFFC") {
+        move();
+        return this.get();
+      }
     }
     while (value !== null && isWord(value)) {
-      this.horizontal(direction);
+      if (!move()) break;
       value = readAdjacent();
+      if (value === "\\uFFFC") {
+        move();
+        break;
+      }
     }
+
     const current = this.cursor;
     return current ? this.set({
       lineId: current.lineId,
