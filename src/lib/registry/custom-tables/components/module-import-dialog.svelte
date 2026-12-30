@@ -6,6 +6,7 @@
 	import ModuleImportTablePreviewCard from './module-import-table-preview-card.svelte';
 	import ModuleImportConfigurationStep from './module-import-configuration-step.svelte';
 	import ModuleImportTableTestCard from './module-import-table-test-card.svelte';
+	import { registerCustomTables } from '../custom-tables-registry';
 
 	type PreviewAction = 'create' | 'update' | 'unchanged' | 'ignored';
 	type FieldPreview = { original_field_uuid: string; target_field_uuid: string | null; name: string; action: PreviewAction };
@@ -109,6 +110,7 @@
 				throw new Error('L’import définitif a échoué.');
 			importResult = result;
 			step = 'done';
+            await registerCustomTables()
 		} catch (requestError) {
 			error = errorMessage(requestError, 'Impossible d’importer définitivement ce module.');
 		} finally {
