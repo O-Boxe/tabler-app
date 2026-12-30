@@ -179,12 +179,35 @@
 		requestAnimationFrame(() => selectionRetention.restore());
 	}
 
+	function handleOutsideMouseDown(event: MouseEvent) {
+		if (!preservedNativeRange || !host || host.contains(event.target as Node)) return;
+
+		const target = event.target;
+		if (!(target instanceof Element)) return;
+
+		// Keep the editor focused while pressing ordinary property-menu actions.
+		// Preventing the mousedown focus transfer keeps the browser's native
+		// selection painted continuously; the subsequent click still activates
+		// buttons and menu triggers. Inputs need their native focus behavior.
+		const editableControl = target.closest(
+			'input, textarea, select, [contenteditable="true"], [role="textbox"], [data-preserve-native-focus]'
+		);
+		if (editableControl) return;
+
+		const action = target.closest(
+			'button, [role="button"], [role="combobox"], [data-state], [data-radix-collection-item]'
+		);
+		if (action) event.preventDefault();
+	}
+
 	$effect(() => {
 		if (!isEditing) return;
 		document.addEventListener('pointerdown', handleOutsidePointerDown, true);
+		document.addEventListener('mousedown', handleOutsideMouseDown, true);
 		document.addEventListener('pointerup', handleOutsidePointerUp, true);
 		return () => {
 			document.removeEventListener('pointerdown', handleOutsidePointerDown, true);
+			document.removeEventListener('mousedown', handleOutsideMouseDown, true);
 			document.removeEventListener('pointerup', handleOutsidePointerUp, true);
 		};
 	});
