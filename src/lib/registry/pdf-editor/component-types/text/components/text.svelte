@@ -285,6 +285,35 @@
 		Number(component?.props.paddingInlineEnd ?? component?.props.padding ?? 0)
 	);
 	const background = $derived(String(component?.props.background ?? 'transparent'));
+	const previewStyle = $derived([
+		'width: 100%',
+		'font-family: Arial, Helvetica, sans-serif',
+		'font-size: ' + px(14),
+		'font-weight: 400',
+		'font-style: normal',
+		'letter-spacing: 0px',
+		'font-kerning: normal',
+		'font-synthesis: none',
+		'text-align: ' + textAlign,
+		'color: ' + color,
+		'white-space: pre-wrap',
+		'position: relative',
+		'padding-block-start: ' + px(paddingBlockStart),
+		'padding-block-end: ' + px(paddingBlockEnd),
+		'padding-inline-start: ' + px(paddingInlineStart),
+		'padding-inline-end: ' + px(paddingInlineEnd),
+		'background-color: ' + background,
+		'border-block-start-width: ' + px(borderBlockStartWidth),
+		'border-block-end-width: ' + px(borderBlockEndWidth),
+		'border-inline-start-width: ' + px(borderInlineStartWidth),
+		'border-inline-end-width: ' + px(borderInlineEndWidth),
+		'border-style: ' + borderStyle,
+		'border-color: ' + borderColor,
+		'border-start-start-radius: ' + px(borderStartStartRadius),
+		'border-start-end-radius: ' + px(borderStartEndRadius),
+		'border-end-start-radius: ' + px(borderEndStartRadius),
+		'border-end-end-radius: ' + px(borderEndEndRadius)
+	].join(';'));
 	const borderBlockStartWidth = $derived(
 		Number(component?.props.borderBlockStartWidth ?? component?.props.borderWidth ?? 0)
 	);
@@ -318,72 +347,47 @@
 </script>
 
 {#if component}
-	<div bind:this={host} class="pdf-rich-text-host" style="position: relative; width: 100%;">
-		<div
-			{...restProps}
-			class={['rich-text-input m-0', restProps?.class].filter(Boolean).join(' ')}
-			bind:this={editor}
-			contenteditable={false}
-			role="textbox"
-			aria-label="Texte du document"
-			aria-multiline="true"
-			ondblclick={handleDoubleClick}
-			style:display={isEditing ? 'none' : undefined}
-			style:font-family="Arial, Helvetica, sans-serif"
-			style:font-size={px(14)}
-			style:font-weight="400"
-			style:font-style="normal"
-			style:line-height="calc(1.2 * var(--px, 1))"
-			style:letter-spacing="0px"
-			style:font-kerning="normal"
-			style:text-align={textAlign}
-			style:color
-			style:font-synthesis="none"
-			style:white-space="pre-wrap"
-			style:position="relative"
-			style:padding-block-start={px(paddingBlockStart)}
-			style:padding-block-end={px(paddingBlockEnd)}
-			style:padding-inline-start={px(paddingInlineStart)}
-			style:padding-inline-end={px(paddingInlineEnd)}
-			style:background-color={background}
-			style:border-block-start-width={px(borderBlockStartWidth)}
-			style:border-block-end-width={px(borderBlockEndWidth)}
-			style:border-inline-start-width={px(borderInlineStartWidth)}
-			style:border-inline-end-width={px(borderInlineEndWidth)}
-			style:border-style={borderStyle}
-			style:border-color={borderColor}
-			style:border-start-start-radius={px(borderStartStartRadius)}
-			style:border-start-end-radius={px(borderStartEndRadius)}
-			style:border-end-start-radius={px(borderEndStartRadius)}
-			style:border-end-end-radius={px(borderEndEndRadius)}
-		>
-			{@html renderPdfTextEditorHtml(textSegments, 'var(--px)')}
-		</div>
-		{#if isEditing}<PdfRichTextEditingView
+	<div
+		bind:this={host}
+		{...normalInteractionProps}
+		class={['pdf-rich-text-host rich-text-input m-0', restProps?.class].filter(Boolean).join(' ')}
+		style="position: relative; width: 100%;"
+	>
+		{#if !isEditing}
+			<PdfRichTextEditingView
 				value={textSegments}
 				scaleMultiplier="var(--px)"
-				{selectionRetention}
+				style={previewStyle}
+				class="pdf-rich-text-preview"
+				disabled={true}
+				selectionRetention={selectionRetention}
+				onChange={() => {}}
+				onToolbarPropsChange={() => {}}
+				onExit={stopEditing}
+			/>
+		{:else}
+			<PdfRichTextEditingView
+				value={textSegments}
+				scaleMultiplier="var(--px)"
+				selectionRetention={selectionRetention}
 				onChange={updatePdfText}
 				onToolbarPropsChange={(props) => notifyPdfTextEditorToolbarChange(id, props)}
 				onExit={stopEditing}
-			/>{/if}
+			/>
+		{/if}
 	</div>
 {/if}
 
 <style>
-	.rich-text-input :global(span) {
-		white-space: pre-wrap;
+	.pdf-rich-text-host {
+		min-width: 0;
 	}
-	.rich-text-input :global([data-pdf-caret-tail]) {
-		display: inline-block;
-		min-width: 0.5em;
+	.pdf-rich-text-preview :global(.rich-text-editor) {
+		user-select: none;
+		cursor: inherit;
 	}
-	.rich-text-input :global(.pdf-variable-token) {
-		display: inline-block;
-		border-radius: 4px;
-		background: rgba(34, 197, 94, 0.5);
-		padding: 0 3px;
-		cursor: default;
-		user-select: all;
+	.pdf-rich-text-preview :global(.pdf-variable-token) {
+		cursor: inherit;
+		user-select: none;
 	}
 </style>
