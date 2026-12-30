@@ -117,15 +117,41 @@
     );
   }
 
+  function getSegmentFontSize(segment: TextSegment): number {
+    const value = segment.style.fontSize;
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    if (typeof value === "string") {
+      const match = value.trim().match(/^([0-9]*\\.?[0-9]+)(px|pt|rem|em)?$/i);
+      if (match) {
+        const amount = Number(match[1]);
+        const unit = (match[2] ?? "px").toLowerCase();
+        if (unit === "pt") return amount * (96 / 72);
+        if (unit === "rem") {
+          const root = segment.element?.ownerDocument.documentElement;
+          const rootSize = root && segment.element?.ownerDocument.defaultView
+            ? Number.parseFloat(segment.element.ownerDocument.defaultView.getComputedStyle(root).fontSize)
+            : 16;
+          return amount * (Number.isFinite(rootSize) ? rootSize : 16);
+        }
+        if (unit === "em") {
+          const parent = segment.element?.parentElement;
+          const parentSize = parent && segment.element?.ownerDocument.defaultView
+            ? Number.parseFloat(segment.element.ownerDocument.defaultView.getComputedStyle(parent).fontSize)
+            : 16;
+          return amount * (Number.isFinite(parentSize) ? parentSize : 16);
+        }
+        return amount;
+      }
+    }
+    const measured = segment.element?.ownerDocument.defaultView?.getComputedStyle(segment.element).fontSize;
+    const parsed = Number.parseFloat(measured ?? "16");
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 16;
+  }
+
   function refresh(emit = true) {
     rows = editor.lines.all().map((line) => {
       const segments = line.segmentIds.map((id) => editor.segments.get(id)).filter((item): item is TextSegment => !!item);
-      const maxFontSize = segments.reduce((max, segment) => {
-        const configured = segment.style.fontSize;
-        const measured = segment.element?.ownerDocument.defaultView?.getComputedStyle(segment.element).fontSize;
-        const parsed = Number.parseFloat(String(configured ?? measured ?? 16));
-        return Number.isFinite(parsed) && parsed > 0 ? Math.max(max, parsed) : max;
-      }, 16);
+      const maxFontSize = segments.reduce((max, segment) => Math.max(max, getSegmentFontSize(segment)), 16);
       editor.lines.setHeight(line.id, maxFontSize);
       return { line, segments };
     });
