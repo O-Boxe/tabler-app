@@ -4,7 +4,6 @@
   import * as Button from '#lib/components/ui/button';
   import { Input } from '#lib/components/ui/input';
   import ColorPicker from '../../../components/color-picker/color-picker.svelte';
-  import RichTextEditor from './rich-text-editor.svelte';
   import RichTextToolbar from '#lib/registry/rich-text-engine/rich-text-toolbar.svelte';
   import type { RichTextToolbarProps } from '#lib/registry/rich-text-engine';
   import { getPdfTextEditorToolbar } from './text-editor-bridge';
@@ -124,8 +123,7 @@
           <RichTextToolbar {...activeToolbar} />
         </div>
       {/if}
-      <RichTextEditor componentId={componentId} value={textSegments} onChange={saveTextSegments} />
-      <p class="text-[10px] text-muted-foreground">Sélectionne le texte directement dans l’aperçu PDF. Sans sélection, le formatage s’applique à tout le bloc.</p>
+      <p class="text-[10px] text-muted-foreground">Sélectionne le texte dans l’aperçu PDF, puis applique sa mise en forme ici. La sélection est conservée pendant les interactions avec les options.</p>
     </div>
 
     <section class="space-y-2 border-t pt-3">
