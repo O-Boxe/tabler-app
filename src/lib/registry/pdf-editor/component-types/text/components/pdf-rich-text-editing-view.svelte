@@ -10,12 +10,13 @@
   interface Props {
     value: PdfRichTextSegment[];
     style?: string;
+    scaleMultiplier?: string | number;
     class?: string;
     onChange: (value: PdfRichTextSegment[]) => void;
     onExit: () => void;
   }
 
-  let { value, style = "", class: className = "", onChange, onExit }: Props = $props();
+  let { value, style = "", scaleMultiplier = 1, class: className = "", onChange, onExit }: Props = $props();
   let root: HTMLDivElement;
   let skipNextIncomingSync = false;
   let engineContent = $state.raw<TextSegmentInput[]>(toEngineSegments(value));
@@ -76,6 +77,7 @@
     content={engineContent}
     class="pdf-rich-text-engine"
     style="width: 100%; min-height: 100%;"
+    {scaleMultiplier}
     ariaLabel="Texte du document"
     onChange={handleChange}
   />
