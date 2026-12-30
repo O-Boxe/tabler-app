@@ -46,7 +46,7 @@
   const selectedFontFamily = $derived(formatting?.fontFamily ?? "Arial");
 </script>
 
-<div class="flex w-fit max-w-full min-w-max items-center gap-0.5 rounded-md border bg-background p-1" role="toolbar" aria-label="Mise en forme du texte">
+<div class="flex w-fit max-w-full min-w-max items-center gap-0.5 rounded-md border bg-background p-1" role="toolbar" aria-label="Mise en forme du texte" onpointerdown={(event) => event.preventDefault()}>
   <div class="flex items-center gap-0.5">
     <Popover
       open={activePopover === "font-family"}
