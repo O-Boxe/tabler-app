@@ -14,10 +14,9 @@
 		notifyPdfTextEditorToolbarChange
 	} from './text-editor-bridge';
 	import PdfRichTextEditingView from './pdf-rich-text-editing-view.svelte';
-	import { collectPdfTextEditorSegments, renderPdfTextEditorHtml } from './text-editor-dom';
+	import { renderPdfTextEditorHtml } from './text-editor-dom';
 
 	let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
-	let editor = $state<HTMLDivElement>();
 	let host = $state<HTMLDivElement>();
 	let skipNextExternalSync = false;
 	let isEditing = $state(false);
@@ -105,15 +104,10 @@
 	}
 
 	$effect(() => {
-		const target = editor;
+		const target = host;
 		if (!target) return;
 		return registerPdfTextEditor(id, target);
 	});
-
-	function handleInput() {
-		if (!editor) return;
-		updatePdfText(collectPdfTextEditorSegments(editor));
-	}
 
 	function updatePdfText(next: PdfRichTextSegment[]) {
 		pendingPdfText = next;
@@ -155,7 +149,7 @@
 		isEditing = true;
 
 		requestAnimationFrame(() => {
-			editor?.focus();
+			host?.querySelector<HTMLElement>('.rich-text-editor')?.focus();
 			handleSelectionChange();
 		});
 	}
@@ -171,7 +165,7 @@
 		if (event.key === 'Escape') {
 			event.preventDefault();
 			stopEditing();
-			editor?.blur();
+			host?.querySelector<HTMLElement>('.rich-text-editor')?.blur();
 		}
 	}
 
@@ -350,6 +344,7 @@
 	<div
 		bind:this={host}
 		{...normalInteractionProps}
+		ondblclick={handleDoubleClick}
 		class={['pdf-rich-text-host rich-text-input m-0', restProps?.class].filter(Boolean).join(' ')}
 		style="position: relative; width: 100%;"
 	>
