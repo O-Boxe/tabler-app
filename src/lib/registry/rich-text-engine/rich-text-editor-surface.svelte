@@ -81,7 +81,7 @@
     for (const item of items.length ? items : [{ text: "" }]) {
       const chunks = item.text.replace(/\\r\\n?/g, "\\n").split("\\n");
       for (let index = 0; index < chunks.length; index += 1) {
-        const segment = editor.segments.create({ ...item, text: chunks[index] });
+        const segment = editor.segments.create({ ...item, id: index === 0 ? item.id : undefined, text: chunks[index] });
         editor.lines.addSegment(activeLine.id, segment.id);
         if (index < chunks.length - 1) activeLine = editor.lines.createLine();
       }
