@@ -188,9 +188,5 @@
         </Select.Content>
       </Select.Root>
     </label>
-    <div class="space-y-1.5">
-      <span class="text-xs font-medium">Couleur par défaut</span>
-      <ColorPicker value={color} onValueChange={(next) => onUpdate({ color: next })} />
-    </div>
   </div>
 </section>
