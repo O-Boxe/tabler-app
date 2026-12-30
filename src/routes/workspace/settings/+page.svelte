@@ -146,4 +146,6 @@
 <RichTextEditorSurface
   bind:this={editor}
   {content}
+  onChange={(content)=>{console.log(content);
+  }}
 />

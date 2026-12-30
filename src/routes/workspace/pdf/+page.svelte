@@ -167,7 +167,7 @@
 			{/if}
 		</div>
 	{:else}
-		<div class="flex flex-col w-full">
+		<div class="flex flex-col w-full gap-y-2">
 			{#each filteredDocuments as document (document.uuid)}
 				<Card.Root class="group w-full p-1 rounded-lg">
 					<Card.Header class="p-0!">

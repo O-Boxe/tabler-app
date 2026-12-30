@@ -52,7 +52,7 @@
     onValueChange={(value) => onFontSizeChange(Number(value))}
     disabled={disabled || !formatting}
   >
-    <SelectTrigger class="h-7 w-[72px] rounded-md border-0 bg-transparent px-2 text-xs shadow-none hover:bg-muted focus:ring-0">
+    <SelectTrigger class="h-6! w-[72px] rounded-md border-0 bg-transparent px-2 text-xs shadow-none hover:bg-muted focus:ring-0">
       <SelectValue />
     </SelectTrigger>
     <SelectContent>
@@ -65,7 +65,7 @@
   <Button
     type="button"
     variant="ghost"
-    size="icon-sm"
+    size="icon-xs"
     class={formatting?.bold === true ? "bg-muted" : ""}
     aria-label="Gras"
     aria-pressed={formatting?.bold === true}
@@ -76,7 +76,7 @@
   <Button
     type="button"
     variant="ghost"
-    size="icon-sm"
+    size="icon-xs"
     class={formatting?.italic === true ? "bg-muted" : ""}
     aria-label="Italique"
     aria-pressed={formatting?.italic === true}
@@ -87,7 +87,7 @@
   <Button
     type="button"
     variant="ghost"
-    size="icon-sm"
+    size="icon-xs"
     class={formatting?.underline === true ? "bg-muted" : ""}
     aria-label="Souligné"
     aria-pressed={formatting?.underline === true}
@@ -121,7 +121,7 @@
   <div class="mx-0.5 h-4 w-px bg-border"></div>
   <Popover bind:open={colorPopoverOpen}>
     <PopoverTrigger
-      class="text-color-trigger relative inline-flex size-7 items-center justify-center rounded-md text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+      class="text-color-trigger relative inline-flex size-6 items-center justify-center rounded-md text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
       style="--text-color: {selectedColor}"
       aria-label="Couleur du texte"
       disabled={disabled || !formatting}
