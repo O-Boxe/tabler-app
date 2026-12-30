@@ -121,9 +121,10 @@
     rows = editor.lines.all().map((line) => {
       const segments = line.segmentIds.map((id) => editor.segments.get(id)).filter((item): item is TextSegment => !!item);
       const maxFontSize = segments.reduce((max, segment) => {
+        const configured = segment.style.fontSize;
         const measured = segment.element?.ownerDocument.defaultView?.getComputedStyle(segment.element).fontSize;
-        const parsed = Number.parseFloat(measured || String(segment.style.fontSize ?? 16));
-        return Number.isFinite(parsed) ? Math.max(max, parsed) : max;
+        const parsed = Number.parseFloat(String(configured ?? measured ?? 16));
+        return Number.isFinite(parsed) && parsed > 0 ? Math.max(max, parsed) : max;
       }, 16);
       editor.lines.setHeight(line.id, maxFontSize);
       return { line, segments };
@@ -188,7 +189,7 @@
     caretPosition = {
       left: measured.left - bounds.left - root.clientLeft + root.scrollLeft,
       top: measured.top - bounds.top - root.clientTop + root.scrollTop,
-      height: measured.height || editor.getLineHeight()
+      height: measured.height || cursor.height || 16
     };
   }
 
