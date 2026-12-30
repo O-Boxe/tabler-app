@@ -175,7 +175,7 @@
         ? key
         : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
       const numericPx = typeof value === "string"
-        ? value.trim().match(/^(-?(?:\\d+\\.?\\d*|\\.\\d+))px$/i)
+        ? value.trim().match(/^(-?(?:\d+\\.?\d*|\\.\d+))px$/i)
         : null;
       const cssValue = !key.startsWith("--") && !unitlessCssProperties.has(key)
         ? typeof value === "number" && value !== 0
