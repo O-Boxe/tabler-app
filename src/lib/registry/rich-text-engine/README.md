@@ -19,7 +19,7 @@ Standalone rich-text editing foundation. It remains isolated from the PDF editor
 <script lang="ts">
   import { RichTextEditorSurface } from "$lib/registry/rich-text-engine";
 
-  let surface: { getEditor: () => RichTextEditorRegistry } | undefined;
+  let surface: { getEditor: () => unknown } | undefined;
 
   const initialContent = [
     { text: "Hello ", style: { fontSize: 16 } },
