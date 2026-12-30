@@ -313,8 +313,8 @@ export class RichTextEditorRegistry {
     if (modifier && key.toLowerCase() === "z") return false;
     if (key === "Backspace" || key === "Delete" || key === "Enter") {
       event.preventDefault();
-      if (key === "Backspace") return event.shiftKey ? this.deleteLineBackward() : this.deleteBackward();
-      if (key === "Delete") return this.deleteForward();
+      if (key === "Backspace") return modifier ? this.deleteWordBackward() : event.shiftKey ? this.deleteLineBackward() : this.deleteBackward();
+      if (key === "Delete") return modifier ? this.deleteWordForward() : this.deleteForward();
       return this.insertLineBreak();
     }
 
@@ -348,8 +348,10 @@ export class RichTextEditorRegistry {
     event.preventDefault();
     const current = this.cursor.get();
     if (!current) return true;
-    if (shift) this.selection.extend(this.toPoint(current));
-    else this.selection.clear();
+    if (shift) {
+      if (this.selection.get()) this.selection.extend(this.toPoint(current));
+      else this.selection.set(this.toPoint(previous), this.toPoint(current));
+    } else this.selection.clear();
     return true;
   }
 
