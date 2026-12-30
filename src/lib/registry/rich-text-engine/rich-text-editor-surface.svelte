@@ -20,6 +20,7 @@
     ariaLabel?: string;
     showToolbar?: boolean;
     toolbar?: Snippet<[RichTextToolbarProps]>;
+    onToolbarPropsChange?: (props: RichTextToolbarProps | null) => void;
     onCursorChange?: (cursor: CursorState | null) => void;
     onSelectionChange?: (selection: SelectionState | null) => void;
     onChange?: (content: TextSegmentInput[], text: string) => void;
@@ -36,6 +37,7 @@
     ariaLabel = "Éditeur de texte",
     showToolbar = true,
     toolbar,
+    onToolbarPropsChange = () => {},
     onCursorChange = () => {},
     onSelectionChange = () => {},
     onChange = () => {}
@@ -56,6 +58,12 @@
   let toolbarPosition = $state<{ top: number; left: number } | null>(null);
   let toolbarVisible = $state(false);
   const toolbarProps = $derived({ formatting, disabled, onToggleStyle, onClearFormatting, onFontSizeChange, onFontFamilyChange, onTextColorChange });
+
+  // Allows consumers to render the same editor-bound toolbar anywhere in
+  // their own layout instead of using the built-in floating selection bar.
+  $effect(() => {
+    onToolbarPropsChange(editor.selection.isActive() ? toolbarProps : null);
+  });
   const undoStack: TextSegmentInput[][] = [];
   const redoStack: TextSegmentInput[][] = [];
   const HISTORY_LIMIT = 100;
@@ -627,7 +635,10 @@
   }
   export function focus() { if (!disabled) editorComponent?.focus(); }
 
-  onDestroy(() => editor.destroy());
+  onDestroy(() => {
+    onToolbarPropsChange(null);
+    editor.destroy();
+  });
 </script>
 
 <div class="rich-text-surface" bind:this={surfaceElement} style={`--rich-text-scale: ${scaleMultiplier}; ${style}`}>{#if showToolbar && formatting && toolbarVisible}<div class="rich-text-floating-toolbar" bind:this={toolbarElement} style="top: {toolbarPosition?.top ?? 0}px; left: {toolbarPosition?.left ?? 0}px" onpointerdown={(event) => event.stopPropagation()}>{#if toolbar}{@render toolbar(toolbarProps)}{:else}<RichTextToolbar {...toolbarProps} scaleMultiplier={scaleMultiplier} />{/if}</div>{/if}<RichTextEditor bind:this={editorComponent} class={className} style={style} {disabled} {placeholder} {ariaLabel} onReady={handleReady} onKeyDown={handleKeyDown} onBeforeInput={handleBeforeInput} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerCancel} onPaste={handlePaste} onCopy={handleCopy} onCut={handleCut} onCompositionStart={() => { composing = true; }} onCompositionEnd={handleCompositionEnd}>{#each rows as row (row.line.id)}<div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id} style={`height: ${scaledPx(row.line.height)}; line-height: ${scaledPx(row.line.height)}`}>{#each row.segments as segment (segment.id)}<span class={["rich-text-segment", ...segment.classes].join(" ")} {...segment.attributes} bind:this={segment.element} data-segment-id={segment.id} data-atomic={segment.atomic ? "true" : undefined} contenteditable={segment.atomic ? "false" : undefined} style={getSegmentStyle(segment)}>{segment.text}</span>{/each}</div>{/each}{#if caretPosition}<span class="rich-text-caret" aria-hidden="true" style={`left:${caretPosition.left}px;top:${caretPosition.top}px;height:${caretPosition.height}px;background-color:${caretPosition.color}`}></span>{/if}</RichTextEditor></div>
