@@ -1,8 +1,13 @@
 <script lang="ts">
-  import { onDestroy, tick } from "svelte";
+  import { onDestroy, tick, type Snippet } from "svelte";
   import RichTextEditor from "./rich-text-editor.svelte";
+  import RichTextToolbar from "./rich-text-toolbar.svelte";
   import { RichTextEditorRegistry } from "./editor-registry";
   import type { EditorOptions, TextSegment, TextSegmentInput, TextLine, CursorState, SelectionState, TextPoint } from "./types";
+
+  export interface RichTextFormattingState { bold: boolean | null; italic: boolean | null; underline: boolean | null; fontSize: string | number | null; }
+
+  export interface RichTextToolbarProps { formatting: RichTextFormattingState | null; disabled: boolean; onToggleStyle: (style: "bold" | "italic" | "underline") => void; onFontSizeChange: (size: string | number) => void; }
 
   interface Props {
     content?: TextSegmentInput[];
@@ -12,6 +17,8 @@
     disabled?: boolean;
     placeholder?: string;
     ariaLabel?: string;
+    showToolbar?: boolean;
+    toolbar?: Snippet<[RichTextToolbarProps]>;
     onCursorChange?: (cursor: CursorState | null) => void;
     onSelectionChange?: (selection: SelectionState | null) => void;
     onChange?: (content: TextSegmentInput[], text: string) => void;
@@ -25,6 +32,8 @@
     disabled = false,
     placeholder,
     ariaLabel = "Éditeur de texte",
+    showToolbar = true,
+    toolbar,
     onCursorChange = () => {},
     onSelectionChange = () => {},
     onChange = () => {}
@@ -39,6 +48,8 @@
   let editorComponent: { focus: (options?: FocusOptions) => void; getElement: () => HTMLDivElement | undefined } | undefined;
   let composing = false;
   let caretPosition = $state<{ left: number; top: number; height: number } | null>(null);
+  let formatting = $state<RichTextFormattingState | null>(null);
+  const toolbarProps = $derived({ formatting, disabled, onToggleStyle, onFontSizeChange });
   const undoStack: TextSegmentInput[][] = [];
   const redoStack: TextSegmentInput[][] = [];
   const HISTORY_LIMIT = 100;
@@ -114,6 +125,7 @@
     revision += 1;
     onCursorChange(editor.cursor.get());
     onSelectionChange(editor.selection.get());
+    formatting = editor.getSelectionFormatting();
     if (emit) onChange(snapshot(), editor.getText());
   }
 
@@ -230,6 +242,31 @@
 
   function toPoint(cursor: CursorState): TextPoint {
     return { lineId: cursor.lineId, segmentId: cursor.segmentId, offset: cursor.offset, affinity: cursor.affinity };
+  }
+
+  async function applyFormatting(patch: Record<string, string | number | boolean | null | undefined>) {
+    if (disabled) return;
+    const before = snapshot();
+    if (!editor.formatSelection(patch)) return;
+    commitHistory(before);
+    refresh();
+    await tick();
+    bindRenderedElements();
+    syncNativeSelection();
+    editorComponent?.focus({ preventScroll: true });
+  }
+
+  function onToggleStyle(style: "bold" | "italic" | "underline") {
+    const active = formatting?.[style] === true;
+    if (style === "bold") void applyFormatting({ fontWeight: active ? 400 : 700 });
+    else if (style === "italic") void applyFormatting({ fontStyle: active ? "normal" : "italic" });
+    else void applyFormatting({ textDecoration: active ? "none" : "underline" });
+  }
+
+  function onFontSizeChange(size: string | number) {
+    const value = typeof size === "string" ? Number(size) : size;
+    if (!Number.isFinite(value) || value <= 0) return;
+    void applyFormatting({ fontSize: value });
   }
 
   function handleReady(element: HTMLDivElement) {
@@ -390,50 +427,60 @@
   onDestroy(() => editor.destroy());
 </script>
 
-<RichTextEditor
-  bind:this={editorComponent}
-  class={className}
-  style="{style}; --rich-text-line-height: {editor.getLineHeight()}px"
-  {disabled}
-  {placeholder}
-  {ariaLabel}
-  onReady={handleReady}
-  onKeyDown={handleKeyDown}
-  onBeforeInput={handleBeforeInput}
-  onPointerDown={handlePointerDown}
-  onPointerMove={handlePointerMove}
-  onPointerUp={handlePointerUp}
-  onPointerCancel={handlePointerCancel}
-  onPaste={handlePaste}
-  onCopy={handleCopy}
-  onCut={handleCut}
-  onCompositionStart={() => { composing = true; }}
-  onCompositionEnd={handleCompositionEnd}
->
-  {#each rows as row (row.line.id)}
-    <div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id}>
-      {#each row.segments as segment (segment.id)}
-        <span
-          class={["rich-text-segment", ...segment.classes].join(" ")}
-          {...segment.attributes}
-          bind:this={segment.element}
-          data-segment-id={segment.id}
-          data-atomic={segment.atomic ? "true" : undefined}
-          contenteditable={segment.atomic ? "false" : undefined}
-          style={Object.entries(segment.style).map(([key, value]) => {
-            const cssKey = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-            return `${cssKey}:${value}`;
-          }).join(";")}
-        >{segment.text}</span>
-      {/each}
-    </div>
-  {/each}
-  {#if caretPosition}
-    <span class="rich-text-caret" aria-hidden="true" style="left:{caretPosition.left}px;top:{caretPosition.top}px;height:{caretPosition.height}px"></span>
+<div class="rich-text-surface">
+  {#if showToolbar}
+    {#if toolbar}
+      {@render toolbar(toolbarProps)}
+    {:else}
+      <RichTextToolbar {...toolbarProps} />
+    {/if}
   {/if}
-</RichTextEditor>
+  <RichTextEditor
+    bind:this={editorComponent}
+    class={className}
+    style="{style}; --rich-text-line-height: {editor.getLineHeight()}px"
+    {disabled}
+    {placeholder}
+    {ariaLabel}
+    onReady={handleReady}
+    onKeyDown={handleKeyDown}
+    onBeforeInput={handleBeforeInput}
+    onPointerDown={handlePointerDown}
+    onPointerMove={handlePointerMove}
+    onPointerUp={handlePointerUp}
+    onPointerCancel={handlePointerCancel}
+    onPaste={handlePaste}
+    onCopy={handleCopy}
+    onCut={handleCut}
+    onCompositionStart={() => { composing = true; }}
+    onCompositionEnd={handleCompositionEnd}
+  >
+    {#each rows as row (row.line.id)}
+      <div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id}>
+        {#each row.segments as segment (segment.id)}
+          <span
+            class={["rich-text-segment", ...segment.classes].join(" ")}
+            {...segment.attributes}
+            bind:this={segment.element}
+            data-segment-id={segment.id}
+            data-atomic={segment.atomic ? "true" : undefined}
+            contenteditable={segment.atomic ? "false" : undefined}
+            style={Object.entries(segment.style).map(([key, value]) => {
+              const cssKey = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+              return `${cssKey}:${value}`;
+            }).join(";")}
+          >{segment.text}</span>
+        {/each}
+      </div>
+    {/each}
+    {#if caretPosition}
+      <span class="rich-text-caret" aria-hidden="true" style="left:{caretPosition.left}px;top:{caretPosition.top}px;height:{caretPosition.height}px"></span>
+    {/if}
+  </RichTextEditor>
+</div>
 
 <style>
+  .rich-text-surface { min-width: 0; }
   :global(.rich-text-editor) { min-height: 1.5em; user-select: text; }
   .rich-text-line {
     position: relative;
