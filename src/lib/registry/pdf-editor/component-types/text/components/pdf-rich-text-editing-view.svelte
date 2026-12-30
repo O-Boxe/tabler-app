@@ -113,7 +113,7 @@
   .pdf-rich-text-editing-view :global(.pdf-variable-token) {
     display: inline-block;
     border-radius: 4px;
-    background: rgba(34, 197, 94, 0.16);
+    background: rgba(34, 197, 94, 0.50);
     padding: 0 3px;
     cursor: default;
     user-select: all;
