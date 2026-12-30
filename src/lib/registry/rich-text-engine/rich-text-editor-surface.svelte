@@ -528,11 +528,11 @@
 </script>
 
 <div class="rich-text-surface" bind:this={surfaceElement}>
-  {#if showToolbar && formatting && toolbarPosition}
+  {#if showToolbar && formatting}
     <div
       class="rich-text-floating-toolbar"
       bind:this={toolbarElement}
-      style="top: {toolbarPosition.top}px; left: {toolbarPosition.left}px"
+      style="top: {toolbarPosition?.top ?? 0}px; left: {toolbarPosition?.left ?? 0}px"
       onpointerdown={(event) => event.stopPropagation()}
     >
       {#if toolbar}
