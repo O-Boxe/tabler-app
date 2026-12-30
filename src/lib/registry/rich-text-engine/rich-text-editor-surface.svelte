@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, tick, type Snippet } from "svelte";
+  import { onDestroy, tick, type Snippet } from "svelte";
   import RichTextEditor from "./rich-text-editor.svelte";
   import RichTextToolbar from "./rich-text-toolbar.svelte";
   import { RichTextEditorRegistry } from "./editor-registry";
@@ -9,8 +9,15 @@
 
   export interface RichTextToolbarProps { formatting: RichTextFormattingState | null; disabled: boolean; onToggleStyle: (style: "bold" | "italic" | "underline" | "strikethrough") => void; onClearFormatting: () => void; onFontSizeChange: (size: string | number) => void; onFontFamilyChange: (family: string) => void; onTextColorChange: (color: string) => void; }
 
+  export interface RichTextSelectionRetention {
+    capture: () => void;
+    restore: () => void;
+    clear: () => void;
+  }
+
   interface Props {
     content?: TextSegmentInput[];
+    selectionRetention?: RichTextSelectionRetention;
     options?: Partial<EditorOptions>;
     class?: string;
     style?: string;
@@ -28,6 +35,7 @@
 
   let {
     content = [{ text: "" }],
+    selectionRetention,
     options = {},
     class: className = "",
     style = "",
@@ -572,33 +580,11 @@
     return chunks.join("\n");
   }
 
-  function handleDocumentPointerDown(event: PointerEvent) {
-    const path = event.composedPath();
-    const isToolbarInteraction = path.some((target) =>
-      target instanceof Element &&
-      (target.hasAttribute("data-rich-text-toolbar") ||
-        target.hasAttribute("data-rich-text-toolbar-overlay"))
-    );
-
-    // A selection belongs to the text editor, not to the element currently
-    // receiving pointer input. Keep its native range and toolbar visible while
-    // the user interacts with the PDF editor's other panels and controls.
-    // A new pointer interaction inside the text editor is handled separately
-    // by handlePointerDown and replaces this selection.
-    if (isToolbarInteraction) {
-      event.preventDefault();
-    }
-  }
-
-  onMount(() => {
-    const document = surfaceElement.ownerDocument;
-    document.addEventListener("pointerdown", handleDocumentPointerDown, true);
-    return () => document.removeEventListener("pointerdown", handleDocumentPointerDown, true);
-  });
-
   async function handlePointerDown(event: PointerEvent) {
     if (disabled || event.button !== 0) return;
-    // A fresh pointer interaction in the editor supersedes the old toolbar range.
+    // A fresh pointer interaction in the editor supersedes any range retained
+    // by the owning PDF component.
+    selectionRetention?.clear();
     preservedToolbarSelection = null;
     toolbarVisible = false;
     if (editor.handlePointerDown(event)) {
