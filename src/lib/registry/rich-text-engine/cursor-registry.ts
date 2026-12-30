@@ -111,6 +111,7 @@ export class CursorRegistry {
     const line = this.lines.get(current.lineId);
     if (!segment || !line) return null;
 
+    // Move inside the current text segment first.
     if (!segment.atomic && direction < 0 && current.offset > 0) {
       return this.set({ ...current, offset: this.previousOffset(segment.text, current.offset), affinity: "backward" });
     }
@@ -124,29 +125,53 @@ export class CursorRegistry {
       return this.set({ ...current, offset: 0, affinity: "forward" });
     }
 
-    const segmentIndex = line.segmentIds.indexOf(segment.id);
-    const adjacent = this.segments.get(line.segmentIds[segmentIndex + direction] ?? "");
-    if (adjacent) {
-      return this.set({
-        ...current,
-        segmentId: adjacent.id,
-        offset: direction > 0 ? 0 : adjacent.text.length,
-        affinity: direction > 0 ? "forward" : "backward"
-      });
+    // Segment boundaries are not cursor positions: skip empty segments and
+    // land directly on the character-side offset of the next text segment.
+    const lines = this.lines.all();
+    let lineIndex = this.lines.indexOf(line.id);
+    let segmentIndex = line.segmentIds.indexOf(segment.id);
+
+    while (lineIndex >= 0 && lineIndex < lines.length) {
+      const activeLine = lines[lineIndex];
+      segmentIndex += direction;
+
+      while (segmentIndex >= 0 && segmentIndex < activeLine.segmentIds.length) {
+        const adjacent = this.segments.get(activeLine.segmentIds[segmentIndex]);
+        if (!adjacent) {
+          segmentIndex += direction;
+          continue;
+        }
+
+        if (adjacent.atomic) {
+          return this.set({
+            ...current,
+            lineId: activeLine.id,
+            segmentId: adjacent.id,
+            offset: direction > 0 ? 0 : adjacent.text.length,
+            affinity: direction > 0 ? "forward" : "backward"
+          });
+        }
+
+        if (adjacent.text.length > 0) {
+          return this.set({
+            ...current,
+            lineId: activeLine.id,
+            segmentId: adjacent.id,
+            offset: direction > 0 ? this.nextOffset(adjacent.text, 0) : this.previousOffset(adjacent.text, adjacent.text.length),
+            affinity: direction > 0 ? "forward" : "backward"
+          });
+        }
+
+        segmentIndex += direction;
+      }
+
+      lineIndex += direction;
+      if (lineIndex < 0 || lineIndex >= lines.length) break;
+      const nextLine = lines[lineIndex];
+      segmentIndex = direction > 0 ? -1 : nextLine.segmentIds.length;
     }
 
-    const adjacentLine = this.lines.all()[this.lines.indexOf(line.id) + direction];
-    const edge = adjacentLine && this.segments.get(
-      direction > 0 ? adjacentLine.segmentIds[0] ?? "" : adjacentLine.segmentIds.at(-1) ?? ""
-    );
-    return edge
-      ? this.set({
-          lineId: adjacentLine!.id,
-          segmentId: edge.id,
-          offset: direction > 0 ? 0 : edge.text.length,
-          affinity: direction > 0 ? "forward" : "backward"
-        })
-      : this.get();
+    return this.get();
   }
 
   private word(direction: -1 | 1) {
