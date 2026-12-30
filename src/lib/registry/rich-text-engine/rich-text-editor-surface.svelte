@@ -148,6 +148,30 @@
     return Number.isFinite(parsed) && parsed > 0 ? parsed : 16;
   }
 
+  const unitlessCssProperties = new Set([
+    "animationIterationCount", "borderImageOutset", "borderImageSlice", "borderImageWidth",
+    "boxFlex", "columnCount", "fillOpacity", "flex", "flexGrow", "flexShrink",
+    "floodOpacity", "fontWeight", "gridArea", "gridColumn", "gridColumnEnd",
+    "gridColumnSpan", "gridColumnStart", "gridRow", "gridRowEnd", "gridRowSpan",
+    "gridRowStart", "lineHeight", "opacity", "order", "orphans", "scale",
+    "stopOpacity", "strokeDasharray", "strokeDashoffset", "strokeMiterlimit",
+    "strokeOpacity", "strokeWidth", "tabSize", "widows", "zIndex", "zoom"
+  ]);
+
+  function getSegmentStyle(segment: TextSegment): string {
+    return Object.entries(segment.style).flatMap(([key, value]) => {
+      if (value === null || value === undefined || value === false || value === "") return [];
+      const cssKey = key.startsWith("--")
+        ? key
+        : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+      const cssValue = typeof value === "number" && value !== 0
+        && !key.startsWith("--") && !unitlessCssProperties.has(key)
+        ? `${value}px`
+        : String(value);
+      return [`${cssKey}:${cssValue}`];
+    }).join(";");
+  }
+
   function refresh(emit = true) {
     rows = editor.lines.all().map((line) => {
       const segments = line.segmentIds.map((id) => editor.segments.get(id)).filter((item): item is TextSegment => !!item);
@@ -498,10 +522,7 @@
             data-segment-id={segment.id}
             data-atomic={segment.atomic ? "true" : undefined}
             contenteditable={segment.atomic ? "false" : undefined}
-            style={Object.entries(segment.style).map(([key, value]) => {
-              const cssKey = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-              return `${cssKey}:${value}`;
-            }).join(";")}
+            style={getSegmentStyle(segment)}
           >{segment.text}</span>
         {/each}
       </div>
