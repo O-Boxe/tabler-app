@@ -17,6 +17,7 @@ function styleToCss(style: PdfTextStyle, scaleMultiplier: string | number = 1): 
   if (style.fontStyle) entries.push(`font-style:${style.fontStyle}`);
   if (style.textDecoration) entries.push(`text-decoration:${style.textDecoration}`);
   if (style.fontSize) entries.push(`font-size:calc(${style.fontSize} * ${scaleMultiplier} * 1px)`);
+  entries.push(`line-height:calc(1.2 * ${scaleMultiplier})`);
   if (style.fontFamily) entries.push(`font-family:${style.fontFamily}`);
   if (style.color) entries.push(`color:${style.color}`);
   if (style.backgroundColor) entries.push(`background-color:${style.backgroundColor}`);
