@@ -321,9 +321,10 @@ export class RichTextEditorRegistry {
     if (!selected.length) return null;
     const all = (predicate: (segment: TextSegment) => boolean) => selected.every(predicate);
     const any = (predicate: (segment: TextSegment) => boolean) => selected.some(predicate);
+    const isBold = (segment: TextSegment) => segment.style.fontWeight === "bold" || Number(segment.style.fontWeight ?? 400) >= 600;
     const values = selected.map((segment) => segment.style.fontSize ?? null);
     return {
-      bold: all((segment) => Number(segment.style.fontWeight ?? 400) >= 600) ? true : any((segment) => Number(segment.style.fontWeight ?? 400) >= 600) ? null : false,
+      bold: all(isBold) ? true : any(isBold) ? null : false,
       italic: all((segment) => segment.style.fontStyle === "italic") ? true : any((segment) => segment.style.fontStyle === "italic") ? null : false,
       underline: all((segment) => String(segment.style.textDecoration ?? "").includes("underline")) ? true : any((segment) => String(segment.style.textDecoration ?? "").includes("underline")) ? null : false,
       fontSize: values.every((value) => value === values[0]) ? values[0] : null
