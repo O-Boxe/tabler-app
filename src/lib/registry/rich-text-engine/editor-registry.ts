@@ -21,7 +21,7 @@ export class RichTextEditorRegistry {
    case"ArrowUp":case"ArrowDown":e.preventDefault();this.cursor.moveVertical(e.key==="ArrowUp"?-1:1);break;
    case"Home":case"End":e.preventDefault();this.cursor.moveToLineBoundary(e.key==="End");break;
    case"Escape":this.selection.clear();return true;default:handled=false;}
-  if(handled){const c=this.cursor.get();if(c){const p:TextPoint={lineId:c.lineId,segmentId:c.segmentId,offset:c.offset,affinity:c.affinity};if(shift)this.selection.extend(p);else this.selection.clear();}}return handled;
+  if(handled){const c=this.cursor.get();if(c){const p:TextPoint={lineId:c.lineId,segmentId:c.segmentId,offset:c.offset,affinity:c.affinity};if(shift){const range=this.selection.get();if(range)this.selection.extend(p);else this.selection.set({lineId:current.lineId,segmentId:current.segmentId,offset:current.offset,affinity:current.affinity},p);}else this.selection.clear();}}return handled;
  }
  handlePointerDown(e:PointerEvent){if(!this.root||!(e.target instanceof Node)||!this.root.contains(e.target))return false;const p=this.pointFromPointer({x:e.clientX,y:e.clientY});if(!p)return false;this.root.focus({preventScroll:true});this.cursor.set(p);this.selection.collapse(p);this.dragging=true;return true;}
  handlePointerMove(e:PointerEvent){if(!this.dragging)return;const p=this.pointFromPointer({x:e.clientX,y:e.clientY});if(p){this.cursor.set(p);this.selection.extend(p);}}
