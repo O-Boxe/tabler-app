@@ -582,7 +582,14 @@
 
     // Select and Popover content are rendered in portals, outside the surface.
     // Treat their triggers and overlays as part of the floating toolbar.
-    if (isToolbarInteraction) return;
+    if (isToolbarInteraction) {
+      // Keep the contenteditable focused so the browser continues painting
+      // its native selection highlight while toolbar controls are clicked.
+      // The click event still fires; only the pointer's default focus transfer
+      // is prevented.
+      event.preventDefault();
+      return;
+    }
 
     const target = event.target;
     if (!(target instanceof Node) || surfaceElement?.contains(target)) return;
