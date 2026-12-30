@@ -124,6 +124,7 @@
     </PopoverContent>
   </Popover>
   <div class={orientation === "vertical" ? "my-0.5 h-px w-full bg-border" : "mx-0.5 h-4 w-px bg-border"}></div>
+  <div class={orientation === "vertical" ? "flex w-full items-center justify-between" : "contents"}>
   <Button
     type="button"
     variant="ghost"
@@ -169,7 +170,9 @@
     onmousedown={(event) => event.preventDefault()}
     onclick={() => onToggleStyle("strikethrough")}
   ><Strikethrough class="size-3.5" /></Button>
+  </div>
   <div class={orientation === "vertical" ? "my-0.5 h-px w-full bg-border" : "mx-0.5 h-4 w-px bg-border"}></div>
+  <div class={orientation === "vertical" ? "flex w-full items-center justify-between" : "contents"}>
   <Button
     type="button"
     variant="ghost"
@@ -180,7 +183,6 @@
     onmousedown={(event) => event.preventDefault()}
     onclick={onClearFormatting}
   ><RemoveFormatting class="size-3.5" /></Button>
-  <div class="mx-0.5 h-4 w-px bg-border"></div>
   <Popover
     open={activePopover === "color"}
     onOpenChange={(open) => { activePopover = open ? "color" : null; }}
@@ -200,6 +202,7 @@
       <ColorPicker value={selectedColor} onValueChange={onTextColorChange} />
     </PopoverContent>
   </Popover>
+  </div>
 </div>
 
 <style>
