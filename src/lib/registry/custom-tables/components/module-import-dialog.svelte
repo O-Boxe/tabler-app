@@ -178,7 +178,8 @@
 			create_portal_access: 'Accès au portail',
 			create_dashboard_sheet: 'Feuille de calcul',
 			create_dashboard_row: 'Rangée de feuille',
-			create_dashboard_widget: 'Widget'
+			create_dashboard_widget: 'Widget',
+			create_saved_view: 'Vue configurée'
 		};
 		return testResult.operations
 			.filter((result) => !['create_custom_table', 'create_custom_table_field', 'create_custom_table_record'].includes(sourceOperations[result.operation_index - 1]?.op ?? ''))
@@ -203,7 +204,8 @@
 			create_portal_access: 'Accès au portail',
 			create_dashboard_sheet: 'Feuille de calcul',
 			create_dashboard_row: 'Rangée de feuille',
-			create_dashboard_widget: 'Widget'
+			create_dashboard_widget: 'Widget',
+			create_saved_view: 'Vue configurée'
 		};
 		return sourceOperations.map((operation, index) => ({ operation, index }))
 			.filter(({ operation }) => !['create_custom_table', 'create_custom_table_field', 'create_custom_table_record'].includes(operation.op ?? ''))
@@ -224,6 +226,7 @@
 				create_custom_table: 'Table',
 				create_custom_table_field: 'Champ',
 				create_custom_table_record: 'Enregistrement',
+			create_saved_view: 'Vue configurée',
 				create_role: 'Rôle',
 				create_pdf_document: 'Document PDF',
 				create_pdf_projection_mapping: 'Mapping de projection PDF',
@@ -234,7 +237,8 @@
 				create_portal_access: 'Accès au portail',
 				create_dashboard_sheet: 'Feuille de calcul',
 				create_dashboard_row: 'Rangée de feuille',
-				create_dashboard_widget: 'Widget'
+				create_dashboard_widget: 'Widget',
+			create_saved_view: 'Vue configurée'
 			};
 			return { ...result, label: String(data.name ?? labels[source?.op ?? ''] ?? source?.op ?? result.operation) };
 		});
