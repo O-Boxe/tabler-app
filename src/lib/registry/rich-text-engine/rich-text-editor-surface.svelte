@@ -663,7 +663,7 @@
     width: calc(1 * var(--rich-text-scale, 1) * 1px);
     background: currentColor;
     pointer-events: none;
-    animation: rich-text-blink 1s steps(2, start) infinite;
+    animation: rich-text-blink 1s step-end infinite;
   }
-  @keyframes rich-text-blink { to { visibility: hidden; } }
+  @keyframes rich-text-blink { 0%, 49.999% { opacity: 1; } 50%, 100% { opacity: 0; } }
 </style>
