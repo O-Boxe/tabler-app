@@ -326,7 +326,12 @@
     void applyFormatting({ fontSize: value });
   }
 
-  function onTextColorChange(color: string) {\n    if (!/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(color)) return;\n    void applyFormatting({ color });\n  }\n\n  function handleReady(element: HTMLDivElement) {
+  function onTextColorChange(color: string) {
+    if (!/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(color)) return;
+    void applyFormatting({ color });
+  }
+
+  function handleReady(element: HTMLDivElement) {
     editor.setRootElement(element);
   }
 
