@@ -157,7 +157,9 @@ export class CursorRegistry {
             ...current,
             lineId: activeLine.id,
             segmentId: adjacent.id,
-            offset: direction > 0 ? this.nextOffset(adjacent.text, 0) : this.previousOffset(adjacent.text, adjacent.text.length),
+            // The boundary itself is the destination. Do not consume the first/last
+            // character of the adjacent segment (or the next line).
+            offset: direction > 0 ? 0 : adjacent.text.length,
             affinity: direction > 0 ? "forward" : "backward"
           });
         }
