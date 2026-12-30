@@ -6,13 +6,13 @@
     SelectItem,
     SelectTrigger,
     SelectValue
-  } from "$lib/components/ui/select";
+  } from "#lib/components/ui/select";
   import {
     Popover,
     PopoverContent,
     PopoverTrigger
-  } from "$lib/components/ui/popover";
-  import ColorPicker from "$lib/registry/pdf-editor/components/color-picker/color-picker.svelte";
+  } from "#lib/components/ui/popover";
+  import ColorPicker from "#lib/registry/pdf-editor/components/color-picker/color-picker.svelte";
 
   interface Props {
     formatting: {
