@@ -22,6 +22,7 @@
     class?: string;
     style?: string;
     scaleMultiplier?: string | number;
+    defaultFontSize?: number;
     disabled?: boolean;
     placeholder?: string;
     ariaLabel?: string;
@@ -40,6 +41,7 @@
     class: className = "",
     style = "",
     scaleMultiplier = 1,
+    defaultFontSize = 16,
     disabled = false,
     placeholder,
     ariaLabel = "Éditeur de texte",
@@ -153,9 +155,9 @@
         return match[2]?.toLowerCase() === "pt" ? amount * (96 / 72) : amount;
       }
     }
-    // The default editor font size is 16 logical px. Do not read the
-    // computed style here: it already includes the CSS scale multiplier.
-    return 16;
+    // Use the component's logical default, not computed style: computed
+    // values already include the CSS scale multiplier.
+    return defaultFontSize;
   }
 
   const unitlessCssProperties = new Set([
@@ -177,7 +179,7 @@
   }
 
   function getSegmentStyle(segment: TextSegment): string {
-    return Object.entries(segment.style).flatMap(([key, value]) => {
+    const entries = Object.entries(segment.style).flatMap(([key, value]) => {
       if (value === null || value === undefined || value === false || value === "") return [];
       const cssKey = key.startsWith("--")
         ? key
@@ -195,7 +197,16 @@
         cssValue = typeof value === "string" ? scaleCssValue(value) : String(value);
       }
       return [`${cssKey}:${cssValue}`];
-    }).join(";");
+    });
+
+    // Every segment receives an explicit rendered font size. This keeps the
+    // default size in logical px and applies the scale exactly once.
+    const hasFontSize = segment.style.fontSize !== null
+      && segment.style.fontSize !== undefined
+      && segment.style.fontSize !== "";
+    if (!hasFontSize) entries.push(`font-size:${scaledPx(defaultFontSize)}`);
+
+    return entries.join(";");
   }
 
   async function updateToolbarPosition() {
@@ -247,7 +258,7 @@
       const segments = line.segmentIds.map((id) => editor.segments.get(id)).filter((item): item is TextSegment => !!item);
       const maxFontSize = segments.reduce((max, segment) => Math.max(max, getSegmentFontSize(segment)), 0);
       // Keep line height in logical px; scaledPx() applies the multiplier once.
-      editor.lines.setHeight(line.id, maxFontSize > 0 ? maxFontSize * 1.2 : 16 * 1.2);
+      editor.lines.setHeight(line.id, maxFontSize > 0 ? maxFontSize * 1.2 : defaultFontSize * 1.2);
       return { line, segments };
     });
     revision += 1;
@@ -671,7 +682,7 @@
   });
 </script>
 
-<div class="rich-text-surface" bind:this={surfaceElement} style={`--rich-text-scale: ${scaleMultiplier}; ${style}`}>{#if showToolbar && formatting && toolbarVisible}<div class="rich-text-floating-toolbar" bind:this={toolbarElement} style="top: {toolbarPosition?.top ?? 0}px; left: {toolbarPosition?.left ?? 0}px" onpointerdown={(event) => event.stopPropagation()}>{#if toolbar}{@render toolbar(toolbarProps)}{:else}<RichTextToolbar {...toolbarProps} scaleMultiplier={scaleMultiplier} />{/if}</div>{/if}<RichTextEditor bind:this={editorComponent} class={className} style={style} {disabled} {placeholder} {ariaLabel} onReady={handleReady} onKeyDown={handleKeyDown} onBeforeInput={handleBeforeInput} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerCancel} onPaste={handlePaste} onCopy={handleCopy} onCut={handleCut} onCompositionStart={() => { composing = true; }} onCompositionEnd={handleCompositionEnd}>{#each rows as row (row.line.id)}<div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id} style={`height: ${scaledPx(row.line.height)}; line-height: ${scaledPx(row.line.height)}`}>{#each row.segments as segment (segment.id)}<span class={["rich-text-segment", ...segment.classes].join(" ")} {...segment.attributes} bind:this={segment.element} data-segment-id={segment.id} data-atomic={segment.atomic ? "true" : undefined} contenteditable={segment.atomic ? "false" : undefined} style={getSegmentStyle(segment)}>{segment.text}</span>{/each}</div>{/each}{#if caretPosition}<span class="rich-text-caret" aria-hidden="true" style={`left:${caretPosition.left}px;top:${caretPosition.top}px;height:${caretPosition.height}px;background-color:${caretPosition.color}`}></span>{/if}</RichTextEditor></div>
+<div class="rich-text-surface" bind:this={surfaceElement} style={`--rich-text-scale: ${scaleMultiplier}; --rich-text-default-font-size: ${defaultFontSize}; ${style}`}>{#if showToolbar && formatting && toolbarVisible}<div class="rich-text-floating-toolbar" bind:this={toolbarElement} style="top: {toolbarPosition?.top ?? 0}px; left: {toolbarPosition?.left ?? 0}px" onpointerdown={(event) => event.stopPropagation()}>{#if toolbar}{@render toolbar(toolbarProps)}{:else}<RichTextToolbar {...toolbarProps} scaleMultiplier={scaleMultiplier} />{/if}</div>{/if}<RichTextEditor bind:this={editorComponent} class={className} style={style} {disabled} {placeholder} {ariaLabel} onReady={handleReady} onKeyDown={handleKeyDown} onBeforeInput={handleBeforeInput} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerCancel} onPaste={handlePaste} onCopy={handleCopy} onCut={handleCut} onCompositionStart={() => { composing = true; }} onCompositionEnd={handleCompositionEnd}>{#each rows as row (row.line.id)}<div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id} style={`height: ${scaledPx(row.line.height)}; line-height: ${scaledPx(row.line.height)}`}>{#each row.segments as segment (segment.id)}<span class={["rich-text-segment", ...segment.classes].join(" ")} {...segment.attributes} bind:this={segment.element} data-segment-id={segment.id} data-atomic={segment.atomic ? "true" : undefined} contenteditable={segment.atomic ? "false" : undefined} style={getSegmentStyle(segment)}>{segment.text}</span>{/each}</div>{/each}{#if caretPosition}<span class="rich-text-caret" aria-hidden="true" style={`left:${caretPosition.left}px;top:${caretPosition.top}px;height:${caretPosition.height}px;background-color:${caretPosition.color}`}></span>{/if}</RichTextEditor></div>
 
 <style>
   .rich-text-surface { position: relative; min-width: 0; }
@@ -681,8 +692,8 @@
     position: relative;
     display: flex;
     align-items: baseline;
-    height: calc(16 * var(--rich-text-scale, 1) * 1px);
-    line-height: calc(16 * var(--rich-text-scale, 1) * 1px);
+    height: calc(var(--rich-text-default-font-size, 16) * var(--rich-text-scale, 1) * 1px);
+    line-height: calc(var(--rich-text-default-font-size, 16) * var(--rich-text-scale, 1) * 1px);
     white-space: pre;
   }
   .rich-text-segment {
