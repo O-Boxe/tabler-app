@@ -690,12 +690,7 @@
   :global(.rich-text-editor) { min-height: 1.5em; user-select: text; }
   .rich-text-line {
     position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    align-content: stretch;
-    row-gap: 0;
-    column-gap: 0;
+    display: block;
     min-height: calc(var(--rich-text-default-font-size, 16) * var(--rich-text-scale, 1) * 1px);
     line-height: inherit;
     white-space: pre-wrap;
@@ -704,8 +699,7 @@
   .rich-text-segment {
     position: relative;
     display: inline;
-    flex: 0 1 auto;
-    min-width: 0;
+
     line-height: inherit;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
