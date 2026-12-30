@@ -247,6 +247,16 @@
 		node.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'start' });
 	}
 
+	function handleEventCardClick(event, recordId) {
+		if (
+			event.target instanceof Element &&
+			event.target.closest(
+				'button, a, input, textarea, select, [contenteditable="true"], [role="button"]'
+			)
+		) return;
+		scrollToEvent(recordId);
+	}
+
 	function timeLabel(date) {
 		return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 	}
@@ -575,7 +585,8 @@
 						]}
 						<div
 							use:registerEventElement={item.record.id}
-							class={`z-10 m-1 min-w-0 self-stretch scroll-ml-16 rounded-md px-2 py-1 ${colors[item.index % colors.length]}`}
+							onclick={(event) => handleEventCardClick(event, item.record.id)}
+							class={`z-10 m-1 min-w-0 self-stretch scroll-ml-16 cursor-pointer rounded-md px-2 py-1 ${colors[item.index % colors.length]}`}
 							style="grid-row: {item.startHour + 2} / {item.endHour + 2}; grid-column: {item.lane +
 								3};"
 						>
@@ -732,7 +743,8 @@
 						]}
 						<div
 							use:registerEventElement={item.record.id}
-							class={`z-10 m-1 min-w-0 self-stretch scroll-mt-[34px] rounded-md px-2 py-1 ${colors[item.index % colors.length]}`}
+							onclick={(event) => handleEventCardClick(event, item.record.id)}
+							class={`z-10 m-1 min-w-0 self-stretch scroll-mt-[34px] cursor-pointer rounded-md px-2 py-1 ${colors[item.index % colors.length]}`}
 							style="grid-column: {item.startHour + 2} / {item.endHour + 2}; grid-row: {item.lane +
 								3};"
 						>
