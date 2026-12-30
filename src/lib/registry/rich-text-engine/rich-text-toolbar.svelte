@@ -13,17 +13,20 @@
     PopoverTrigger
   } from "#lib/components/ui/popover";
   import ColorPicker from "#lib/registry/pdf-editor/components/color-picker/color-picker.svelte";
+  import { Bold, Italic, Underline, Strikethrough, RemoveFormatting } from "lucide-svelte";
 
   interface Props {
     formatting: {
       bold: boolean | null;
       italic: boolean | null;
       underline: boolean | null;
+      strikethrough: boolean | null;
       fontSize: string | number | null;
       color: string | null;
     } | null;
     disabled: boolean;
-    onToggleStyle: (style: "bold" | "italic" | "underline") => void;
+    onToggleStyle: (style: "bold" | "italic" | "underline" | "strikethrough") => void;
+    onClearFormatting: () => void;
     onFontSizeChange: (size: string | number) => void;
     onTextColorChange: (color: string) => void;
   }
@@ -32,6 +35,7 @@
     formatting,
     disabled,
     onToggleStyle,
+    onClearFormatting,
     onFontSizeChange,
     onTextColorChange
   }: Props = $props();
@@ -68,7 +72,7 @@
     disabled={disabled || !formatting}
     onmousedown={(event) => event.preventDefault()}
     onclick={() => onToggleStyle("bold")}
-  ><span class="font-bold">B</span></Button>
+  ><Bold class="size-3.5" /></Button>
   <Button
     type="button"
     variant="ghost"
@@ -79,7 +83,7 @@
     disabled={disabled || !formatting}
     onmousedown={(event) => event.preventDefault()}
     onclick={() => onToggleStyle("italic")}
-  ><span class="italic">I</span></Button>
+  ><Italic class="size-3.5" /></Button>
   <Button
     type="button"
     variant="ghost"
@@ -90,8 +94,31 @@
     disabled={disabled || !formatting}
     onmousedown={(event) => event.preventDefault()}
     onclick={() => onToggleStyle("underline")}
-  ><span class="underline underline-offset-2">U</span></Button>
-  <div class="mx-1 h-5 w-px bg-border"></div>
+  ><Underline class="size-3.5" /></Button>
+  <Button
+    type="button"
+    variant="ghost"
+    size="icon-sm"
+    class={formatting?.strikethrough === true ? "bg-muted" : ""}
+    aria-label="Barré"
+    aria-pressed={formatting?.strikethrough === true}
+    title="Barré"
+    disabled={disabled || !formatting}
+    onmousedown={(event) => event.preventDefault()}
+    onclick={() => onToggleStyle("strikethrough")}
+  ><Strikethrough class="size-3.5" /></Button>
+  <div class="mx-0.5 h-4 w-px bg-border"></div>
+  <Button
+    type="button"
+    variant="ghost"
+    size="icon-sm"
+    aria-label="Effacer la mise en forme"
+    title="Effacer la mise en forme"
+    disabled={disabled || !formatting}
+    onmousedown={(event) => event.preventDefault()}
+    onclick={onClearFormatting}
+  ><RemoveFormatting class="size-3.5" /></Button>
+  <div class="mx-0.5 h-4 w-px bg-border"></div>
   <Popover bind:open={colorPopoverOpen}>
     <PopoverTrigger
       class="text-color-trigger relative inline-flex size-7 items-center justify-center rounded-md text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
