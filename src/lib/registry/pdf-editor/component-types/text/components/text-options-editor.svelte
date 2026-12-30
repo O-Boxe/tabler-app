@@ -10,6 +10,18 @@
   import type { PdfComponentVariable, PdfEditorMenuRuntimeProps } from '../../../pdf-editor-types';
 
   let { componentId, repository, onUpdate }: PdfEditorMenuRuntimeProps = $props();
+  let activeToolbar = $state<RichTextToolbarProps | null>(null);
+
+  function handleToolbarChange(event: Event) {
+    const detail = (event as CustomEvent<{ componentId: number; props: RichTextToolbarProps | null }>).detail;
+    if (detail?.componentId === componentId) activeToolbar = detail.props;
+  }
+
+  onMount(() => {
+    window.addEventListener('pdf-text-editor-toolbar-change', handleToolbarChange);
+    return () => window.removeEventListener('pdf-text-editor-toolbar-change', handleToolbarChange);
+  });
+
   const componentStore = repository.select(componentId);
   const component = $derived($componentStore);
   const color = $derived(String(component?.props.color ?? '#111827'));
@@ -102,6 +114,11 @@
   <div class="space-y-4 p-3">
     <div class="space-y-1.5">
       <span class="text-xs font-medium">Mise en forme</span>
+      {#if activeToolbar}
+        <div class="max-w-full overflow-x-auto rounded-md bg-muted/40 p-1" data-rich-text-toolbar>
+          <RichTextToolbar {...activeToolbar} />
+        </div>
+      {/if}
       <RichTextEditor componentId={componentId} value={textSegments} onChange={saveTextSegments} />
       <p class="text-[10px] text-muted-foreground">Sélectionne le texte directement dans l’aperçu PDF. Sans sélection, le formatage s’applique à tout le bloc.</p>
     </div>
