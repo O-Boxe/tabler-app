@@ -44,6 +44,7 @@
     const fontFamilies = ["Inter", "Noto Serif"];
   let activePopover = $state<"font-family" | "font-size" | "color" | null>(null);
   const selectedColor = $derived(formatting?.color ?? "#000000");
+  const displayedColor = $derived(formatting?.color ?? "currentColor");
   const selectedFontSize = $derived(String(Number.parseFloat(String(formatting?.fontSize ?? 16)) || 16));
   const selectedFontFamily = $derived(formatting?.fontFamily ?? "Inter");
   // @fontsource-variable/inter registers the family as "Inter Variable".
@@ -192,7 +193,7 @@
   >
     <PopoverTrigger
       class="text-color-trigger relative inline-flex size-6 items-center justify-center rounded-md text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
-      style="--text-color: {selectedColor}"
+      style="--text-color: {displayedColor}"
       aria-label="Couleur du texte"
       disabled={disabled}
       onmousedown={(event) => event.preventDefault()}
@@ -200,7 +201,7 @@
     <PopoverContent data-rich-text-toolbar-overlay class="w-64 p-3" side={orientation === "vertical" ? "right" : "bottom"} align="start">
       <div class="mb-2 flex items-center justify-between">
         <span class="text-xs font-medium">Couleur du texte</span>
-        <span class="font-mono text-[10px] text-muted-foreground">{selectedColor.toUpperCase()}</span>
+        <span class="font-mono text-[10px] text-muted-foreground">{formatting?.color ? selectedColor.toUpperCase() : "Automatique"}</span>
       </div>
       <ColorPicker value={selectedColor} onValueChange={onTextColorChange} />
     </PopoverContent>
