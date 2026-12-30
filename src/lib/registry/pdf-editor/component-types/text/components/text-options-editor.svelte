@@ -1,9 +1,13 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import * as Select from '#lib/components/ui/select';
   import * as Button from '#lib/components/ui/button';
   import { Input } from '#lib/components/ui/input';
   import ColorPicker from '../../../components/color-picker/color-picker.svelte';
   import RichTextEditor from './rich-text-editor.svelte';
+  import RichTextToolbar from '#lib/registry/rich-text-engine/rich-text-toolbar.svelte';
+  import type { RichTextToolbarProps } from '#lib/registry/rich-text-engine';
+  import { getPdfTextEditorToolbar } from './text-editor-bridge';
   import { Plus, Trash2 } from '@lucide/svelte';
   import { getAncestorRepetitionContexts } from '../../../variables/variable-context';
   import { createPdfTextSegment, createPdfVariableTextSegment, createPdfTextSegmentsFromContent, getPdfTextContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
@@ -18,6 +22,7 @@
   }
 
   onMount(() => {
+    activeToolbar = getPdfTextEditorToolbar(componentId);
     window.addEventListener('pdf-text-editor-toolbar-change', handleToolbarChange);
     return () => window.removeEventListener('pdf-text-editor-toolbar-change', handleToolbarChange);
   });
