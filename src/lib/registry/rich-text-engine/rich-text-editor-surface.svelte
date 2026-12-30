@@ -52,6 +52,7 @@
   let surfaceElement: HTMLDivElement;
   let toolbarElement: HTMLDivElement;
   let toolbarPosition = $state<{ top: number; left: number } | null>(null);
+  let toolbarVisible = $state(true);
   const toolbarProps = $derived({ formatting, disabled, onToggleStyle, onFontSizeChange, onTextColorChange });
   const undoStack: TextSegmentInput[][] = [];
   const redoStack: TextSegmentInput[][] = [];
@@ -186,23 +187,37 @@
       toolbarPosition = null;
       return;
     }
-    const rect = selection.getRangeAt(0).getBoundingClientRect();
-    const surfaceRect = surfaceElement.getBoundingClientRect();
-    const toolbarRect = toolbarElement.getBoundingClientRect();
-    if (!rect.width && !rect.height) {
+    const range = selection.getRangeAt(0);
+    const rangeRects = Array.from(range.getClientRects());
+    if (!rangeRects.length) {
       toolbarPosition = null;
       return;
     }
+
+    // Anchor the toolbar to the visually highest selected line, not the
+    // bounding box of the entire selection.
+    const highestRect = rangeRects.reduce((highest, rect) =>
+      rect.top < highest.top ? rect : highest
+    );
+    const lineElements = Array.from(surfaceElement.querySelectorAll<HTMLElement>(".rich-text-line"));
+    const highestLine = lineElements
+      .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.top <= highestRect.bottom && rect.bottom >= highestRect.top)
+      .sort((a, b) => a.rect.top - b.rect.top)[0];
+    const anchorRect = highestLine?.rect ?? highestRect;
+    const surfaceRect = surfaceElement.getBoundingClientRect();
+    const toolbarRect = toolbarElement.getBoundingClientRect();
+
     const left = Math.max(8, Math.min(
-      rect.left + rect.width / 2 - surfaceRect.left - toolbarRect.width / 2,
+      anchorRect.left + anchorRect.width / 2 - surfaceRect.left - toolbarRect.width / 2,
       surfaceRect.width - toolbarRect.width - 8
     ));
-    const top = Math.max(0, rect.top - surfaceRect.top - toolbarRect.height - 8);
+    const top = Math.max(0, anchorRect.top - surfaceRect.top - toolbarRect.height - 8);
     toolbarPosition = { top, left };
   }
 
   $effect(() => {
-    if (formatting) void updateToolbarPosition();
+    if (formatting && toolbarVisible) void updateToolbarPosition();
     else toolbarPosition = null;
   });
 
@@ -482,6 +497,7 @@
 
   async function handlePointerDown(event: PointerEvent) {
     if (disabled || event.button !== 0) return;
+    toolbarVisible = false;
     if (editor.handlePointerDown(event)) {
       event.preventDefault();
       refresh(false);
@@ -514,8 +530,17 @@
     }
   }
 
-  function handlePointerUp() { editor.handlePointerUp(); }
-  function handlePointerCancel() { editor.handlePointerUp(); }
+  async function handlePointerUp() {
+    editor.handlePointerUp();
+    toolbarVisible = editor.selection.isActive();
+    if (toolbarVisible) await updateToolbarPosition();
+  }
+
+  function handlePointerCancel() {
+    editor.handlePointerUp();
+    toolbarVisible = false;
+    toolbarPosition = null;
+  }
 
   export function getEditor() { return editor; }
   export function setContent(items: TextSegmentInput[]) {
@@ -528,7 +553,7 @@
 </script>
 
 <div class="rich-text-surface" bind:this={surfaceElement}>
-  {#if showToolbar && formatting}
+  {#if showToolbar && formatting && toolbarVisible}
     <div
       class="rich-text-floating-toolbar"
       bind:this={toolbarElement}
