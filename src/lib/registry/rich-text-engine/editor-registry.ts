@@ -359,6 +359,15 @@ export class RichTextEditorRegistry {
     return last ? { lineId, segmentId: last.id, offset: last.text.length, affinity } : null;
   }
 
+  private sameProperties(left: Record<string, unknown>, right: Record<string, unknown>) {
+    const leftKeys = Object.keys(left).sort();
+    const rightKeys = Object.keys(right).sort();
+    return leftKeys.length === rightKeys.length &&
+      leftKeys.every((key, index) =>
+        key === rightKeys[index] && JSON.stringify(left[key]) === JSON.stringify(right[key])
+      );
+  }
+
   private mergeAdjacentSegments(lineId: string) {
     const line = this.lines.get(lineId);
     if (!line) return;
@@ -371,11 +380,11 @@ export class RichTextEditorRegistry {
         continue;
       }
       const sameProperties =
-        JSON.stringify(previous.style) === JSON.stringify(current.style) &&
+        this.sameProperties(previous.style, current.style) &&
         JSON.stringify(previous.classes) === JSON.stringify(current.classes) &&
-        JSON.stringify(previous.attributes) === JSON.stringify(current.attributes) &&
+        this.sameProperties(previous.attributes, current.attributes) &&
         JSON.stringify(previous.marks) === JSON.stringify(current.marks) &&
-        JSON.stringify(previous.metadata) === JSON.stringify(current.metadata) &&
+        this.sameProperties(previous.metadata, current.metadata) &&
         previous.atomic === current.atomic &&
         previous.selectable === current.selectable;
       if (sameProperties) {
