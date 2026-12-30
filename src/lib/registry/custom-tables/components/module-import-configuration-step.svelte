@@ -59,6 +59,7 @@
 			case 'create_custom_table': return 'Table';
 			case 'create_custom_table_field': return String(operation.data.name ?? 'Champ sans nom');
 			case 'create_custom_table_record': return 'Enregistrement';
+			case 'create_saved_view': return String(operation.data.name ?? 'Vue configurée');
 			case 'create_role': return String(operation.data.name ?? 'Rôle');
 			case 'create_pdf_document': return String(operation.data.name ?? 'Document PDF');
 			case 'create_pdf_projection_mapping': return 'Mapping de projection PDF';
@@ -88,6 +89,7 @@
 			case 'create_dashboard_sheet': return 'Création d’une feuille de calcul';
 			case 'create_dashboard_row': return 'Création d’une rangée dans la feuille';
 			case 'create_dashboard_widget': return `${String(data.widget_type ?? 'Widget')} · ${Array.isArray(data.searches) ? data.searches.length : 0} recherche(s)`;
+			case 'create_saved_view': return `${String(data.view_type ?? 'Vue')} · Vue configurée`;
 			default: return operation.op === 'create_custom_table' ? 'Configuration de la table' : '';
 		}
 	}
