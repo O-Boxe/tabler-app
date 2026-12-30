@@ -19,6 +19,9 @@
 	let isEditing = $state(false);
 	let interactionsDisabled = false;
 	let preservedNativeRange: Range | null = null;
+	let pendingPdfText: PdfRichTextSegment[] | null = null;
+	let pdfTextUpdateTimeout: ReturnType<typeof setTimeout> | undefined;
+	const PDF_TEXT_UPDATE_DEBOUNCE_MS = 180;
 
 	// Selection retention is owned by the PDF text component. The rich-text
 	// engine only receives this controller and notifies it when the user starts
@@ -64,9 +67,26 @@
 		interactionsDisabled = false;
 	}
 
-	onDestroy(() => notifyPdfTextEditorToolbarChange(id, null));
+	function flushPendingPdfTextUpdate() {
+		if (pdfTextUpdateTimeout) clearTimeout(pdfTextUpdateTimeout);
+		pdfTextUpdateTimeout = undefined;
+		const pending = pendingPdfText;
+		pendingPdfText = null;
+		if (!pending) return;
+		skipNextExternalSync = true;
+		repository.updateProps(id, {
+			textSegments: pending,
+			content: getPdfTextContent(pending)
+		});
+	}
+
+	onDestroy(() => {
+		flushPendingPdfTextUpdate();
+		notifyPdfTextEditorToolbarChange(id, null);
+	});
 
 	function stopEditing() {
+		flushPendingPdfTextUpdate();
 		notifyPdfTextEditorToolbarChange(id, null);
 		isEditing = false;
 		enableEditorInteractions();
@@ -92,11 +112,9 @@
 	}
 
 	function updatePdfText(next: PdfRichTextSegment[]) {
-		skipNextExternalSync = true;
-		repository.updateProps(id, {
-			textSegments: next,
-			content: getPdfTextContent(next)
-		});
+		pendingPdfText = next;
+		if (pdfTextUpdateTimeout) clearTimeout(pdfTextUpdateTimeout);
+		pdfTextUpdateTimeout = setTimeout(flushPendingPdfTextUpdate, PDF_TEXT_UPDATE_DEBOUNCE_MS);
 	}
 
 	function handleSelectionChange() {
