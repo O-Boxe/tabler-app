@@ -174,9 +174,15 @@
       const cssKey = key.startsWith("--")
         ? key
         : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-      const cssValue = typeof value === "number" && value !== 0
-        && !key.startsWith("--") && !unitlessCssProperties.has(key)
-        ? scaledPx(value)
+      const numericPx = typeof value === "string"
+        ? value.trim().match(/^(-?(?:\\d+\\.?\\d*|\\.\\d+))px$/i)
+        : null;
+      const cssValue = !key.startsWith("--") && !unitlessCssProperties.has(key)
+        ? typeof value === "number" && value !== 0
+          ? scaledPx(value)
+          : numericPx
+            ? scaledPx(Number(numericPx[1]))
+            : String(value)
         : String(value);
       return [`${cssKey}:${cssValue}`];
     }).join(";");
