@@ -210,8 +210,7 @@ export class RichTextEditorRegistry {
   deleteSelection() {
     const range = this.selection.getOrderedRange();
     if (!range || this.selection.get()?.collapsed) return false;
-    const start = range.start;
-    const end = range.end;
+    const { start, end } = range;
     const startLineIndex = this.lines.indexOf(start.lineId);
     const endLineIndex = this.lines.indexOf(end.lineId);
     const startLine = this.lines.get(start.lineId);
@@ -220,38 +219,43 @@ export class RichTextEditorRegistry {
     const endSegment = this.segments.get(end.segmentId);
     if (!startLine || !endLine || !startSegment || !endSegment) return false;
 
-    if (start.lineId === end.lineId && start.segmentId === end.segmentId) {
-      if (!startSegment.atomic) this.segments.deleteText(start.segmentId, start.offset, end.offset);
-    } else {
-      const startIndex = startLine.segmentIds.indexOf(start.segmentId);
-      const endIndex = endLine.segmentIds.indexOf(end.segmentId);
-      const prefix = startSegment.atomic ? "" : startSegment.text.slice(0, start.offset);
-      const suffix = endSegment.atomic ? "" : endSegment.text.slice(end.offset);
-      startSegment.text = prefix + suffix;
+    const startSegmentIndex = startLine.segmentIds.indexOf(start.segmentId);
+    const endSegmentIndex = endLine.segmentIds.indexOf(end.segmentId);
+    const prefix = startSegment.atomic ? "" : startSegment.text.slice(0, start.offset);
+    const suffix = endSegment.atomic ? "" : endSegment.text.slice(end.offset);
 
-      for (const id of startLine.segmentIds.slice(startIndex + 1)) {
-        this.segments.remove(id);
-        this.lines.removeSegment(startLine.id, id);
-      }
-      for (let lineIndex = startLineIndex + 1; lineIndex <= endLineIndex; lineIndex += 1) {
-        const line = this.lines.all()[startLineIndex + 1];
-        if (!line) break;
-        for (const id of [...line.segmentIds]) {
+    if (start.lineId === end.lineId) {
+      if (start.segmentId === end.segmentId) {
+        startSegment.text = prefix + suffix;
+      } else {
+        const trailing = startLine.segmentIds.slice(endSegmentIndex + 1);
+        startSegment.text = prefix + suffix;
+        for (const id of startLine.segmentIds.slice(startSegmentIndex + 1, endSegmentIndex + 1)) {
           this.segments.remove(id);
-          this.lines.removeSegment(line.id, id);
         }
-        if (line.id === endLine.id) break;
+        startLine.segmentIds = [...startLine.segmentIds.slice(0, startSegmentIndex + 1), ...trailing];
+      }
+    } else {
+      const trailingSegments = endLine.segmentIds.slice(endSegmentIndex + 1);
+      startSegment.text = prefix + suffix;
+      startLine.segmentIds = [
+        ...startLine.segmentIds.slice(0, startSegmentIndex + 1),
+        ...trailingSegments
+      ];
+
+      const allLines = this.lines.all();
+      for (let index = startLineIndex + 1; index <= endLineIndex; index += 1) {
+        const line = allLines[index];
+        if (!line) continue;
+        for (const id of line.segmentIds) {
+          if (!trailingSegments.includes(id)) this.segments.remove(id);
+        }
         this.lines.remove(line.id);
       }
-      if (endLine.id !== startLine.id) {
-        this.lines.mergeWithNext(startLine.id);
-      }
-      // Keep the original start segment as the surviving insertion point.
-      if (endSegment.id !== startSegment.id) this.segments.remove(endSegment.id);
-      void endIndex;
     }
 
-    this.cursor.set({ ...start, offset: startSegment.atomic ? 0 : Math.min(start.offset, startSegment.text.length) });
+    const offset = Math.min(start.offset, startSegment.text.length);
+    this.cursor.set({ ...start, offset, affinity: "forward" });
     this.selection.clear();
     return true;
   }
