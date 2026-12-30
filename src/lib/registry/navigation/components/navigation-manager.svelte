@@ -429,7 +429,7 @@
 								</Button>
 							{/snippet}
 						</DropdownMenu.Trigger>
-						<DropdownMenu.Content align="end" class="w-56">
+						<DropdownMenu.Content align="end" class="w-60">
 							<DropdownMenu.Item onSelect={() => (createTableDialogOpen = true)}>
 								<Database class="mr-2 size-4" />
 								Créer un tableau
