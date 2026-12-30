@@ -8,6 +8,7 @@
 		type PdfRichTextSegment
 	} from '../text-content';
 	import { registerPdfTextEditor, notifyPdfTextEditorSelectionChange } from './text-editor-bridge';
+	import PdfRichTextEditingView from './pdf-rich-text-editing-view.svelte';
 	import { collectPdfTextEditorSegments, renderPdfTextEditorHtml } from './text-editor-dom';
 
 	let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
@@ -49,7 +50,10 @@
 
 	function handleInput() {
 		if (!editor) return;
-		const next = collectPdfTextEditorSegments(editor);
+		updatePdfText(collectPdfTextEditorSegments(editor));
+	}
+
+	function updatePdfText(next: PdfRichTextSegment[]) {
 		skipNextExternalSync = true;
 		repository.updateProps(id, {
 			textSegments: next,
@@ -92,7 +96,6 @@
 
 		requestAnimationFrame(() => {
 			editor?.focus();
-			placeCaretAtPoint(event);
 			handleSelectionChange();
 		});
 	}
@@ -113,6 +116,9 @@
 	}
 
 	function handleOutsidePointerDown(event: PointerEvent) {
+		const path = event.composedPath();
+		if (path.some((target) => target instanceof Element &&
+			(target.hasAttribute('data-rich-text-toolbar') || target.hasAttribute('data-rich-text-toolbar-overlay')))) return;
 		if (!editor || editor.contains(event.target as Node)) return;
 
 		const target = event.target;
@@ -240,7 +246,7 @@
 		{...editingInteractionProps}
 		class={['rich-text-input m-0', restProps?.class].filter(Boolean).join(' ')}
 		bind:this={editor}
-		contenteditable={isEditing}
+		contenteditable={false}
 		role="textbox"
 		aria-label="Texte du document"
 		aria-multiline="true"
@@ -256,6 +262,7 @@
 		style:color
 		style:font-synthesis="none"
 		style:white-space="pre-wrap"
+		style:position="relative"
 		style:padding-block-start={px(paddingBlockStart)}
 		style:padding-block-end={px(paddingBlockEnd)}
 		style:padding-inline-start={px(paddingInlineStart)}
@@ -271,7 +278,16 @@
 		style:border-start-end-radius={px(borderStartEndRadius)}
 		style:border-end-start-radius={px(borderEndStartRadius)}
 		style:border-end-end-radius={px(borderEndEndRadius)}
+		style:display={isEditing ? 'none' : undefined}
 	></div>
+	{#if isEditing}
+		<PdfRichTextEditingView
+			value={textSegments}
+			class={restProps?.class}
+			onChange={updatePdfText}
+			onExit={stopEditing}
+		/>
+	{/if}
 {/if}
 
 <style>
