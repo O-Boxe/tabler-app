@@ -52,7 +52,7 @@
   let surfaceElement: HTMLDivElement;
   let toolbarElement: HTMLDivElement;
   let toolbarPosition = $state<{ top: number; left: number } | null>(null);
-  let toolbarVisible = $state(true);
+  let toolbarVisible = $state(false);
   const toolbarProps = $derived({ formatting, disabled, onToggleStyle, onClearFormatting, onFontSizeChange, onFontFamilyChange, onTextColorChange });
   const undoStack: TextSegmentInput[][] = [];
   const redoStack: TextSegmentInput[][] = [];
