@@ -71,7 +71,7 @@ Le snippet reçoit l'état de formatage de la sélection (`bold`, `italic`, `und
 - Copy, cut and paste use plain text. Selection is represented by the native DOM Range so partial-segment selections are highlighted at character precision.
 - Cursor and selection state are exposed through `onCursorChange` and `onSelectionChange`; content changes through `onChange`.
 
-Atomic segments render as non-editable inline elements. They can be removed as a unit.
+Atomic segments render as non-editable inline elements. Add one with `{ text: "[Référence]", atomic: true }`. Clicking inside the segment places the caret at its nearest edge (left or right), so text can be inserted before or after it but never inside it. Backspace/Delete remove the whole segment, and selecting it with surrounding text then deleting removes it as a unit.
 
 ## Line height and imperative API
 
