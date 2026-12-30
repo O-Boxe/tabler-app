@@ -13,6 +13,7 @@ export class TextLineRegistry {
  split(lineId:LineId,segmentId:string,offset:number){const l=this.require(lineId),i=l.segmentIds.indexOf(segmentId),s=this.segments.get(segmentId);if(i<0||!s)throw new Error("Segment not in line");const right=this.segments.create({text:s.text.slice(offset),style:s.style,classes:s.classes,attributes:s.attributes,marks:s.marks,metadata:s.metadata,atomic:s.atomic,selectable:s.selectable});this.segments.setText(segmentId,s.text.slice(0,offset));const moved=l.segmentIds.slice(i+1);l.segmentIds=l.segmentIds.slice(0,i+1);return this.createLine([right.id,...moved],this.indexOf(lineId)+1);}
  mergeWithNext(id:LineId){const i=this.indexOf(id),l=this.require(id),next=this.lines.get(this.order[i+1]??"");if(!next)return l;l.segmentIds.push(...next.segmentIds);this.lines.delete(next.id);this.order.splice(i+1,1);return l;}
  setLineHeight(height:number){if(!Number.isFinite(height)||height<=0)throw new Error("Line height must be positive");this.lineHeight=height;for(const l of this.all())l.height=height;}
+ setHeight(id:LineId,height:number){if(!Number.isFinite(height)||height<=0)return;this.require(id).height=height;}
  getLineHeight(){return this.lineHeight;} setTop(id:LineId,top:number){this.require(id).top=top;}
  remove(id:LineId){if(this.order.length===1){this.require(id).segmentIds=[];return;}this.lines.delete(id);this.order=this.order.filter(x=>x!==id);}
  private require(id:LineId){const l=this.get(id);if(!l)throw new Error("Unknown line: "+id);return l;}
