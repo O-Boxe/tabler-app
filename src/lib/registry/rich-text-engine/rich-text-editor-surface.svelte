@@ -455,9 +455,14 @@
     if (editor.handleKeyDown(event)) {
       if (editor.getText() !== previousText) commitHistory(before);
       refresh(editor.getText() !== previousText);
+      // Keyboard selection (Shift + arrows, Ctrl/Cmd + A, word/document
+      // selection, etc.) should reveal the floating toolbar just like pointer selection.
+      toolbarVisible = editor.selection.isActive();
       await tick();
       bindRenderedElements();
       syncNativeSelection();
+      if (toolbarVisible) await updateToolbarPosition();
+      else toolbarPosition = null;
     }
   }
 
