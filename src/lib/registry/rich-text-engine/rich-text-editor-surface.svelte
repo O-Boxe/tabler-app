@@ -40,12 +40,14 @@
   let composing = false;
 
   function snapshot(): TextSegmentInput[] {
-    return editor.lines.all().flatMap((line) =>
-      line.segmentIds.map((id) => {
+    const lines = editor.lines.all();
+    return lines.flatMap((line, lineIndex) =>
+      line.segmentIds.map((id, segmentIndex) => {
         const segment = editor.segments.get(id)!;
+        const isLastSegment = segmentIndex === line.segmentIds.length - 1;
         return {
           id: segment.id,
-          text: segment.text,
+          text: segment.text + (isLastSegment && lineIndex < lines.length - 1 ? "\\n" : ""),
           style: { ...segment.style },
           classes: [...segment.classes],
           attributes: { ...segment.attributes },
@@ -75,9 +77,20 @@
     const firstLine = existingLines[0] ?? editor.lines.createLine();
     for (const line of existingLines.slice(1)) editor.lines.remove(line.id);
     editor.lines.setSegments(firstLine.id, []);
+    let activeLine = firstLine;
     for (const item of items.length ? items : [{ text: "" }]) {
-      const segment = editor.segments.create(item);
-      editor.lines.addSegment(firstLine.id, segment.id);
+      const chunks = item.text.replace(/\\r\\n?/g, "\\n").split("\\n");
+      for (let index = 0; index < chunks.length; index += 1) {
+        const segment = editor.segments.create({ ...item, text: chunks[index] });
+        editor.lines.addSegment(activeLine.id, segment.id);
+        if (index < chunks.length - 1) activeLine = editor.lines.createLine();
+      }
+    }
+    for (const line of editor.lines.all()) {
+      if (line.segmentIds.length === 0) {
+        const empty = editor.segments.create({ text: "" });
+        editor.lines.addSegment(line.id, empty.id);
+      }
     }
     editor.cursor.clear();
     editor.selection.clear();
@@ -164,8 +177,9 @@
 
   async function handleKeyDown(event: KeyboardEvent) {
     if (disabled || composing) return;
+    const previousText = editor.getText();
     if (editor.handleKeyDown(event)) {
-      refresh();
+      refresh(editor.getText() !== previousText);
       await tick();
       bindRenderedElements();
       syncNativeSelection();
@@ -174,8 +188,9 @@
 
   async function handleBeforeInput(event: InputEvent) {
     if (disabled || composing) return;
+    const previousText = editor.getText();
     if (editor.handleBeforeInput(event)) {
-      refresh();
+      refresh(editor.getText() !== previousText);
       await tick();
       bindRenderedElements();
       syncNativeSelection();
