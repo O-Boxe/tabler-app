@@ -20,9 +20,10 @@
     };
     onToolbarPropsChange: (props: RichTextToolbarProps | null) => void;
     onExit: () => void;
+    disabled?: boolean;
   }
 
-  let { value, style = "", scaleMultiplier = 1, class: className = "", selectionRetention, onChange, onToolbarPropsChange, onExit }: Props = $props();
+  let { value, style = "", scaleMultiplier = 1, class: className = "", selectionRetention, onChange, onToolbarPropsChange, onExit, disabled = false }: Props = $props();
   let root: HTMLDivElement;
   let skipNextIncomingSync = false;
   let engineContent = $state.raw<TextSegmentInput[]>(toEngineSegments(value));
@@ -72,6 +73,7 @@
   }
 
   onMount(() => {
+    if (disabled) return;
     const frame = requestAnimationFrame(() => {
       root.querySelector<HTMLElement>(".rich-text-editor")?.focus();
     });
@@ -88,6 +90,7 @@
     defaultFontSize={14}
     ariaLabel="Texte du document"
     showToolbar={false}
+    {disabled}
     {selectionRetention}
     onToolbarPropsChange={onToolbarPropsChange}
     onChange={handleChange}
