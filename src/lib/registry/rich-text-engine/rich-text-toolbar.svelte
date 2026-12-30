@@ -41,11 +41,11 @@
   }: Props = $props();
 
   const sizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72];
-  const fontFamilies = ["Arial", "Inter", "Georgia", "Times New Roman", "Courier New", "Verdana"];
+    const fontFamilies = ["Inter", "Noto Serif"];
   let activePopover = $state<"font-family" | "font-size" | "color" | null>(null);
   const selectedColor = $derived(formatting?.color ?? "#000000");
   const selectedFontSize = $derived(String(Number.parseFloat(String(formatting?.fontSize ?? 16)) || 16));
-  const selectedFontFamily = $derived(formatting?.fontFamily ?? "Arial");
+  const selectedFontFamily = $derived(formatting?.fontFamily ?? "Inter");
 </script>
 
 <div class={orientation === "vertical" ? "flex w-full min-w-0 flex-col items-stretch gap-1 rounded-md border bg-background p-1" : "flex w-fit max-w-full min-w-max items-center gap-0.5 rounded-md border bg-background p-1"} role="toolbar" aria-label="Mise en forme du texte" onpointerdown={(event) => { if (!(event.target instanceof HTMLInputElement)) event.preventDefault(); }}>
