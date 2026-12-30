@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, tick, type Snippet } from "svelte";
+  import { onDestroy, onMount, tick, type Snippet } from "svelte";
   import RichTextEditor from "./rich-text-editor.svelte";
   import RichTextToolbar from "./rich-text-toolbar.svelte";
   import { RichTextEditorRegistry } from "./editor-registry";
@@ -525,6 +525,19 @@
     }
     return chunks.join("\n");
   }
+
+  function handleDocumentPointerDown(event: PointerEvent) {
+    const target = event.target;
+    if (!(target instanceof Node) || surfaceElement?.contains(target)) return;
+    toolbarVisible = false;
+    toolbarPosition = null;
+  }
+
+  onMount(() => {
+    const document = surfaceElement.ownerDocument;
+    document.addEventListener("pointerdown", handleDocumentPointerDown, true);
+    return () => document.removeEventListener("pointerdown", handleDocumentPointerDown, true);
+  });
 
   async function handlePointerDown(event: PointerEvent) {
     if (disabled || event.button !== 0) return;
