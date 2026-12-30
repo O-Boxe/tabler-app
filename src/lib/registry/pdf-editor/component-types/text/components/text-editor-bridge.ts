@@ -1,3 +1,5 @@
+import type { RichTextToolbarProps } from '#lib/registry/rich-text-engine';
+
 const editors = new Map<number, HTMLDivElement>();
 
 export function registerPdfTextEditor(componentId: number, element: HTMLDivElement) {
@@ -15,5 +17,15 @@ export function notifyPdfTextEditorSelectionChange(componentId: number) {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent('pdf-text-editor-selection-change', {
     detail: { componentId }
+  }));
+}
+
+export function notifyPdfTextEditorToolbarChange(
+  componentId: number,
+  props: RichTextToolbarProps | null
+) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('pdf-text-editor-toolbar-change', {
+    detail: { componentId, props }
   }));
 }
