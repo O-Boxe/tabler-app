@@ -187,7 +187,7 @@
 			skipNextExternalSync = false;
 			return;
 		}
-		const html = renderPdfTextEditorHtml(segments);
+		const html = renderPdfTextEditorHtml(segments, "var(--px)");
 		if (target.innerHTML !== html) target.innerHTML = html;
 	});
 
