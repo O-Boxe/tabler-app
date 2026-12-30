@@ -178,41 +178,40 @@
 
   async function updateToolbarPosition() {
     await tick();
-    if (!formatting || !surfaceElement || !toolbarElement) {
+    if (!formatting || !editor.selection.isActive() || !surfaceElement || !toolbarElement) {
       toolbarPosition = null;
       return;
     }
+
     const selection = surfaceElement.ownerDocument.getSelection();
     if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
       toolbarPosition = null;
       return;
     }
-    const range = selection.getRangeAt(0);
-    const rangeRects = Array.from(range.getClientRects());
+
+    const rangeRects = Array.from(selection.getRangeAt(0).getClientRects())
+      .filter((rect) => rect.width > 0 || rect.height > 0);
     if (!rangeRects.length) {
       toolbarPosition = null;
       return;
     }
 
-    // Anchor the toolbar to the visually highest selected line, not the
-    // bounding box of the entire selection.
-    const highestRect = rangeRects.reduce((highest, rect) =>
-      rect.top < highest.top ? rect : highest
-    );
-    const lineElements = Array.from(surfaceElement.querySelectorAll<HTMLElement>(".rich-text-line"));
-    const highestLine = lineElements
-      .map((element) => ({ element, rect: element.getBoundingClientRect() }))
-      .filter(({ rect }) => rect.top <= highestRect.bottom && rect.bottom >= highestRect.top)
-      .sort((a, b) => a.rect.top - b.rect.top)[0];
-    const anchorRect = highestLine?.rect ?? highestRect;
+    // Center over the selected text on its visually highest line. Do not use
+    // the full-width line element: its width is unrelated to the selection.
+    const highestTop = Math.min(...rangeRects.map((rect) => rect.top));
+    const highestLineRects = rangeRects.filter((rect) => Math.abs(rect.top - highestTop) <= 2);
+    const selectionLeft = Math.min(...highestLineRects.map((rect) => rect.left));
+    const selectionRight = Math.max(...highestLineRects.map((rect) => rect.right));
     const surfaceRect = surfaceElement.getBoundingClientRect();
     const toolbarRect = toolbarElement.getBoundingClientRect();
 
     const left = Math.max(8, Math.min(
-      anchorRect.left + anchorRect.width / 2 - surfaceRect.left - toolbarRect.width / 2,
+      (selectionLeft + selectionRight) / 2 - surfaceRect.left - toolbarRect.width / 2,
       surfaceRect.width - toolbarRect.width - 8
     ));
-    const top = Math.max(0, anchorRect.top - surfaceRect.top - toolbarRect.height - 8);
+    // Keep the toolbar above the selected line, even when this means it
+    // extends above the surface's top edge.
+    const top = highestTop - surfaceRect.top - toolbarRect.height - 8;
     toolbarPosition = { top, left };
   }
 
