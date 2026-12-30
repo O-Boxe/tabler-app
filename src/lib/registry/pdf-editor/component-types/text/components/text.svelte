@@ -252,9 +252,8 @@
 	}
 	.rich-text-input :global(.pdf-variable-token) {
 		display: inline-block;
-		border: 1px solid var(--primary);
 		border-radius: 4px;
-		background: var(--primary);
+		background: rgba(34, 197, 94, 0.16);
 		padding: 0 3px;
 		cursor: default;
 		user-select: all;
