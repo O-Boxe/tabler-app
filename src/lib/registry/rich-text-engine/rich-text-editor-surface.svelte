@@ -693,7 +693,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    align-content: flex-start;
+    align-content: stretch;
     row-gap: 0;
     column-gap: 0;
     min-height: calc(var(--rich-text-default-font-size, 16) * var(--rich-text-scale, 1) * 1px);
