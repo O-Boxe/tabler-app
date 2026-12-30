@@ -298,6 +298,93 @@ export class RichTextEditorRegistry {
     return true;
   }
 
+  getSelectionFormatting() {
+    const range = this.selection.getOrderedRange();
+    if (!range || this.selection.get()?.collapsed) return null;
+    const selected: TextSegment[] = [];
+    const firstLine = this.lines.indexOf(range.start.lineId);
+    const lastLine = this.lines.indexOf(range.end.lineId);
+    const lines = this.lines.all();
+    for (let lineIndex = firstLine; lineIndex <= lastLine; lineIndex += 1) {
+      const line = lines[lineIndex];
+      if (!line) continue;
+      const from = lineIndex === firstLine ? line.segmentIds.indexOf(range.start.segmentId) : 0;
+      const to = lineIndex === lastLine ? line.segmentIds.indexOf(range.end.segmentId) : line.segmentIds.length - 1;
+      for (let index = from; index <= to; index += 1) {
+        const segment = this.segments.get(line.segmentIds[index] ?? "");
+        if (!segment || segment.atomic) continue;
+        const start = lineIndex === firstLine && index === from ? range.start.offset : 0;
+        const end = lineIndex === lastLine && index === to ? range.end.offset : segment.text.length;
+        if (end > start) selected.push(segment);
+      }
+    }
+    if (!selected.length) return null;
+    const all = (predicate: (segment: TextSegment) => boolean) => selected.every(predicate);
+    const any = (predicate: (segment: TextSegment) => boolean) => selected.some(predicate);
+    const values = selected.map((segment) => segment.style.fontSize ?? null);
+    return {
+      bold: all((segment) => Number(segment.style.fontWeight ?? 400) >= 600) ? true : any((segment) => Number(segment.style.fontWeight ?? 400) >= 600) ? null : false,
+      italic: all((segment) => segment.style.fontStyle === "italic") ? true : any((segment) => segment.style.fontStyle === "italic") ? null : false,
+      underline: all((segment) => String(segment.style.textDecoration ?? "").includes("underline")) ? true : any((segment) => String(segment.style.textDecoration ?? "").includes("underline")) ? null : false,
+      fontSize: values.every((value) => value === values[0]) ? values[0] : null
+    };
+  }
+
+  formatSelection(stylePatch: Record<string, string | number | boolean | null | undefined>) {
+    const range = this.selection.getOrderedRange();
+    if (!range || this.selection.get()?.collapsed) return false;
+    const firstLineIndex = this.lines.indexOf(range.start.lineId);
+    const lastLineIndex = this.lines.indexOf(range.end.lineId);
+    const lines = this.lines.all();
+    let firstSelected: TextSegment | null = null;
+    let lastSelected: TextSegment | null = null;
+
+    for (let lineIndex = firstLineIndex; lineIndex <= lastLineIndex; lineIndex += 1) {
+      const line = lines[lineIndex];
+      if (!line) continue;
+      const from = lineIndex === firstLineIndex ? line.segmentIds.indexOf(range.start.segmentId) : 0;
+      const to = lineIndex === lastLineIndex ? line.segmentIds.indexOf(range.end.segmentId) : line.segmentIds.length - 1;
+      const replacement: string[] = [];
+      for (let index = 0; index < line.segmentIds.length; index += 1) {
+        const id = line.segmentIds[index];
+        const segment = this.segments.get(id);
+        if (!segment || index < from || index > to || segment.atomic) {
+          replacement.push(id);
+          continue;
+        }
+        const start = lineIndex === firstLineIndex && index === from ? range.start.offset : 0;
+        const end = lineIndex === lastLineIndex && index === to ? range.end.offset : segment.text.length;
+        if (end <= start) {
+          replacement.push(id);
+          continue;
+        }
+        const parts: TextSegment[] = [];
+        const createPart = (text: string, style: Record<string, string | number | boolean | null | undefined> = segment.style) =>
+          this.segments.create({ ...this.copySegment(segment), id: undefined, text, style: { ...style } });
+        if (start > 0) parts.push(createPart(segment.text.slice(0, start)));
+        const selectedStyle = { ...segment.style, ...stylePatch };
+        for (const [key, value] of Object.entries(stylePatch)) {
+          if (value === undefined) delete selectedStyle[key];
+        }
+        const selected = createPart(segment.text.slice(start, end), selectedStyle);
+        parts.push(selected);
+        if (end < segment.text.length) parts.push(createPart(segment.text.slice(end)));
+        this.segments.remove(segment.id);
+        replacement.push(...parts.map((part) => part.id));
+        if (!firstSelected) firstSelected = selected;
+        lastSelected = selected;
+      }
+      line.segmentIds = replacement;
+    }
+
+    if (!firstSelected || !lastSelected) return false;
+    const startPoint: TextPoint = { lineId: range.start.lineId, segmentId: firstSelected.id, offset: 0, affinity: "forward" };
+    const endPoint: TextPoint = { lineId: range.end.lineId, segmentId: lastSelected.id, offset: lastSelected.text.length, affinity: "backward" };
+    this.selection.set(startPoint, endPoint);
+    this.cursor.set(endPoint);
+    return true;
+  }
+
   handleBeforeInput(event: InputEvent) {
     switch (event.inputType) {
       case "insertText":
