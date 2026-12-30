@@ -13,7 +13,7 @@
     PopoverTrigger
   } from "#lib/components/ui/popover";
   import ColorPicker from "#lib/registry/pdf-editor/components/color-picker/color-picker.svelte";
-  import { Bold, Italic, Underline, Strikethrough, RemoveFormatting } from "lucide-svelte";
+  import { Bold, Italic, Underline, Strikethrough, RemoveFormatting } from "@lucide/svelte";
 
   interface Props {
     formatting: {
@@ -52,7 +52,7 @@
     onValueChange={(value) => onFontSizeChange(Number(value))}
     disabled={disabled || !formatting}
   >
-    <SelectTrigger class="h-6! w-[72px] rounded-md border-0 bg-transparent px-2 text-xs shadow-none hover:bg-muted focus:ring-0">
+    <SelectTrigger class="h-6! w-[72px] rounded-sm border-0 bg-transparent px-2 text-xs shadow-none hover:bg-muted focus:ring-0">
       <SelectValue />
     </SelectTrigger>
     <SelectContent>
@@ -98,7 +98,7 @@
   <Button
     type="button"
     variant="ghost"
-    size="icon-sm"
+    size="icon-xs"
     class={formatting?.strikethrough === true ? "bg-muted" : ""}
     aria-label="Barré"
     aria-pressed={formatting?.strikethrough === true}
@@ -111,7 +111,7 @@
   <Button
     type="button"
     variant="ghost"
-    size="icon-sm"
+    size="icon-xs"
     aria-label="Effacer la mise en forme"
     title="Effacer la mise en forme"
     disabled={disabled || !formatting}
