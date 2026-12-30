@@ -1,52 +1,71 @@
 <script lang="ts">
-  interface Props { formatting: { bold: boolean | null; italic: boolean | null; underline: boolean | null; fontSize: string | number | null } | null; disabled: boolean; onToggleStyle: (style: "bold" | "italic" | "underline") => void; onFontSizeChange: (size: string | number) => void; }
+  import { Button } from "$lib/components/ui/button";
+  import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue
+  } from "$lib/components/ui/select";
+
+  interface Props {
+    formatting: { bold: boolean | null; italic: boolean | null; underline: boolean | null; fontSize: string | number | null } | null;
+    disabled: boolean;
+    onToggleStyle: (style: "bold" | "italic" | "underline") => void;
+    onFontSizeChange: (size: string | number) => void;
+  }
+
   let { formatting, disabled, onToggleStyle, onFontSizeChange }: Props = $props();
-  const sizes = [10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48];
+  const sizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72];
 </script>
 
-<div class="rich-text-toolbar" role="toolbar" aria-label="Mise en forme du texte">
-  <select
-    aria-label="Taille du texte"
-    value={formatting?.fontSize ?? 16}
+<div class="flex w-fit max-w-full items-center gap-1 rounded-lg border bg-background p-1" role="toolbar" aria-label="Mise en forme du texte">
+  <Select
+    value={String(formatting?.fontSize ?? 16)}
+    onValueChange={(value) => onFontSizeChange(Number(value))}
     disabled={disabled || !formatting}
-    onchange={(event) => onFontSizeChange(Number(event.currentTarget.value))}
-    onmousedown={(event) => event.stopPropagation()}
   >
-    {#each sizes as size}
-      <option value={size}>{size}px</option>
-    {/each}
-  </select>
-  <span class="separator"></span>
-  <button type="button" aria-label="Gras" aria-pressed={formatting?.bold === true} disabled={disabled || !formatting} onclick={() => onToggleStyle("bold")} onmousedown={(event) => event.preventDefault()}><strong>B</strong></button>
-  <button type="button" aria-label="Italique" aria-pressed={formatting?.italic === true} disabled={disabled || !formatting} onclick={() => onToggleStyle("italic")} onmousedown={(event) => event.preventDefault()}><em>I</em></button>
-  <button type="button" aria-label="Souligné" aria-pressed={formatting?.underline === true} disabled={disabled || !formatting} onclick={() => onToggleStyle("underline")} onmousedown={(event) => event.preventDefault()}><span class="underline">U</span></button>
+    <SelectTrigger class="h-8 w-[82px] border-0 bg-transparent shadow-none focus:ring-0">
+      <SelectValue />
+    </SelectTrigger>
+    <SelectContent>
+      {#each sizes as size}
+        <SelectItem value={String(size)}>{size} px</SelectItem>
+      {/each}
+    </SelectContent>
+  </Select>
+  <div class="mx-1 h-5 w-px bg-border"></div>
+  <Button
+    type="button"
+    variant="ghost"
+    size="icon-sm"
+    class:bg-muted={formatting?.bold === true}
+    aria-label="Gras"
+    aria-pressed={formatting?.bold === true}
+    disabled={disabled || !formatting}
+    onmousedown={(event) => event.preventDefault()}
+    onclick={() => onToggleStyle("bold")}
+  ><span class="font-bold">B</span></Button>
+  <Button
+    type="button"
+    variant="ghost"
+    size="icon-sm"
+    class:bg-muted={formatting?.italic === true}
+    aria-label="Italique"
+    aria-pressed={formatting?.italic === true}
+    disabled={disabled || !formatting}
+    onmousedown={(event) => event.preventDefault()}
+    onclick={() => onToggleStyle("italic")}
+  ><span class="italic">I</span></Button>
+  <Button
+    type="button"
+    variant="ghost"
+    size="icon-sm"
+    class:bg-muted={formatting?.underline === true}
+    aria-label="Souligné"
+    aria-pressed={formatting?.underline === true}
+    disabled={disabled || !formatting}
+    onmousedown={(event) => event.preventDefault()}
+    onclick={() => onToggleStyle("underline")}
+  ><span class="underline underline-offset-2">U</span></Button>
 </div>
-
-<style>
-  .rich-text-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    width: fit-content;
-    max-width: 100%;
-    margin-bottom: 8px;
-    padding: 4px;
-    border: 1px solid hsl(var(--border));
-    border-radius: 8px;
-    background: hsl(var(--background));
-  }
-  select, button {
-    height: 30px;
-    border: 0;
-    border-radius: 5px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-  }
-  select { min-width: 72px; padding: 0 6px; font-size: 12px; }
-  button { display: grid; width: 30px; place-items: center; font-size: 14px; cursor: pointer; }
-  button:hover:not(:disabled), button[aria-pressed="true"] { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
-  button:disabled, select:disabled { opacity: .4; cursor: not-allowed; }
-  .separator { width: 1px; height: 18px; margin: 0 3px; background: hsl(var(--border)); }
-  .underline { text-decoration: underline; text-underline-offset: 3px; }
-</style>
