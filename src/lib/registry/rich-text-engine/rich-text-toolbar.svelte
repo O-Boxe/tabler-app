@@ -1,19 +1,12 @@
 <script lang="ts">
   import { Button } from "#lib/components/ui/button";
   import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue
-  } from "#lib/components/ui/select";
-  import {
     Popover,
     PopoverContent,
     PopoverTrigger
   } from "#lib/components/ui/popover";
   import ColorPicker from "#lib/registry/pdf-editor/components/color-picker/color-picker.svelte";
-  import { Bold, Italic, Underline, Strikethrough, RemoveFormatting } from "@lucide/svelte";
+  import { Bold, Italic, Underline, Strikethrough, RemoveFormatting, ChevronDown } from "@lucide/svelte";
 
   interface Props {
     formatting: {
@@ -42,25 +35,44 @@
 
   const sizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72];
   let colorPopoverOpen = $state(false);
+  let fontSizePopoverOpen = $state(false);
   const selectedColor = $derived(formatting?.color ?? "#000000");
+  const selectedFontSize = $derived(String(Number.parseFloat(String(formatting?.fontSize ?? 16)) || 16));
 </script>
 
 <div class="flex w-fit max-w-full items-center gap-0.5 rounded-md border bg-background p-1" role="toolbar" aria-label="Mise en forme du texte">
-  <Select
-    type="single"
-    value={String(Number.parseFloat(String(formatting?.fontSize ?? 16)) || 16)}
-    onValueChange={(value) => onFontSizeChange(Number(value))}
-    disabled={disabled || !formatting}
-  >
-    <SelectTrigger class="h-6! w-[72px] rounded-sm border-0 bg-transparent px-2 text-xs shadow-none hover:bg-muted focus:ring-0">
-      <SelectValue />
-    </SelectTrigger>
-    <SelectContent data-rich-text-toolbar-overlay>
-      {#each sizes as size}
-        <SelectItem value={String(size)}>{size} px</SelectItem>
-      {/each}
-    </SelectContent>
-  </Select>
+  <Popover bind:open={fontSizePopoverOpen}>
+    <PopoverTrigger
+      class="inline-flex h-6 w-[72px] items-center justify-between rounded-sm border-0 bg-transparent px-2 text-xs shadow-none outline-none hover:bg-muted focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50"
+      disabled={disabled || !formatting}
+      aria-label="Taille de police"
+      data-rich-text-toolbar-overlay
+    >
+      <span>{selectedFontSize} px</span>
+      <ChevronDown class="size-3 text-muted-foreground" />
+    </PopoverTrigger>
+    <PopoverContent data-rich-text-toolbar-overlay class="w-24 p-1" side="bottom" align="start">
+      <div class="flex max-h-56 flex-col overflow-y-auto">
+        {#each sizes as size}
+          <button
+            type="button"
+            class="flex h-7 items-center justify-between rounded-sm px-2 text-xs hover:bg-accent hover:text-accent-foreground"
+            class:bg-accent={selectedFontSize === String(size)}
+            aria-pressed={selectedFontSize === String(size)}
+            onclick={() => {
+              onFontSizeChange(size);
+              fontSizePopoverOpen = false;
+            }}
+          >
+            <span>{size} px</span>
+            {#if selectedFontSize === String(size)}
+              <span class="text-[10px] text-muted-foreground">✓</span>
+            {/if}
+          </button>
+        {/each}
+      </div>
+    </PopoverContent>
+  </Popover>
   <div class="mx-0.5 h-4 w-px bg-border"></div>
   <Button
     type="button"
