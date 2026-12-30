@@ -328,14 +328,74 @@ export class RichTextEditorRegistry {
     };
   }
 
+  private lineOffset(point: TextPoint, lineId: string) {
+    const line = this.lines.get(lineId);
+    if (!line) return 0;
+    let offset = 0;
+    for (const id of line.segmentIds) {
+      const segment = this.segments.get(id);
+      if (!segment) continue;
+      if (id === point.segmentId) return offset + point.offset;
+      offset += segment.text.length;
+    }
+    return offset;
+  }
+
+  private pointAtLineOffset(lineId: string, targetOffset: number, affinity: "forward" | "backward"): TextPoint | null {
+    const line = this.lines.get(lineId);
+    if (!line) return null;
+    let offset = 0;
+    for (let index = 0; index < line.segmentIds.length; index += 1) {
+      const segment = this.segments.get(line.segmentIds[index]);
+      if (!segment) continue;
+      const end = offset + segment.text.length;
+      if (targetOffset < end || (targetOffset === end && (affinity === "backward" || index === line.segmentIds.length - 1))) {
+        return { lineId, segmentId: segment.id, offset: Math.max(0, Math.min(segment.text.length, targetOffset - offset)), affinity };
+      }
+      offset = end;
+    }
+    const last = this.segments.get(line.segmentIds.at(-1) ?? "");
+    return last ? { lineId, segmentId: last.id, offset: last.text.length, affinity } : null;
+  }
+
+  private mergeAdjacentSegments(lineId: string) {
+    const line = this.lines.get(lineId);
+    if (!line) return;
+    const merged: string[] = [];
+    for (const id of line.segmentIds) {
+      const current = this.segments.get(id);
+      const previous = this.segments.get(merged.at(-1) ?? "");
+      if (!current || current.atomic || !previous || previous.atomic) {
+        merged.push(id);
+        continue;
+      }
+      const sameProperties =
+        JSON.stringify(previous.style) === JSON.stringify(current.style) &&
+        JSON.stringify(previous.classes) === JSON.stringify(current.classes) &&
+        JSON.stringify(previous.attributes) === JSON.stringify(current.attributes) &&
+        JSON.stringify(previous.marks) === JSON.stringify(current.marks) &&
+        JSON.stringify(previous.metadata) === JSON.stringify(current.metadata) &&
+        previous.atomic === current.atomic &&
+        previous.selectable === current.selectable;
+      if (sameProperties) {
+        previous.text += current.text;
+        this.segments.remove(current.id);
+      } else {
+        merged.push(id);
+      }
+    }
+    line.segmentIds = merged;
+  }
+
   formatSelection(stylePatch: Record<string, string | number | boolean | null | undefined>) {
     const range = this.selection.getOrderedRange();
     if (!range || this.selection.get()?.collapsed) return false;
     const firstLineIndex = this.lines.indexOf(range.start.lineId);
     const lastLineIndex = this.lines.indexOf(range.end.lineId);
     const lines = this.lines.all();
-    let firstSelected: TextSegment | null = null;
-    let lastSelected: TextSegment | null = null;
+    const startOffset = this.lineOffset(range.start, range.start.lineId);
+    const endOffset = this.lineOffset(range.end, range.end.lineId);
+    let changed = false;
 
     for (let lineIndex = firstLineIndex; lineIndex <= lastLineIndex; lineIndex += 1) {
       const line = lines[lineIndex];
@@ -356,6 +416,7 @@ export class RichTextEditorRegistry {
           replacement.push(id);
           continue;
         }
+        changed = true;
         const parts: TextSegment[] = [];
         const createPart = (text: string, style: Record<string, string | number | boolean | null | undefined> = segment.style) =>
           this.segments.create({ ...this.copySegment(segment), id: undefined, text, style: { ...style } });
@@ -364,20 +425,19 @@ export class RichTextEditorRegistry {
         for (const [key, value] of Object.entries(stylePatch)) {
           if (value === undefined) delete selectedStyle[key];
         }
-        const selected = createPart(segment.text.slice(start, end), selectedStyle);
-        parts.push(selected);
+        parts.push(createPart(segment.text.slice(start, end), selectedStyle));
         if (end < segment.text.length) parts.push(createPart(segment.text.slice(end)));
         this.segments.remove(segment.id);
         replacement.push(...parts.map((part) => part.id));
-        if (!firstSelected) firstSelected = selected;
-        lastSelected = selected;
       }
       line.segmentIds = replacement;
+      this.mergeAdjacentSegments(line.id);
     }
 
-    if (!firstSelected || !lastSelected) return false;
-    const startPoint: TextPoint = { lineId: range.start.lineId, segmentId: firstSelected.id, offset: 0, affinity: "forward" };
-    const endPoint: TextPoint = { lineId: range.end.lineId, segmentId: lastSelected.id, offset: lastSelected.text.length, affinity: "backward" };
+    if (!changed) return false;
+    const startPoint = this.pointAtLineOffset(range.start.lineId, startOffset, "forward");
+    const endPoint = this.pointAtLineOffset(range.end.lineId, endOffset, "backward");
+    if (!startPoint || !endPoint) return false;
     this.selection.set(startPoint, endPoint);
     this.cursor.set(endPoint);
     return true;
