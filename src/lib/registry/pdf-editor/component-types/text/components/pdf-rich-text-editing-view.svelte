@@ -63,6 +63,7 @@
   <RichTextEditorSurface
     content={toEngineSegments(value)}
     class="pdf-rich-text-engine"
+    style="width: 100%; min-height: 100%;"
     ariaLabel="Texte du document"
     onChange={handleChange}
   />
@@ -86,5 +87,9 @@
   .pdf-rich-text-editing-view :global(.rich-text-line),
   .pdf-rich-text-editing-view :global(.rich-text-segment) {
     white-space: pre-wrap;
+  }
+  .pdf-rich-text-editing-view :global(.rich-text-line) {
+    min-height: 0 !important;
+    line-height: inherit !important;
   }
 </style>
