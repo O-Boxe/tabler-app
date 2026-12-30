@@ -60,6 +60,36 @@ La surface affiche une barre de mise en forme par défaut (taille, gras, italiqu
 
 Le snippet reçoit l'état de formatage de la sélection (`bold`, `italic`, `underline`, `fontSize`, `color`), `disabled`, `onToggleStyle`, `onFontSizeChange` et `onTextColorChange`. Le formatage fonctionne aussi sur une partie d'un segment : le moteur découpe le segment pour préserver les styles du texte adjacent. Les changements de style sont intégrés à undo/redo.
 
+### Toolbar externe (position libre)
+
+Si la barre doit être affichée dans une autre zone de l'interface (par exemple une barre fixe au-dessus du canvas), désactive la barre flottante avec `showToolbar={false}` et récupère ses propriétés via `onToolbarPropsChange`. Le callback reçoit les actions liées à cette instance de l'éditeur tant qu'une sélection est active, puis `null` lorsque la sélection est vide.
+
+```svelte
+<script lang="ts">
+  import {
+    RichTextEditorSurface,
+    RichTextToolbar,
+    type RichTextToolbarProps
+  } from "$lib/registry/rich-text-engine";
+
+  let toolbarState = $state<RichTextToolbarProps | null>(null);
+</script>
+
+<div class="editor-toolbar">
+  {#if toolbarState}
+    <RichTextToolbar {...toolbarState} />
+  {/if}
+</div>
+
+<RichTextEditorSurface
+  content={initialContent}
+  showToolbar={false}
+  onToolbarPropsChange={(props) => (toolbarState = props)}
+/>
+```
+
+La barre externe agit sur le même moteur et la même sélection : aucun second éditeur ni synchronisation manuelle du contenu n'est nécessaire. Elle peut être rendue dans n'importe quel conteneur du parent.
+
 ## Editing commands
 
 - Character insertion through `beforeinput`; paste inserts plain text and supports multiple lines.
