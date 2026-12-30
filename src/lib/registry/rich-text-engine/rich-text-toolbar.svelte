@@ -54,7 +54,7 @@
     >
       <PopoverTrigger
         class="inline-flex h-6 w-[142px] items-center justify-between rounded-sm border-0 bg-transparent px-2 text-xs shadow-none outline-none hover:bg-muted focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50"
-        disabled={disabled || !formatting}
+        disabled={disabled}
         aria-label="Police de caractères"
         data-rich-text-toolbar-overlay
       >
@@ -92,7 +92,7 @@
   >
     <PopoverTrigger
       class="inline-flex h-6 w-[72px] items-center justify-between rounded-sm border-0 bg-transparent px-2 text-xs shadow-none outline-none hover:bg-muted focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50"
-      disabled={disabled || !formatting}
+      disabled={disabled}
       aria-label="Taille de police"
       data-rich-text-toolbar-overlay
     >
@@ -129,7 +129,7 @@
     class={formatting?.bold === true ? "bg-muted" : ""}
     aria-label="Gras"
     aria-pressed={formatting?.bold === true}
-    disabled={disabled || !formatting}
+    disabled={disabled}
     onmousedown={(event) => event.preventDefault()}
     onclick={() => onToggleStyle("bold")}
   ><Bold class="size-3.5" /></Button>
@@ -140,7 +140,7 @@
     class={formatting?.italic === true ? "bg-muted" : ""}
     aria-label="Italique"
     aria-pressed={formatting?.italic === true}
-    disabled={disabled || !formatting}
+    disabled={disabled}
     onmousedown={(event) => event.preventDefault()}
     onclick={() => onToggleStyle("italic")}
   ><Italic class="size-3.5" /></Button>
@@ -151,7 +151,7 @@
     class={formatting?.underline === true ? "bg-muted" : ""}
     aria-label="Souligné"
     aria-pressed={formatting?.underline === true}
-    disabled={disabled || !formatting}
+    disabled={disabled}
     onmousedown={(event) => event.preventDefault()}
     onclick={() => onToggleStyle("underline")}
   ><Underline class="size-3.5" /></Button>
@@ -163,7 +163,7 @@
     aria-label="Barré"
     aria-pressed={formatting?.strikethrough === true}
     title="Barré"
-    disabled={disabled || !formatting}
+    disabled={disabled}
     onmousedown={(event) => event.preventDefault()}
     onclick={() => onToggleStyle("strikethrough")}
   ><Strikethrough class="size-3.5" /></Button>
@@ -174,7 +174,7 @@
     size="icon-xs"
     aria-label="Effacer la mise en forme"
     title="Effacer la mise en forme"
-    disabled={disabled || !formatting}
+    disabled={disabled}
     onmousedown={(event) => event.preventDefault()}
     onclick={onClearFormatting}
   ><RemoveFormatting class="size-3.5" /></Button>
@@ -187,7 +187,7 @@
       class="text-color-trigger relative inline-flex size-6 items-center justify-center rounded-md text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
       style="--text-color: {selectedColor}"
       aria-label="Couleur du texte"
-      disabled={disabled || !formatting}
+      disabled={disabled}
       onmousedown={(event) => event.preventDefault()}
     />
     <PopoverContent data-rich-text-toolbar-overlay class="w-64 p-3" side="bottom" align="start">
