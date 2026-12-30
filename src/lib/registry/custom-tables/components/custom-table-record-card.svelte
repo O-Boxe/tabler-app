@@ -96,11 +96,11 @@
 		{#if record}
 			<span class="flex min-w-0 flex-1 flex-col">
 				{#each displayLines as line, index (index)}
-					<span class="min-w-0 truncate text-left">{line}</span>
+					<span class="min-w-0 truncate whitespace-nowrap text-left">{line}</span>
 				{/each}
 			</span>
 		{:else}
-			<span class="min-w-0 flex-1 truncate text-left">{placeholder}</span>
+			<span class="min-w-0 flex-1 truncate whitespace-nowrap text-left">{placeholder}</span>
 		{/if}
 		{#if selected}
 			<Check class="size-3 shrink-0 text-muted-foreground/70" aria-hidden="true" />
@@ -114,17 +114,19 @@
 		aria-label={displayLines.join(' ')}
 	>
 		{#each displayGroups as group, groupIndex (groupIndex)}
-			<div class="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5">
+			<div class="flex min-w-0 flex-nowrap items-center gap-x-1 overflow-hidden">
 				{#each group as fieldUuid (fieldUuid)}
 					{@const field = table?.custom_fields?.find((candidate) => candidate.uuid === fieldUuid)}
 					{@const fieldValue = field ? record?.values[field.normalized_name] : null}
 					{#if field?.field_type === 'relation' && fieldValue != null}
-						<RelationDisplay
-							value={fieldValue as RelationFieldValue}
-							config={(field.props ?? {}) as RelationFieldConfig}
-						/>
+						<span class="min-w-0 max-w-full truncate whitespace-nowrap">
+							<RelationDisplay
+								value={fieldValue as RelationFieldValue}
+								config={(field.props ?? {}) as RelationFieldConfig}
+							/>
+						</span>
 					{:else if field}
-						<span class="min-w-0">{valueLabel(fieldValue)}</span>
+						<span class="min-w-0 truncate whitespace-nowrap">{valueLabel(fieldValue)}</span>
 					{/if}
 				{/each}
 			</div>
