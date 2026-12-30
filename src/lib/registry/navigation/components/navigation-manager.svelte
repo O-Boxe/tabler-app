@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
@@ -672,7 +673,7 @@
 								{#if table && !$hidden.some((h) => h.uuid === table.uuid)}
 									<Database class="size-4 shrink-0" /><a
 										class="min-w-0 flex-1 truncate"
-										href={localizeHref(`${path.home}/tables/${table.uuid}`)}>{table.plural_name}</a
+										href={localizeHref(`${path.home}/tables/${table.uuid}`)} aria-current={page.url.pathname.endsWith('/tables/' + table.uuid) ? 'page' : undefined}>{table.plural_name}</a
 									>
 									<Button
 										size="icon"
@@ -683,7 +684,7 @@
 								{:else if sheet}
 									<LayoutDashboard class="size-4 shrink-0" /><a
 										class="min-w-0 flex-1 truncate"
-										href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}>{sheet.name}</a
+										href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)} aria-current={page.url.pathname.endsWith('/dashboards/' + sheet.uuid) ? 'page' : undefined}>{sheet.name}</a
 									>
 								{/if}
 							</div>
@@ -789,7 +790,7 @@
 																	ondrop={(e) =>
 																		dropOnEntry(e, group.uuid, entry.kind, entry.uuid, index)}
 																	{...props}
-																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-primary ring-inset' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-primary ring-inset') : 'border-y-2 border-transparent'}`}
+																	class={`${props.class ?? ''} group relative block w-full ${dragging?.kind === entry.kind && dragging?.uuid === entry.uuid ? 'opacity-40' : 'opacity-100'} transition-opacity ${page.url.pathname.endsWith((entry.kind === 'table' ? '/tables/' : '/dashboards/') + entry.uuid) ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground' : ''} ${dropIndicator?.groupUuid === group.uuid && dropIndicator.kind === entry.kind && dropIndicator.uuid === entry.uuid ? (dropIndicator.side === 'before' ? 'border-t-2 border-t-primary bg-primary/20 ring-1 ring-primary ring-inset' : 'border-b-2 border-b-primary bg-primary/20 ring-1 ring-primary ring-inset') : 'border-y-2 border-transparent'}`}
 																>
 																	{#if editMode}<GripVertical
 																			class="size-3.5 shrink-0 cursor-grab text-muted-foreground"
