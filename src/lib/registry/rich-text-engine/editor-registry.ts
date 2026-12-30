@@ -183,6 +183,7 @@ export class RichTextEditorRegistry {
 
     if (segment.atomic) {
       const line = this.lines.get(point.lineId)!;
+      const index = line.segmentIds.indexOf(segment.id);
       this.segments.remove(segment.id);
       this.lines.removeSegment(line.id, segment.id);
       if (line.segmentIds.length === 0) {
@@ -190,9 +191,8 @@ export class RichTextEditorRegistry {
         this.lines.addSegment(line.id, empty.id);
         this.cursor.set({ ...point, segmentId: empty.id, offset: 0 });
       } else {
-        const next = this.segments.get(line.segmentIds[Math.min(line.segmentIds.length - 1, line.segmentIds.indexOf(segment.id))] ?? line.segmentIds[0]);
-        const target = next ?? this.segments.get(line.segmentIds[0]);
-        if (target) this.cursor.set({ ...point, segmentId: target.id, offset: Math.min(point.offset, target.text.length) });
+        const target = this.segments.get(line.segmentIds[index] ?? line.segmentIds[index - 1]);
+        if (target) this.cursor.set({ ...point, segmentId: target.id, offset: target.text.length });
       }
       return true;
     }
