@@ -22,7 +22,7 @@ export class RichTextEditorRegistry {
 
   constructor(options: Partial<EditorOptions> = {}) {
     this.options = { ...DEFAULT_EDITOR_OPTIONS, ...options };
-    this.lines = new TextLineRegistry(this.segments, this.options.lineHeight);
+    this.lines = new TextLineRegistry(this.segments, 16);
     this.geometry = new TextGeometry((id) => this.segments.get(id));
     this.cursor = new CursorRegistry(this.segments, this.lines, this.geometry);
     this.selection = new TextSelectionRegistry(this.segments, this.lines);
@@ -60,13 +60,6 @@ export class RichTextEditorRegistry {
     this.cursor.clear();
     this.selection.clear();
   }
-
-  setLineHeight(height: number) {
-    this.lines.setLineHeight(height);
-    this.options.lineHeight = height;
-  }
-
-  getLineHeight() { return this.lines.getLineHeight(); }
 
   setCursor(point: TextPoint) {
     this.selection.clear();
