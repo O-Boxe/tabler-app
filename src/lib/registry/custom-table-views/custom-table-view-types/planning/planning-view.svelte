@@ -549,7 +549,7 @@
 					{/if}
 					{#each hours as hour (hour)}
 						<div
-							class="select-none pointer-events-none sticky left-0 z-40 flex min-w-0 flex-col items-end justify-start gap-1 border-b bg-background/50 pt-2 pr-2 text-right text-[11px] text-muted-foreground"
+							class="select-none pointer-events-none sticky left-0 z-40 flex min-w-0 flex-col items-end justify-start gap-1 border-b bg-background/80 pt-2 pr-2 text-right text-[11px] text-muted-foreground"
 							style="grid-row: {hour + 2}; grid-column: 1;"
 						>
 							<span>{String(hour).padStart(2, '0')}:00</span>
@@ -657,7 +657,7 @@
 				>
 					{#each hours as hour (hour)}
 						<div
-							class="sticky top-0 z-30 border-r border-b bg-background/50 px-2 py-2 text-[11px] font-medium text-muted-foreground"
+							class="sticky top-0 z-30 border-r border-b bg-background/80 px-2 py-2 text-[11px] font-medium text-muted-foreground"
 							style="grid-column: {hour + 2}; grid-row: 1;"
 						>
 							{String(hour).padStart(2, '0')}:00

@@ -146,9 +146,8 @@
 					{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="end" class="w-64">
-					<DropdownMenu.GroupHeading>Constantes</DropdownMenu.GroupHeading>
+					<DropdownMenu.Label>Constantes</DropdownMenu.Label>
 					{#if generalConstants.length > 0}
-						<DropdownMenu.Label>Général</DropdownMenu.Label>
 						{#each generalConstants as constant (constant.uuid)}
 							<DropdownMenu.Item onclick={() => linkConstant(constant)}>
 								<span class="min-w-0 flex-1 truncate">{constant.name}</span>
