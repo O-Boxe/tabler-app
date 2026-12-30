@@ -97,7 +97,7 @@ export class RichTextEditorRegistry {
       if (text) {
         const segment = this.segments.get(point.segmentId);
         if (!segment || segment.atomic) {
-          const created = this.createAdjacentSegment(point, text);
+          const created = this.createAdjacentSegment(point, text, !!segment?.atomic && point.offset === 0);
           point = { ...point, segmentId: created.id, offset: text.length };
         } else {
           this.segments.insertText(segment.id, point.offset, text);
@@ -181,7 +181,7 @@ export class RichTextEditorRegistry {
     const segment = this.segments.get(point.segmentId);
     if (!segment) return false;
 
-    if (segment.atomic) {
+    if (segment.atomic && point.offset === 0) {
       const line = this.lines.get(point.lineId)!;
       const index = line.segmentIds.indexOf(segment.id);
       this.segments.remove(segment.id);
@@ -412,7 +412,7 @@ export class RichTextEditorRegistry {
       rightSegments = [right.id, ...line.segmentIds.slice(index + 1)];
     }
     const nextLine = this.lines.createLine(rightSegments, this.lines.indexOf(line.id) + 1);
-    line.segmentIds = line.segmentIds.slice(0, current.atomic ? index : index + 1);
+    line.segmentIds = line.segmentIds.slice(0, current.atomic ? (point.offset === 0 ? index : index + 1) : index + 1);
     const first = this.segments.get(nextLine.segmentIds[0] ?? "");
     if (!first) {
       const empty = this.segments.create({ text: "" });
@@ -422,11 +422,11 @@ export class RichTextEditorRegistry {
     return { lineId: nextLine.id, segmentId: first.id, offset: 0, affinity: "forward" };
   }
 
-  private createAdjacentSegment(point: TextPoint, text: string) {
+  private createAdjacentSegment(point: TextPoint, text: string, before = false) {
     const line = this.lines.get(point.lineId)!;
     const index = line.segmentIds.indexOf(point.segmentId);
     const segment = this.segments.create({ text });
-    this.lines.addSegment(line.id, segment.id, index + 1);
+    this.lines.addSegment(line.id, segment.id, index + (before ? 0 : 1));
     return segment;
   }
 
