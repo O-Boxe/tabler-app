@@ -193,7 +193,7 @@
 
   async function handleKeyDown(event: KeyboardEvent) {
     if (disabled || composing || event.isComposing) return;
-    const isPrintable = event.key.length > 0 && event.key !== "Dead" && event.key !== "Unidentified"
+    const isPrintable = Array.from(event.key).length === 1
       && !event.ctrlKey && !event.metaKey && !event.altKey;
     if (isPrintable) {
       event.preventDefault();
