@@ -13,11 +13,16 @@
     scaleMultiplier?: string | number;
     class?: string;
     onChange: (value: PdfRichTextSegment[]) => void;
+    selectionRetention: {
+      capture: () => void;
+      restore: () => void;
+      clear: () => void;
+    };
     onToolbarPropsChange: (props: RichTextToolbarProps | null) => void;
     onExit: () => void;
   }
 
-  let { value, style = "", scaleMultiplier = 1, class: className = "", onChange, onToolbarPropsChange, onExit }: Props = $props();
+  let { value, style = "", scaleMultiplier = 1, class: className = "", selectionRetention, onChange, onToolbarPropsChange, onExit }: Props = $props();
   let root: HTMLDivElement;
   let skipNextIncomingSync = false;
   let engineContent = $state.raw<TextSegmentInput[]>(toEngineSegments(value));
@@ -82,6 +87,7 @@
     {scaleMultiplier}
     ariaLabel="Texte du document"
     showToolbar={false}
+    {selectionRetention}
     onToolbarPropsChange={onToolbarPropsChange}
     onChange={handleChange}
   />
