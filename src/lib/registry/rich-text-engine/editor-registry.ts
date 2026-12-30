@@ -191,8 +191,9 @@ export class RichTextEditorRegistry {
         this.lines.addSegment(line.id, empty.id);
         this.cursor.set({ ...point, segmentId: empty.id, offset: 0 });
       } else {
-        const target = this.segments.get(line.segmentIds[index] ?? line.segmentIds[index - 1]);
-        if (target) this.cursor.set({ ...point, segmentId: target.id, offset: target.text.length });
+        const nextId = line.segmentIds[index];
+        const target = this.segments.get(nextId ?? line.segmentIds[index - 1]);
+        if (target) this.cursor.set({ ...point, segmentId: target.id, offset: nextId ? 0 : target.text.length });
       }
       return true;
     }
