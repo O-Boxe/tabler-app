@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { onDestroy } from "svelte";
+  import { onDestroy, tick } from "svelte";
   import RichTextEditor from "./rich-text-editor.svelte";
   import { RichTextEditorRegistry } from "./editor-registry";
-  import type { EditorOptions, TextSegment, TextSegmentInput, TextLine, CursorState, SelectionState } from "./types";
+  import type { EditorOptions, TextSegment, TextSegmentInput, TextLine, CursorState, SelectionState, TextPoint } from "./types";
 
   interface Props {
     content?: TextSegmentInput[];
@@ -14,6 +14,7 @@
     ariaLabel?: string;
     onCursorChange?: (cursor: CursorState | null) => void;
     onSelectionChange?: (selection: SelectionState | null) => void;
+    onChange?: (content: TextSegmentInput[], text: string) => void;
   }
 
   let {
@@ -25,7 +26,8 @@
     placeholder,
     ariaLabel = "Éditeur de texte",
     onCursorChange = () => {},
-    onSelectionChange = () => {}
+    onSelectionChange = () => {},
+    onChange = () => {}
   }: Props = $props();
 
   const editor = new RichTextEditorRegistry(options);
@@ -33,9 +35,30 @@
   let rows = $state<RenderRow[]>([]);
   let revision = $state(0);
   let initialized = false;
-  let editorComponent: { focus: () => void } | undefined;
+  let lastContent = content;
+  let editorComponent: { focus: (options?: FocusOptions) => void; getElement: () => HTMLDivElement | undefined } | undefined;
+  let composing = false;
 
-  function refresh() {
+  function snapshot(): TextSegmentInput[] {
+    return editor.lines.all().flatMap((line) =>
+      line.segmentIds.map((id) => {
+        const segment = editor.segments.get(id)!;
+        return {
+          id: segment.id,
+          text: segment.text,
+          style: { ...segment.style },
+          classes: [...segment.classes],
+          attributes: { ...segment.attributes },
+          marks: [...(segment.marks ?? [])],
+          metadata: { ...segment.metadata },
+          atomic: segment.atomic,
+          selectable: segment.selectable
+        };
+      })
+    );
+  }
+
+  function refresh(emit = true) {
     rows = editor.lines.all().map((line) => ({
       line,
       segments: line.segmentIds.map((id) => editor.segments.get(id)).filter((item): item is TextSegment => !!item)
@@ -43,103 +66,204 @@
     revision += 1;
     onCursorChange(editor.cursor.get());
     onSelectionChange(editor.selection.get());
+    if (emit) onChange(snapshot(), editor.getText());
   }
 
-  function replaceContent(items: TextSegmentInput[]) {
+  async function replaceContent(items: TextSegmentInput[]) {
     editor.segments.clear();
     const existingLines = editor.lines.all();
     const firstLine = existingLines[0] ?? editor.lines.createLine();
     for (const line of existingLines.slice(1)) editor.lines.remove(line.id);
     editor.lines.setSegments(firstLine.id, []);
-
     for (const item of items.length ? items : [{ text: "" }]) {
       const segment = editor.segments.create(item);
       editor.lines.addSegment(firstLine.id, segment.id);
     }
     editor.cursor.clear();
     editor.selection.clear();
-    refresh();
+    refresh(false);
+    await tick();
+    bindRenderedElements();
+    const first = editor.lines.first();
+    const firstSegment = editor.segments.get(first.segmentIds[0] ?? "");
+    if (firstSegment) editor.setCursor({ lineId: first.id, segmentId: firstSegment.id, offset: 0, affinity: "forward" });
+    refresh(false);
+    await tick();
+    syncNativeSelection();
   }
 
   $effect(() => {
-    if (initialized) return;
-    initialized = true;
-    replaceContent(content);
+    const incoming = content;
+    if (!initialized || incoming !== lastContent) {
+      initialized = true;
+      lastContent = incoming;
+      void replaceContent(incoming);
+    }
   });
+
+  function bindRenderedElements() {
+    for (const row of rows) {
+      editor.lines.setElement(row.line.id, row.line.element);
+      for (const segment of row.segments) editor.segments.bindElement(segment.id, segment.element);
+    }
+    const cursor = editor.cursor.get();
+    if (cursor) editor.cursor.set(toPoint(cursor), cursor.preferredX);
+  }
+
+  function textNode(element: HTMLElement): Text | null {
+    const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    return walker.nextNode() as Text | null;
+  }
+
+  function domPoint(point: TextPoint): { node: Node; offset: number } | null {
+    const element = editor.segments.get(point.segmentId)?.element;
+    if (!element) return null;
+    const text = textNode(element);
+    return text
+      ? { node: text, offset: Math.min(point.offset, text.length) }
+      : { node: element, offset: 0 };
+  }
+
+  function syncNativeSelection() {
+    const root = editorComponent?.getElement();
+    if (!root) return;
+    const range = editor.selection.getOrderedRange();
+    const selection = root.ownerDocument.getSelection();
+    if (!selection) return;
+    if (!range || editor.selection.get()?.collapsed) {
+      selection.removeAllRanges();
+      return;
+    }
+    const start = domPoint(range.start);
+    const end = domPoint(range.end);
+    if (!start || !end) return;
+    try {
+      const domRange = root.ownerDocument.createRange();
+      domRange.setStart(start.node, start.offset);
+      domRange.setEnd(end.node, end.offset);
+      selection.removeAllRanges();
+      selection.addRange(domRange);
+    } catch {
+      selection.removeAllRanges();
+    }
+  }
 
   $effect(() => {
     revision;
-    for (const row of rows) {
-      editor.lines.setElement(row.line.id, row.line.element);
-      for (const segment of row.segments) {
-        editor.segments.bindElement(segment.id, segment.element);
-      }
-    }
+    bindRenderedElements();
+    syncNativeSelection();
   });
+
+  function toPoint(cursor: CursorState): TextPoint {
+    return { lineId: cursor.lineId, segmentId: cursor.segmentId, offset: cursor.offset, affinity: cursor.affinity };
+  }
 
   function handleReady(element: HTMLDivElement) {
     editor.setRootElement(element);
   }
 
-  function handleKeyDown(event: KeyboardEvent) {
-    if (disabled) return;
-    if (editor.handleKeyDown(event)) refresh();
-  }
-
-  function handlePointerDown(event: PointerEvent) {
-    if (disabled) return;
-    if (editor.handlePointerDown(event)) refresh();
-  }
-
-  function handlePointerMove(event: PointerEvent) {
-    if (disabled) return;
-    if (editor.handlePointerMove(event)) refresh();
-  }
-
-  function handlePointerUp() {
-    editor.handlePointerUp();
-  }
-
-  function handlePointerCancel() {
-    editor.handlePointerUp();
-  }
-
-  function isSegmentSelected(segmentId: string) {
-    revision;
-    const range = editor.selection.getOrderedRange();
-    if (!range) return false;
-    const startLine = editor.lines.indexOf(range.start.lineId);
-    const endLine = editor.lines.indexOf(range.end.lineId);
-    for (let lineIndex = startLine; lineIndex <= endLine; lineIndex += 1) {
-      const line = editor.lines.all()[lineIndex];
-      const segmentIndex = line?.segmentIds.indexOf(segmentId) ?? -1;
-      if (segmentIndex < 0 || !line) continue;
-      if (startLine === endLine) {
-        const startIndex = line.segmentIds.indexOf(range.start.segmentId);
-        const endIndex = line.segmentIds.indexOf(range.end.segmentId);
-        if (segmentIndex > startIndex && segmentIndex < endIndex) return true;
-        if (segmentId === range.start.segmentId && range.start.offset < (editor.segments.get(segmentId)?.text.length ?? 0)) return true;
-        if (segmentId === range.end.segmentId && range.end.offset > 0) return true;
-      } else {
-        if (lineIndex > startLine && lineIndex < endLine) return true;
-        if (lineIndex === startLine && segmentIndex >= line.segmentIds.indexOf(range.start.segmentId)) return true;
-        if (lineIndex === endLine && segmentIndex <= line.segmentIds.indexOf(range.end.segmentId)) return true;
-      }
+  async function handleKeyDown(event: KeyboardEvent) {
+    if (disabled || composing) return;
+    if (editor.handleKeyDown(event)) {
+      refresh();
+      await tick();
+      bindRenderedElements();
+      syncNativeSelection();
     }
-    return false;
   }
 
-  export function getEditor() {
-    return editor;
+  async function handleBeforeInput(event: InputEvent) {
+    if (disabled || composing) return;
+    if (editor.handleBeforeInput(event)) {
+      refresh();
+      await tick();
+      bindRenderedElements();
+      syncNativeSelection();
+    }
   }
 
+  async function handlePaste(event: ClipboardEvent) {
+    if (disabled) return;
+    const text = event.clipboardData?.getData("text/plain");
+    if (text === undefined) return;
+    event.preventDefault();
+    editor.insertText(text);
+    refresh();
+    await tick();
+    bindRenderedElements();
+    syncNativeSelection();
+  }
+
+  function handleCopy(event: ClipboardEvent) {
+    const range = editor.selection.getOrderedRange();
+    if (!range || !event.clipboardData) return;
+    const selected = getSelectedText(range.start, range.end);
+    event.clipboardData.setData("text/plain", selected);
+    event.preventDefault();
+  }
+
+  async function handleCut(event: ClipboardEvent) {
+    handleCopy(event);
+    if (!editor.selection.isActive()) return;
+    editor.deleteSelection();
+    refresh();
+    await tick();
+    bindRenderedElements();
+    syncNativeSelection();
+  }
+
+  function getSelectedText(start: TextPoint, end: TextPoint) {
+    const lines = editor.lines.all();
+    const firstLine = editor.lines.indexOf(start.lineId);
+    const lastLine = editor.lines.indexOf(end.lineId);
+    const chunks: string[] = [];
+    for (let lineIndex = firstLine; lineIndex <= lastLine; lineIndex += 1) {
+      const line = lines[lineIndex];
+      if (!line) continue;
+      const from = lineIndex === firstLine ? line.segmentIds.indexOf(start.segmentId) : 0;
+      const to = lineIndex === lastLine ? line.segmentIds.indexOf(end.segmentId) : line.segmentIds.length - 1;
+      let value = "";
+      for (let index = from; index <= to; index += 1) {
+        const segment = editor.segments.get(line.segmentIds[index]);
+        if (!segment) continue;
+        const left = lineIndex === firstLine && index === from ? start.offset : 0;
+        const right = lineIndex === lastLine && index === to ? end.offset : segment.text.length;
+        value += segment.text.slice(left, right);
+      }
+      chunks.push(value);
+    }
+    return chunks.join("\n");
+  }
+
+  async function handlePointerDown(event: PointerEvent) {
+    if (disabled) return;
+    if (editor.handlePointerDown(event)) {
+      refresh(false);
+      await tick();
+      bindRenderedElements();
+      syncNativeSelection();
+    }
+  }
+
+  async function handlePointerMove(event: PointerEvent) {
+    if (disabled) return;
+    if (editor.handlePointerMove(event)) {
+      refresh(false);
+      await tick();
+      bindRenderedElements();
+      syncNativeSelection();
+    }
+  }
+
+  function handlePointerUp() { editor.handlePointerUp(); }
+  function handlePointerCancel() { editor.handlePointerUp(); }
+
+  export function getEditor() { return editor; }
   export function setContent(items: TextSegmentInput[]) {
-    replaceContent(items);
+    lastContent = items;
+    void replaceContent(items);
   }
-
-  export function focus() {
-    if (!disabled) editorComponent?.focus();
-  }
+  export function focus() { if (!disabled) editorComponent?.focus(); }
 
   onDestroy(() => editor.destroy());
 </script>
@@ -153,20 +277,26 @@
   {ariaLabel}
   onReady={handleReady}
   onKeyDown={handleKeyDown}
+  onBeforeInput={handleBeforeInput}
   onPointerDown={handlePointerDown}
   onPointerMove={handlePointerMove}
   onPointerUp={handlePointerUp}
   onPointerCancel={handlePointerCancel}
+  onPaste={handlePaste}
+  onCopy={handleCopy}
+  onCut={handleCut}
+  onCompositionStart={() => { composing = true; }}
+  onCompositionEnd={() => { composing = false; }}
 >
   {#each rows as row (row.line.id)}
     <div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id}>
       {#each row.segments as segment (segment.id)}
         <span
           class="rich-text-segment"
-          class:selected={isSegmentSelected(segment.id)}
           bind:this={segment.element}
           data-segment-id={segment.id}
           data-atomic={segment.atomic ? "true" : undefined}
+          contenteditable={segment.atomic ? "false" : undefined}
           style={Object.entries(segment.style).map(([key, value]) => {
             const cssKey = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
             return `${cssKey}:${value}`;
@@ -180,27 +310,14 @@
 </RichTextEditor>
 
 <style>
-  :global(.rich-text-editor) {
-    min-height: 1.5em;
-    user-select: text;
-  }
-
+  :global(.rich-text-editor) { min-height: 1.5em; user-select: text; }
   .rich-text-line {
     position: relative;
     min-height: var(--rich-text-line-height, 24px);
     line-height: var(--rich-text-line-height, 24px);
     white-space: pre;
   }
-
-  .rich-text-segment {
-    position: relative;
-    white-space: pre;
-  }
-
-  .rich-text-segment.selected {
-    background: color-mix(in srgb, var(--primary, #16a34a) 18%, transparent);
-  }
-
+  .rich-text-segment { position: relative; white-space: pre; }
   .rich-text-caret {
     position: absolute;
     z-index: 2;
@@ -210,8 +327,5 @@
     pointer-events: none;
     animation: rich-text-blink 1s steps(2, start) infinite;
   }
-
-  @keyframes rich-text-blink {
-    to { visibility: hidden; }
-  }
+  @keyframes rich-text-blink { to { visibility: hidden; } }
 </style>
