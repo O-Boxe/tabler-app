@@ -192,7 +192,18 @@
   }
 
   async function handleKeyDown(event: KeyboardEvent) {
-    if (disabled || composing) return;
+    if (disabled || composing || event.isComposing) return;
+    const isPrintable = event.key.length > 0 && event.key !== "Dead" && event.key !== "Unidentified"
+      && !event.ctrlKey && !event.metaKey && !event.altKey;
+    if (isPrintable) {
+      event.preventDefault();
+      editor.insertText(event.key);
+      refresh();
+      await tick();
+      bindRenderedElements();
+      syncNativeSelection();
+      return;
+    }
     const previousText = editor.getText();
     if (editor.handleKeyDown(event)) {
       refresh(editor.getText() !== previousText);
