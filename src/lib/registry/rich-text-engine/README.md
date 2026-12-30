@@ -5,7 +5,7 @@ Standalone rich-text editing foundation. It remains isolated from the PDF editor
 ## Architecture
 
 - `TextSegmentRegistry`: ordered styled text runs, metadata, marks, attributes, atomic/selectable flags and text mutations.
-- `TextLineRegistry`: ordered lines, segment membership, split/merge and configurable line height.
+- `TextLineRegistry`: ordered lines, segment membership, split/merge and per-line height derived from the largest segment font size.
 - `TextGeometry`: DOM Range measurements and pointer-to-text-position mapping.
 - `CursorRegistry`: line/segment/UTF-16 offset cursor, horizontal/vertical movement and word navigation.
 - `TextSelectionRegistry`: independent anchor/focus points, direction and ordered ranges.
@@ -37,6 +37,10 @@ Standalone rich-text editing foundation. It remains isolated from the PDF editor
 ```
 
 Content is passed as an ordered array of segment inputs. Newlines in a segment's `text` are expanded into line records. The `onChange` callback serializes line breaks back into newline characters, so the result can be passed to `setContent` or persisted.
+
+## Hauteur des lignes
+
+La hauteur de chaque ligne est calculée automatiquement à partir de la plus grande taille de police de ses segments. Les unités `px`, `pt`, `rem` et `em` sont prises en compte. Il n'existe plus de hauteur globale à configurer dans les options de l'éditeur : deux lignes peuvent avoir des hauteurs différentes.
 
 ## Toolbar personnalisable
 
