@@ -181,6 +181,7 @@
   function getSegmentStyle(segment: TextSegment): string {
     const entries = Object.entries(segment.style).flatMap(([key, value]) => {
       if (value === null || value === undefined || value === false || value === "") return [];
+      const renderedValue = key === "fontFamily" && value === "Inter" ? '"Inter Variable", sans-serif' : value;
       const cssKey = key.startsWith("--")
         ? key
         : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
