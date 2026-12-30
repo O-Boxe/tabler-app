@@ -253,6 +253,7 @@
   async function handlePointerDown(event: PointerEvent) {
     if (disabled) return;
     if (editor.handlePointerDown(event)) {
+      event.preventDefault();
       refresh(false);
       await tick();
       bindRenderedElements();
