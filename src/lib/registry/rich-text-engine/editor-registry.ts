@@ -320,7 +320,11 @@ export class RichTextEditorRegistry {
       bold: all(isBold) ? true : any(isBold) ? null : false,
       italic: all((segment) => segment.style.fontStyle === "italic") ? true : any((segment) => segment.style.fontStyle === "italic") ? null : false,
       underline: all((segment) => String(segment.style.textDecoration ?? "").includes("underline")) ? true : any((segment) => String(segment.style.textDecoration ?? "").includes("underline")) ? null : false,
-      fontSize: values.every((value) => value === values[0]) ? values[0] : null
+      fontSize: values.every((value) => value === values[0]) ? values[0] : null,
+      color: (() => {
+        const colors = selected.map((segment) => segment.style.color ?? "#000000");
+        return colors.every((value) => value === colors[0]) ? colors[0] : null;
+      })()
     };
   }
 
