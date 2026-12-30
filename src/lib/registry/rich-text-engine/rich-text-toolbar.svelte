@@ -10,6 +10,7 @@
 
   interface Props {
     scaleMultiplier?: string | number;
+    orientation?: "horizontal" | "vertical";
     formatting: {
       bold: boolean | null;
       italic: boolean | null;
@@ -29,6 +30,7 @@
 
   let {
     scaleMultiplier = 1,
+    orientation = "horizontal",
     formatting,
     disabled,
     onToggleStyle,
@@ -46,14 +48,14 @@
   const selectedFontFamily = $derived(formatting?.fontFamily ?? "Arial");
 </script>
 
-<div class="flex w-fit max-w-full min-w-max items-center gap-0.5 rounded-md border bg-background p-1" role="toolbar" aria-label="Mise en forme du texte" onpointerdown={(event) => event.preventDefault()}>
-  <div class="flex items-center gap-0.5">
+<div class={orientation === "vertical" ? "flex w-full min-w-0 flex-col items-stretch gap-1 rounded-md border bg-background p-1" : "flex w-fit max-w-full min-w-max items-center gap-0.5 rounded-md border bg-background p-1"} role="toolbar" aria-label="Mise en forme du texte" onpointerdown={(event) => event.preventDefault()}>
+  <div class={orientation === "vertical" ? "flex min-w-0 flex-col gap-1" : "flex items-center gap-0.5"}>
     <Popover
       open={activePopover === "font-family"}
       onOpenChange={(open) => { activePopover = open ? "font-family" : null; }}
     >
       <PopoverTrigger
-        class="inline-flex h-6 w-[142px] items-center justify-between rounded-sm border-0 bg-transparent px-2 text-xs shadow-none outline-none hover:bg-muted focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50"
+        class="inline-flex h-6 {orientation === "vertical" ? "w-full" : "w-[142px]"} items-center justify-between rounded-sm border-0 bg-transparent px-2 text-xs shadow-none outline-none hover:bg-muted focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50"
         disabled={disabled}
         aria-label="Police de caractères"
         data-rich-text-toolbar-overlay
@@ -61,7 +63,7 @@
         <span class="truncate" style="font-family: {selectedFontFamily}">{selectedFontFamily}</span>
         <ChevronDown class="ml-1 size-3 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent data-rich-text-toolbar-overlay class="w-40 p-1" side="bottom" align="start">
+      <PopoverContent data-rich-text-toolbar-overlay class="w-40 p-1" side={orientation === "vertical" ? "right" : "bottom"} align="start">
         <div class="flex flex-col">
           {#each fontFamilies as family}
             <button
@@ -85,13 +87,13 @@
       </PopoverContent>
     </Popover>
   </div>
-  <div class="mx-0.5 h-4 w-px bg-border"></div>
+  <div class={orientation === "vertical" ? "my-0.5 h-px w-full bg-border" : "mx-0.5 h-4 w-px bg-border"}></div>
     <Popover
     open={activePopover === "font-size"}
     onOpenChange={(open) => { activePopover = open ? "font-size" : null; }}
   >
     <PopoverTrigger
-      class="inline-flex h-6 w-[72px] items-center justify-between rounded-sm border-0 bg-transparent px-2 text-xs shadow-none outline-none hover:bg-muted focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50"
+      class="inline-flex h-6 {orientation === "vertical" ? "w-full" : "w-[72px]"} items-center justify-between rounded-sm border-0 bg-transparent px-2 text-xs shadow-none outline-none hover:bg-muted focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50"
       disabled={disabled}
       aria-label="Taille de police"
       data-rich-text-toolbar-overlay
@@ -121,7 +123,7 @@
       </div>
     </PopoverContent>
   </Popover>
-  <div class="mx-0.5 h-4 w-px bg-border"></div>
+  <div class={orientation === "vertical" ? "my-0.5 h-px w-full bg-border" : "mx-0.5 h-4 w-px bg-border"}></div>
   <Button
     type="button"
     variant="ghost"
@@ -167,7 +169,7 @@
     onmousedown={(event) => event.preventDefault()}
     onclick={() => onToggleStyle("strikethrough")}
   ><Strikethrough class="size-3.5" /></Button>
-  <div class="mx-0.5 h-4 w-px bg-border"></div>
+  <div class={orientation === "vertical" ? "my-0.5 h-px w-full bg-border" : "mx-0.5 h-4 w-px bg-border"}></div>
   <Button
     type="button"
     variant="ghost"
