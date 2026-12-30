@@ -682,7 +682,7 @@
   });
 </script>
 
-<div class="rich-text-surface" bind:this={surfaceElement} style={`--rich-text-scale: ${scaleMultiplier}; --rich-text-default-font-size: ${defaultFontSize}; ${style}`}>{#if showToolbar && formatting && toolbarVisible}<div class="rich-text-floating-toolbar" bind:this={toolbarElement} style="top: {toolbarPosition?.top ?? 0}px; left: {toolbarPosition?.left ?? 0}px" onpointerdown={(event) => event.stopPropagation()}>{#if toolbar}{@render toolbar(toolbarProps)}{:else}<RichTextToolbar {...toolbarProps} scaleMultiplier={scaleMultiplier} />{/if}</div>{/if}<RichTextEditor bind:this={editorComponent} class={className} style={style} {disabled} {placeholder} {ariaLabel} onReady={handleReady} onKeyDown={handleKeyDown} onBeforeInput={handleBeforeInput} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerCancel} onPaste={handlePaste} onCopy={handleCopy} onCut={handleCut} onCompositionStart={() => { composing = true; }} onCompositionEnd={handleCompositionEnd}>{#each rows as row (row.line.id)}<div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id} style={`height: ${scaledPx(row.line.height)}; line-height: ${scaledPx(row.line.height)}`}>{#each row.segments as segment (segment.id)}<span class={["rich-text-segment", ...segment.classes].join(" ")} {...segment.attributes} bind:this={segment.element} data-segment-id={segment.id} data-atomic={segment.atomic ? "true" : undefined} contenteditable={segment.atomic ? "false" : undefined} style={getSegmentStyle(segment)}>{segment.text}</span>{/each}</div>{/each}{#if caretPosition}<span class="rich-text-caret" aria-hidden="true" style={`left:${caretPosition.left}px;top:${caretPosition.top}px;height:${caretPosition.height}px;background-color:${caretPosition.color}`}></span>{/if}</RichTextEditor></div>
+<div class="rich-text-surface" bind:this={surfaceElement} style={`--rich-text-scale: ${scaleMultiplier}; --rich-text-default-font-size: ${defaultFontSize}; ${style}`}>{#if showToolbar && formatting && toolbarVisible}<div class="rich-text-floating-toolbar" bind:this={toolbarElement} style="top: {toolbarPosition?.top ?? 0}px; left: {toolbarPosition?.left ?? 0}px" onpointerdown={(event) => event.stopPropagation()}>{#if toolbar}{@render toolbar(toolbarProps)}{:else}<RichTextToolbar {...toolbarProps} scaleMultiplier={scaleMultiplier} />{/if}</div>{/if}<RichTextEditor bind:this={editorComponent} class={className} style={style} {disabled} {placeholder} {ariaLabel} onReady={handleReady} onKeyDown={handleKeyDown} onBeforeInput={handleBeforeInput} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerCancel} onPaste={handlePaste} onCopy={handleCopy} onCut={handleCut} onCompositionStart={() => { composing = true; }} onCompositionEnd={handleCompositionEnd}>{#each rows as row (row.line.id)}<div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id} style={`min-height: ${scaledPx(row.line.height)}; line-height: ${scaledPx(row.line.height)}`}>{#each row.segments as segment (segment.id)}<span class={["rich-text-segment", ...segment.classes].join(" ")} {...segment.attributes} bind:this={segment.element} data-segment-id={segment.id} data-atomic={segment.atomic ? "true" : undefined} contenteditable={segment.atomic ? "false" : undefined} style={getSegmentStyle(segment)}>{segment.text}</span>{/each}</div>{/each}{#if caretPosition}<span class="rich-text-caret" aria-hidden="true" style={`left:${caretPosition.left}px;top:${caretPosition.top}px;height:${caretPosition.height}px;background-color:${caretPosition.color}`}></span>{/if}</RichTextEditor></div>
 
 <style>
   .rich-text-surface { position: relative; min-width: 0; }
@@ -690,17 +690,17 @@
   :global(.rich-text-editor) { min-height: 1.5em; user-select: text; }
   .rich-text-line {
     position: relative;
-    display: flex;
-    align-items: baseline;
-    height: calc(var(--rich-text-default-font-size, 16) * var(--rich-text-scale, 1) * 1px);
-    line-height: calc(var(--rich-text-default-font-size, 16) * var(--rich-text-scale, 1) * 1px);
-    white-space: pre;
+    display: block;
+    min-height: calc(var(--rich-text-default-font-size, 16) * var(--rich-text-scale, 1) * 1.2px);
+    line-height: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .rich-text-segment {
     position: relative;
     display: inline;
     line-height: inherit;
-    white-space: pre;
+    white-space: pre-wrap;
   }
   .rich-text-caret {
     position: absolute;
