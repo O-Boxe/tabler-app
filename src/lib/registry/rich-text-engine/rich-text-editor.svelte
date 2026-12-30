@@ -124,6 +124,8 @@
 	aria-multiline="true"
 	aria-disabled={disabled}
 	aria-placeholder={placeholder}
+	contenteditable={disabled ? "false" : "true"}
+	spellcheck="false"
 	tabindex={disabled ? -1 : tabIndex}
 	data-rich-text-editor
 	data-disabled={disabled ? 'true' : undefined}
@@ -170,6 +172,7 @@
 		outline: none;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
+		caret-color: transparent;
 		cursor: text;
 	}
 
