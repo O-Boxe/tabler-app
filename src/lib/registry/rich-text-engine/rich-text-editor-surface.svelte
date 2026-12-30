@@ -49,7 +49,9 @@
   let lastContent = content;
   let editorComponent: { focus: (options?: FocusOptions) => void; getElement: () => HTMLDivElement | undefined } | undefined;
   let composing = false;
-  let caretPosition = $state<{ left: number; top: number; height: number } | null>(null);
+  let caretPosition = $state<{ left: number; top: number; height: number; color: string } | null>(null);
+  let caretAnimationKey = $state(0);
+  let lastCaretSignature = "";
   let formatting = $state<RichTextFormattingState | null>(null);
   let surfaceElement: HTMLDivElement;
   let toolbarElement: HTMLDivElement;
@@ -285,15 +287,28 @@
     const cursor = editor.cursor.get();
     if (!root || !cursor?.visible) { caretPosition = null; return; }
     const measured = editor.geometry.measureCaret(cursor.segmentId, cursor.offset);
-    if (!measured) { caretPosition = null; return; }
+    if (!measured) { caretPosition = null; lastCaretSignature = ""; return; }
     const bounds = root.getBoundingClientRect();
-    caretPosition = {
+    const segment = editor.segments.get(cursor.segmentId);
+    const color = segment?.style.color
+      ? String(segment.style.color)
+      : segment?.element
+        ? getComputedStyle(segment.element).color
+        : getComputedStyle(root).color;
+    const nextPosition = {
       left: measured.left - bounds.left - root.clientLeft + root.scrollLeft,
       top: measured.top - bounds.top - root.clientTop + root.scrollTop,
       // Range geometry is already measured in rendered CSS pixels, so it
       // must not be multiplied by the scale a second time.
-      height: measured.height || cursor.height || 16
+      height: measured.height || cursor.height || 16,
+      color
     };
+    const signature = [cursor.lineId, cursor.segmentId, cursor.offset, nextPosition.left, nextPosition.top, color].join(":");
+    if (signature !== lastCaretSignature) {
+      caretAnimationKey += 1;
+      lastCaretSignature = signature;
+    }
+    caretPosition = nextPosition;
   }
 
   function bindRenderedElements() {
@@ -622,7 +637,7 @@
   onDestroy(() => editor.destroy());
 </script>
 
-<div class="rich-text-surface" bind:this={surfaceElement} style={`--rich-text-scale: ${scaleMultiplier}; ${style}`}>{#if showToolbar && formatting && toolbarVisible}<div class="rich-text-floating-toolbar" bind:this={toolbarElement} style="top: {toolbarPosition?.top ?? 0}px; left: {toolbarPosition?.left ?? 0}px" onpointerdown={(event) => event.stopPropagation()}>{#if toolbar}{@render toolbar(toolbarProps)}{:else}<RichTextToolbar {...toolbarProps} scaleMultiplier={scaleMultiplier} />{/if}</div>{/if}<RichTextEditor bind:this={editorComponent} class={className} style={style} {disabled} {placeholder} {ariaLabel} onReady={handleReady} onKeyDown={handleKeyDown} onBeforeInput={handleBeforeInput} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerCancel} onPaste={handlePaste} onCopy={handleCopy} onCut={handleCut} onCompositionStart={() => { composing = true; }} onCompositionEnd={handleCompositionEnd}>{#each rows as row (row.line.id)}<div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id} style={`height: ${scaledPx(row.line.height)}; line-height: ${scaledPx(row.line.height)}`}>{#each row.segments as segment (segment.id)}<span class={["rich-text-segment", ...segment.classes].join(" ")} {...segment.attributes} bind:this={segment.element} data-segment-id={segment.id} data-atomic={segment.atomic ? "true" : undefined} contenteditable={segment.atomic ? "false" : undefined} style={getSegmentStyle(segment)}>{segment.text}</span>{/each}</div>{/each}{#if caretPosition}<span class="rich-text-caret" aria-hidden="true" style={`left:${caretPosition.left}px;top:${caretPosition.top}px;height:${caretPosition.height}px`}></span>{/if}</RichTextEditor></div>
+<div class="rich-text-surface" bind:this={surfaceElement} style={`--rich-text-scale: ${scaleMultiplier}; ${style}`}>{#if showToolbar && formatting && toolbarVisible}<div class="rich-text-floating-toolbar" bind:this={toolbarElement} style="top: {toolbarPosition?.top ?? 0}px; left: {toolbarPosition?.left ?? 0}px" onpointerdown={(event) => event.stopPropagation()}>{#if toolbar}{@render toolbar(toolbarProps)}{:else}<RichTextToolbar {...toolbarProps} scaleMultiplier={scaleMultiplier} />{/if}</div>{/if}<RichTextEditor bind:this={editorComponent} class={className} style={style} {disabled} {placeholder} {ariaLabel} onReady={handleReady} onKeyDown={handleKeyDown} onBeforeInput={handleBeforeInput} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerCancel} onPaste={handlePaste} onCopy={handleCopy} onCut={handleCut} onCompositionStart={() => { composing = true; }} onCompositionEnd={handleCompositionEnd}>{#each rows as row (row.line.id)}<div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id} style={`height: ${scaledPx(row.line.height)}; line-height: ${scaledPx(row.line.height)}`}>{#each row.segments as segment (segment.id)}<span class={["rich-text-segment", ...segment.classes].join(" ")} {...segment.attributes} bind:this={segment.element} data-segment-id={segment.id} data-atomic={segment.atomic ? "true" : undefined} contenteditable={segment.atomic ? "false" : undefined} style={getSegmentStyle(segment)}>{segment.text}</span>{/each}</div>{/each}{#if caretPosition}{#key caretAnimationKey}<span class="rich-text-caret" aria-hidden="true" style={`left:${caretPosition.left}px;top:${caretPosition.top}px;height:${caretPosition.height}px;background-color:${caretPosition.color}`}></span>{/key}{/if}</RichTextEditor></div>
 
 <style>
   .rich-text-surface { position: relative; min-width: 0; }
