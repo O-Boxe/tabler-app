@@ -390,9 +390,16 @@
 										</div>
 									{:else}
 										<div class="sticky top-[57px] flex min-w-0 items-center gap-1 bg-inherit p-1 z-3">
-											<span class="min-w-0 flex-1 truncate text-[10px] text-muted-foreground"
-												>#{record.id} {formatEventTime(record)}</span
-											>
+											<div class="min-w-0 flex-1 overflow-hidden">
+												{#if formatEventTime(record)}
+													<div class="mb-0.5 truncate text-[10px] text-muted-foreground">
+														{formatEventTime(record)}
+													</div>
+												{/if}
+												<div class="min-w-0 max-w-full overflow-hidden">
+													<CustomTableRecordCard tableUuid={table.uuid} {record} />
+												</div>
+											</div>
 											<Button
 												size="icon-xs"
 												variant="ghost"
