@@ -2,7 +2,7 @@
   import { onDestroy } from "svelte";
   import RichTextEditor from "./rich-text-editor.svelte";
   import { RichTextEditorRegistry } from "./editor-registry";
-  import type { EditorOptions, TextSegment, TextSegmentInput, TextLine, TextPoint, CursorState, SelectionState } from "./types";
+  import type { EditorOptions, TextSegment, TextSegmentInput, TextLine, CursorState, SelectionState } from "./types";
 
   interface Props {
     content?: TextSegmentInput[];
@@ -33,6 +33,7 @@
   let rows = $state<RenderRow[]>([]);
   let revision = $state(0);
   let initialized = false;
+  let editorComponent: { focus: () => void } | undefined;
 
   function refresh() {
     rows = editor.lines.all().map((line) => ({
@@ -46,12 +47,17 @@
 
   function replaceContent(items: TextSegmentInput[]) {
     editor.segments.clear();
-    for (const line of editor.lines.all()) editor.lines.remove(line.id);
-    const line = editor.lines.createLine();
+    const existingLines = editor.lines.all();
+    const firstLine = existingLines[0] ?? editor.lines.createLine();
+    for (const line of existingLines.slice(1)) editor.lines.remove(line.id);
+    editor.lines.setSegments(firstLine.id, []);
+
     for (const item of items.length ? items : [{ text: "" }]) {
       const segment = editor.segments.create(item);
-      editor.lines.addSegment(line.id, segment.id);
+      editor.lines.addSegment(firstLine.id, segment.id);
     }
+    editor.cursor.clear();
+    editor.selection.clear();
     refresh();
   }
 
@@ -107,7 +113,7 @@
     for (let lineIndex = startLine; lineIndex <= endLine; lineIndex += 1) {
       const line = editor.lines.all()[lineIndex];
       const segmentIndex = line?.segmentIds.indexOf(segmentId) ?? -1;
-      if (segmentIndex < 0) continue;
+      if (segmentIndex < 0 || !line) continue;
       if (startLine === endLine) {
         const startIndex = line.segmentIds.indexOf(range.start.segmentId);
         const endIndex = line.segmentIds.indexOf(range.end.segmentId);
@@ -127,20 +133,21 @@
     return editor;
   }
 
-  export function focus() {
-    if (!disabled) editorRoot?.focus();
+  export function setContent(items: TextSegmentInput[]) {
+    replaceContent(items);
   }
 
-  let editorRoot: HTMLDivElement | undefined;
+  export function focus() {
+    if (!disabled) editorComponent?.focus();
+  }
 
   onDestroy(() => editor.destroy());
 </script>
 
 <RichTextEditor
-  bind:this={editorRoot}
-  {className}
+  bind:this={editorComponent}
   class={className}
-  {style}
+  style="{style}; --rich-text-line-height: {editor.getLineHeight()}px"
   {disabled}
   {placeholder}
   {ariaLabel}
