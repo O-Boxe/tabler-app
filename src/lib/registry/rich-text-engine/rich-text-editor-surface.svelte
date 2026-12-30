@@ -5,9 +5,9 @@
   import { RichTextEditorRegistry } from "./editor-registry";
   import type { EditorOptions, TextSegment, TextSegmentInput, TextLine, CursorState, SelectionState, TextPoint } from "./types";
 
-  export interface RichTextFormattingState { bold: boolean | null; italic: boolean | null; underline: boolean | null; fontSize: string | number | null; color: string | null; }
+  export interface RichTextFormattingState { bold: boolean | null; italic: boolean | null; underline: boolean | null; strikethrough: boolean | null; fontSize: string | number | null; color: string | null; }
 
-  export interface RichTextToolbarProps { formatting: RichTextFormattingState | null; disabled: boolean; onToggleStyle: (style: "bold" | "italic" | "underline") => void; onFontSizeChange: (size: string | number) => void; onTextColorChange: (color: string) => void; }
+  export interface RichTextToolbarProps { formatting: RichTextFormattingState | null; disabled: boolean; onToggleStyle: (style: "bold" | "italic" | "underline" | "strikethrough") => void; onClearFormatting: () => void; onFontSizeChange: (size: string | number) => void; onTextColorChange: (color: string) => void; }
 
   interface Props {
     content?: TextSegmentInput[];
@@ -53,7 +53,7 @@
   let toolbarElement: HTMLDivElement;
   let toolbarPosition = $state<{ top: number; left: number } | null>(null);
   let toolbarVisible = $state(true);
-  const toolbarProps = $derived({ formatting, disabled, onToggleStyle, onFontSizeChange, onTextColorChange });
+  const toolbarProps = $derived({ formatting, disabled, onToggleStyle, onClearFormatting, onFontSizeChange, onTextColorChange });
   const undoStack: TextSegmentInput[][] = [];
   const redoStack: TextSegmentInput[][] = [];
   const HISTORY_LIMIT = 100;
@@ -364,11 +364,29 @@
     if (restoreEditorFocus) editorComponent?.focus({ preventScroll: true });
   }
 
-  function onToggleStyle(style: "bold" | "italic" | "underline") {
+  function onToggleStyle(style: "bold" | "italic" | "underline" | "strikethrough") {
     const active = formatting?.[style] === true;
-    if (style === "bold") void applyFormatting({ fontWeight: active ? 400 : 700 });
-    else if (style === "italic") void applyFormatting({ fontStyle: active ? "normal" : "italic" });
-    else void applyFormatting({ textDecoration: active ? "none" : "underline" });
+    if (style === "bold") void applyFormatting({ fontWeight: active ? undefined : 700 });
+    else if (style === "italic") void applyFormatting({ fontStyle: active ? undefined : "italic" });
+    else {
+      const decorations = new Set(String(formatting?.underline ? "underline" : "").split(" ").filter(Boolean));
+      if (formatting?.strikethrough) decorations.add("line-through");
+      const target = style === "underline" ? "underline" : "line-through";
+      if (active) decorations.delete(target);
+      else decorations.add(target);
+      void applyFormatting({ textDecoration: decorations.size ? [...decorations].join(" ") : undefined });
+    }
+  }
+
+  function onClearFormatting() {
+    void applyFormatting({
+      fontWeight: undefined,
+      fontStyle: undefined,
+      textDecoration: undefined,
+      textDecorationLine: undefined,
+      fontSize: undefined,
+      color: undefined
+    });
   }
 
   function onFontSizeChange(size: string | number) {
