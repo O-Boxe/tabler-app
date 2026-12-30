@@ -1,0 +1,90 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { RichTextEditorSurface } from "$lib/registry/rich-text-engine";
+  import type { TextSegmentInput } from "$lib/registry/rich-text-engine";
+  import {
+    normalizePdfTextSegments,
+    type PdfRichTextSegment
+  } from "../text-content";
+
+  interface Props {
+    value: PdfRichTextSegment[];
+    style?: string;
+    class?: string;
+    onChange: (value: PdfRichTextSegment[]) => void;
+    onExit: () => void;
+  }
+
+  let { value, style = "", class: className = "", onChange, onExit }: Props = $props();
+  let root: HTMLDivElement;
+
+  function toEngineSegments(segments: PdfRichTextSegment[]): TextSegmentInput[] {
+    return segments.map((segment) => ({
+      text: segment.content,
+      style: { ...segment.style },
+      atomic: segment.type === "variable",
+      selectable: true,
+      metadata: segment.type === "variable" ? { pdfVariableId: segment.variableId } : {}
+    }));
+  }
+
+  function fromEngineSegments(segments: TextSegmentInput[]): PdfRichTextSegment[] {
+    return normalizePdfTextSegments(segments.map((segment) => {
+      const variableId = typeof segment.metadata?.pdfVariableId === "string"
+        ? segment.metadata.pdfVariableId
+        : null;
+      if (segment.atomic && variableId) {
+        return { type: "variable" as const, variableId, content: segment.text, style: { ...(segment.style ?? {}) } };
+      }
+      return { type: "text" as const, content: segment.text, style: { ...(segment.style ?? {}) } };
+    }));
+  }
+
+  function handleChange(segments: TextSegmentInput[]) {
+    onChange(fromEngineSegments(segments));
+  }
+
+  function handleKeyDown(event: KeyboardEvent) {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    onExit();
+  }
+
+  onMount(() => {
+    const frame = requestAnimationFrame(() => {
+      root.querySelector<HTMLElement>(".rich-text-editor")?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+</script>
+
+<div bind:this={root} class={["pdf-rich-text-editing-view", className].filter(Boolean).join(" ")} style={style} onkeydown={handleKeyDown}>
+  <RichTextEditorSurface
+    content={toEngineSegments(value)}
+    class="pdf-rich-text-engine"
+    ariaLabel="Texte du document"
+    onChange={handleChange}
+  />
+</div>
+
+<style>
+  .pdf-rich-text-editing-view {
+    position: absolute;
+    inset: 0;
+    min-width: 0;
+    min-height: 0;
+    overflow: visible;
+    white-space: pre-wrap;
+  }
+  .pdf-rich-text-engine {
+    min-width: 100%;
+    min-height: 100%;
+    outline: none;
+    white-space: pre-wrap;
+  }
+  .pdf-rich-text-editing-view :global(.rich-text-line),
+  .pdf-rich-text-editing-view :global(.rich-text-segment) {
+    white-space: pre-wrap;
+  }
+</style>
