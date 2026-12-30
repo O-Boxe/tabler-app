@@ -39,6 +39,51 @@
   let editorComponent: { focus: (options?: FocusOptions) => void; getElement: () => HTMLDivElement | undefined } | undefined;
   let composing = false;
   let caretPosition = $state<{ left: number; top: number; height: number } | null>(null);
+  const undoStack: TextSegmentInput[][] = [];
+  const redoStack: TextSegmentInput[][] = [];
+  const HISTORY_LIMIT = 100;
+
+  function cloneContent(items: TextSegmentInput[]) {
+    return items.map((item) => ({
+      ...item,
+      style: { ...(item.style ?? {}) },
+      classes: [...(item.classes ?? [])],
+      attributes: { ...(item.attributes ?? {}) },
+      marks: (item.marks ?? []).map((mark) => ({ ...mark, attrs: mark.attrs ? { ...mark.attrs } : undefined })),
+      metadata: { ...(item.metadata ?? {}) }
+    }));
+  }
+
+  function commitHistory(before: TextSegmentInput[]) {
+    const after = snapshot();
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    undoStack.push(cloneContent(before));
+    if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+    redoStack.length = 0;
+  }
+
+  async function restoreHistory(items: TextSegmentInput[]) {
+    await replaceContent(cloneContent(items));
+    refresh(false);
+    onChange(snapshot(), editor.getText());
+    await tick();
+    bindRenderedElements();
+    syncNativeSelection();
+  }
+
+  async function undo() {
+    const previous = undoStack.pop();
+    if (!previous) return;
+    redoStack.push(cloneContent(snapshot()));
+    await restoreHistory(previous);
+  }
+
+  async function redo() {
+    const next = redoStack.pop();
+    if (!next) return;
+    undoStack.push(cloneContent(snapshot()));
+    await restoreHistory(next);
+  }
 
   function snapshot(): TextSegmentInput[] {
     const lines = editor.lines.all();
@@ -193,11 +238,25 @@
 
   async function handleKeyDown(event: KeyboardEvent) {
     if (disabled || composing || event.isComposing) return;
+    const modifier = event.ctrlKey || event.metaKey;
+    if (modifier && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      if (event.shiftKey) await redo();
+      else await undo();
+      return;
+    }
+    if (modifier && event.key.toLowerCase() === "y") {
+      event.preventDefault();
+      await redo();
+      return;
+    }
+    const before = snapshot();
     const isPrintable = Array.from(event.key).length === 1
       && !event.ctrlKey && !event.metaKey && !event.altKey;
     if (isPrintable) {
       event.preventDefault();
       editor.insertText(event.key);
+      commitHistory(before);
       refresh();
       await tick();
       bindRenderedElements();
@@ -206,6 +265,7 @@
     }
     const previousText = editor.getText();
     if (editor.handleKeyDown(event)) {
+      if (editor.getText() !== previousText) commitHistory(before);
       refresh(editor.getText() !== previousText);
       await tick();
       bindRenderedElements();
@@ -215,8 +275,10 @@
 
   async function handleBeforeInput(event: InputEvent) {
     if (disabled || composing) return;
+    const before = snapshot();
     const previousText = editor.getText();
     if (editor.handleBeforeInput(event)) {
+      if (editor.getText() !== previousText) commitHistory(before);
       refresh(editor.getText() !== previousText);
       await tick();
       bindRenderedElements();
@@ -229,7 +291,9 @@
     const text = event.clipboardData?.getData("text/plain");
     if (text === undefined) return;
     event.preventDefault();
+    const before = snapshot();
     editor.insertText(text);
+    commitHistory(before);
     refresh();
     await tick();
     bindRenderedElements();
@@ -247,7 +311,9 @@
   async function handleCut(event: ClipboardEvent) {
     handleCopy(event);
     if (!editor.selection.isActive()) return;
+    const before = snapshot();
     editor.deleteSelection();
+    commitHistory(before);
     refresh();
     await tick();
     bindRenderedElements();
@@ -278,7 +344,7 @@
   }
 
   async function handlePointerDown(event: PointerEvent) {
-    if (disabled) return;
+    if (disabled || event.button !== 0) return;
     if (editor.handlePointerDown(event)) {
       event.preventDefault();
       refresh(false);
@@ -301,7 +367,9 @@
   async function handleCompositionEnd(event: CompositionEvent) {
     composing = false;
     if (event.data) {
+      const before = snapshot();
       editor.insertText(event.data);
+      commitHistory(before);
       refresh();
       await tick();
       bindRenderedElements();
