@@ -22,7 +22,8 @@ export class CursorRegistry {
     if (!segment || !line || !line.segmentIds.includes(segment.id)) {
       throw new Error("Invalid cursor position");
     }
-    const offset = Math.max(0, Math.min(point.offset, segment.text.length));
+    const clampedOffset = Math.max(0, Math.min(point.offset, segment.text.length));
+    const offset = segment.atomic ? (clampedOffset >= segment.text.length ? segment.text.length : 0) : clampedOffset;
     const geometry = this.geometry.measureCaret(segment.id, offset);
     this.cursor = {
       ...point,
@@ -93,6 +94,12 @@ export class CursorRegistry {
     }
     if (!segment.atomic && direction > 0 && current.offset < segment.text.length) {
       return this.set({ ...current, offset: this.nextOffset(segment.text, current.offset), affinity: "forward" });
+    }
+    if (segment.atomic && direction > 0 && current.offset === 0 && segment.text.length > 0) {
+      return this.set({ ...current, offset: segment.text.length, affinity: "backward" });
+    }
+    if (segment.atomic && direction < 0 && current.offset === segment.text.length && segment.text.length > 0) {
+      return this.set({ ...current, offset: 0, affinity: "forward" });
     }
 
     const segmentIndex = line.segmentIds.indexOf(segment.id);
