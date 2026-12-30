@@ -1,0 +1,16 @@
+import type { CursorState, TextPoint } from "./types";
+import type { TextSegmentRegistry } from "./text-segment-registry";
+import type { TextLineRegistry } from "./line-registry";
+import type { TextGeometry } from "./geometry";
+export class CursorRegistry {
+ private cursor:CursorState|null=null;
+ constructor(private segments:TextSegmentRegistry,private lines:TextLineRegistry,private geometry:TextGeometry){}
+ get(){return this.cursor?{...this.cursor}:null;} clear(){this.cursor=null;} setVisible(v:boolean){if(this.cursor)this.cursor.visible=v;}
+ set(point:TextPoint,preferredX:number|null=null){const s=this.segments.get(point.segmentId),l=this.lines.get(point.lineId);if(!s||!l||!l.segmentIds.includes(s.id))throw new Error("Invalid cursor position");const offset=Math.max(0,Math.min(point.offset,s.text.length)),g=this.geometry.measureCaret(s.id,offset);this.cursor={...point,offset,left:g?g.left-(s.element?.getBoundingClientRect().left??0):0,top:g?.top??l.top,height:g?.height??l.height,preferredX,visible:true};return this.get()!;}
+ moveLeft(){return this.horizontal(-1);} moveRight(){return this.horizontal(1);}
+ moveWordLeft(){return this.word(-1);} moveWordRight(){return this.word(1);}
+ moveVertical(dir:-1|1){if(!this.cursor)return null;const c=this.cursor,i=this.lines.indexOf(c.lineId),line=this.lines.all()[i+dir];if(!line)return this.get();const x=c.preferredX??this.geometry.measureCaret(c.segmentId,c.offset)?.left??0;let best:TextPoint|null=null,d=Infinity;for(const id of line.segmentIds){const s=this.segments.get(id);if(!s)continue;for(let o=0;o<=s.text.length;o++){const g=this.geometry.measureCaret(id,o);if(g&&Math.abs(g.left-x)<d){d=Math.abs(g.left-x);best={lineId:line.id,segmentId:id,offset:o,affinity:"forward"};}}}return best?this.set(best,x):this.get();}
+ moveToLineBoundary(end=false){if(!this.cursor)return null;const l=this.lines.get(this.cursor.lineId);if(!l)return null;const s=this.segments.get(end?l.segmentIds.at(-1)??"":l.segmentIds[0]??"");return s?this.set({lineId:l.id,segmentId:s.id,offset:end?s.text.length:0,affinity:end?"backward":"forward"}):null;}
+ private horizontal(dir:-1|1){if(!this.cursor)return null;const c=this.cursor,s=this.segments.get(c.segmentId)!,n=c.offset+dir;if(n>=0&&n<=s.text.length)return this.set({...c,offset:n,affinity:dir>0?"forward":"backward"});const l=this.lines.get(c.lineId)!,si=l.segmentIds.indexOf(s.id),ns=this.segments.get(l.segmentIds[si+dir]??"");if(ns)return this.set({...c,segmentId:ns.id,offset:dir>0?0:ns.text.length});const nl=this.lines.all()[this.lines.indexOf(l.id)+dir],edge=nl&&this.segments.get(dir>0?nl.segmentIds[0]??"":nl.segmentIds.at(-1)??"");return edge?this.set({lineId:nl!.id,segmentId:edge.id,offset:dir>0?0:edge.text.length,affinity:dir>0?"forward":"backward"}):this.get();}
+ private word(dir:-1|1){if(!this.cursor)return null;const c=this.cursor,s=this.segments.get(c.segmentId)!;let o=c.offset;const word=(v:string)=>/[\p{L}\p{N}_]/u.test(v);if(dir<0){if(o===0)return this.horizontal(-1);while(o>0&&!word(s.text[o-1]))o--;while(o>0&&word(s.text[o-1]))o--;}else{while(o<s.text.length&&!word(s.text[o]))o++;while(o<s.text.length&&word(s.text[o]))o++;}return this.set({...c,offset:o,preferredX:null});}
+}
