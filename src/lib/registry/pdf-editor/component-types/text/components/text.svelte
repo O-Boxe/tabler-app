@@ -3,7 +3,7 @@
   import type { PdfComponentRuntimeProps, PdfComponentVariable } from '../../../pdf-editor-types';
   import { createPdfTextSegmentsFromContent, getPdfTextContent, normalizePdfTextSegments, resolvePdfVariablePreview, type PdfRichTextSegment } from '../text-content';
   import { registerPdfTextEditor, notifyPdfTextEditorSelectionChange } from './text-editor-bridge';
-  import { EditorView, createPdfTextEditorState, pdfDocumentToSegments } from './prosemirror-text-editor';
+  import { EditorView, TextSelection, createPdfTextEditorState, pdfDocumentToSegments } from './prosemirror-text-editor';
 
   let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
   let host = $state<HTMLDivElement>();
@@ -69,7 +69,7 @@
     requestAnimationFrame(() => {
       view?.focus();
       const pos = view?.posAtCoords({ left: event.clientX, top: event.clientY });
-      if (pos && view) view.dispatch(view.state.tr.setSelection(view.state.selection.constructor.near(view.state.doc.resolve(pos.pos))));
+      if (pos && view) view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(pos.pos))));
       notifyPdfTextEditorSelectionChange(id);
     });
   }
