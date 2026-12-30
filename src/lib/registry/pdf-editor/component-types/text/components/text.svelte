@@ -13,6 +13,7 @@
 
 	let { id, repository, restProps }: PdfComponentRuntimeProps = $props();
 	let editor = $state<HTMLDivElement>();
+	let host = $state<HTMLDivElement>();
 	let skipNextExternalSync = false;
 	let isEditing = $state(false);
 	let interactionsDisabled = false;
@@ -119,7 +120,7 @@
 		const path = event.composedPath();
 		if (path.some((target) => target instanceof Element &&
 			(target.hasAttribute('data-rich-text-toolbar') || target.hasAttribute('data-rich-text-toolbar-overlay')))) return;
-		if (!editor || editor.contains(event.target as Node)) return;
+		if (!host || host.contains(event.target as Node)) return;
 
 		const target = event.target;
 		const canvas = document.querySelector('main[data-pdf-editor-canvas]');
@@ -241,7 +242,7 @@
 </script>
 
 {#if component}
-	<div class="pdf-rich-text-host" style="position: relative; width: 100%;">
+	<div bind:this={host} class="pdf-rich-text-host" style="position: relative; width: 100%;">
 	<div
 		{...normalInteractionProps}
 		{...editingInteractionProps}
@@ -284,7 +285,6 @@
 	{#if isEditing}
 		<PdfRichTextEditingView
 			value={textSegments}
-			class={restProps?.class}
 			onChange={updatePdfText}
 			onExit={stopEditing}
 		/>
