@@ -344,12 +344,13 @@
             const cssKey = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
             return `${cssKey}:${value}`;
           }).join(";")}
-        >{segment.text}{#if editor.cursor.get()?.segmentId === segment.id && editor.cursor.get()?.visible}
-          <span class="rich-text-caret" aria-hidden="true" style="left:{editor.cursor.get()?.left ?? 0}px;height:{editor.cursor.get()?.height ?? editor.getLineHeight()}px"></span>
-        {/if}</span>
+        >{segment.text}</span>
       {/each}
     </div>
   {/each}
+  {#if caretPosition}
+    <span class="rich-text-caret" aria-hidden="true" style="left:{caretPosition.left}px;top:{caretPosition.top}px;height:{caretPosition.height}px"></span>
+  {/if}
 </RichTextEditor>
 
 <style>
