@@ -41,14 +41,14 @@
   const selectedColor = $derived(formatting?.color ?? "#000000");
 </script>
 
-<div class="flex w-fit max-w-full items-center gap-1 rounded-lg border bg-background p-1" role="toolbar" aria-label="Mise en forme du texte">
+<div class="flex w-fit max-w-full items-center gap-0.5 rounded-md border bg-background p-1" role="toolbar" aria-label="Mise en forme du texte">
   <Select
     type="single"
     value={String(Number.parseFloat(String(formatting?.fontSize ?? 16)) || 16)}
     onValueChange={(value) => onFontSizeChange(Number(value))}
     disabled={disabled || !formatting}
   >
-    <SelectTrigger class="h-8 w-[82px] border-0 bg-transparent shadow-none focus:ring-0">
+    <SelectTrigger class="h-7 w-[72px] rounded-md border-0 bg-transparent px-2 text-xs shadow-none hover:bg-muted focus:ring-0">
       <SelectValue />
     </SelectTrigger>
     <SelectContent>
@@ -57,7 +57,7 @@
       {/each}
     </SelectContent>
   </Select>
-  <div class="mx-1 h-5 w-px bg-border"></div>
+  <div class="mx-0.5 h-4 w-px bg-border"></div>
   <Button
     type="button"
     variant="ghost"
@@ -94,7 +94,7 @@
   <div class="mx-1 h-5 w-px bg-border"></div>
   <Popover bind:open={colorPopoverOpen}>
     <PopoverTrigger
-      class="text-color-trigger relative inline-flex size-8 items-center justify-center rounded-md text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+      class="text-color-trigger relative inline-flex size-7 items-center justify-center rounded-md text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
       style="--text-color: {selectedColor}"
       aria-label="Couleur du texte"
       disabled={disabled || !formatting}
