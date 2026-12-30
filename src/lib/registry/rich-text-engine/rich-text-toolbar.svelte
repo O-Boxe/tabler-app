@@ -34,14 +34,16 @@
   }: Props = $props();
 
   const sizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72];
-  let colorPopoverOpen = $state(false);
-  let fontSizePopoverOpen = $state(false);
+  let activePopover = $state<"font-size" | "color" | null>(null);
   const selectedColor = $derived(formatting?.color ?? "#000000");
   const selectedFontSize = $derived(String(Number.parseFloat(String(formatting?.fontSize ?? 16)) || 16));
 </script>
 
 <div class="flex w-fit max-w-full items-center gap-0.5 rounded-md border bg-background p-1" role="toolbar" aria-label="Mise en forme du texte">
-  <Popover bind:open={fontSizePopoverOpen}>
+  <Popover
+    open={activePopover === "font-size"}
+    onOpenChange={(open) => { activePopover = open ? "font-size" : null; }}
+  >
     <PopoverTrigger
       class="inline-flex h-6 w-[72px] items-center justify-between rounded-sm border-0 bg-transparent px-2 text-xs shadow-none outline-none hover:bg-muted focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50"
       disabled={disabled || !formatting}
@@ -61,7 +63,7 @@
             aria-pressed={selectedFontSize === String(size)}
             onclick={() => {
               onFontSizeChange(size);
-              fontSizePopoverOpen = false;
+              activePopover = null;
             }}
           >
             <span>{size} px</span>
@@ -131,7 +133,10 @@
     onclick={onClearFormatting}
   ><RemoveFormatting class="size-3.5" /></Button>
   <div class="mx-0.5 h-4 w-px bg-border"></div>
-  <Popover bind:open={colorPopoverOpen}>
+  <Popover
+    open={activePopover === "color"}
+    onOpenChange={(open) => { activePopover = open ? "color" : null; }}
+  >
     <PopoverTrigger
       class="text-color-trigger relative inline-flex size-6 items-center justify-center rounded-md text-sm font-semibold hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
       style="--text-color: {selectedColor}"
