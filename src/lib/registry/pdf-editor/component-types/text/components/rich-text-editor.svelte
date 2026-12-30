@@ -116,7 +116,12 @@
   }
 
   function updateSelectionState() {
-    selection = getSelectionOffsets();
+    // A toolbar interaction moves the pointer outside the editor before its
+    // click handler runs. In that case the browser selection may temporarily
+    // be unavailable; keep the last range captured inside this editor instead
+    // of replacing it with null and accidentally treating the whole text as selected.
+    const nextSelection = getSelectionOffsets();
+    if (nextSelection) selection = nextSelection;
     hasSelection = !!selection && selection.start !== selection.end;
     if (!hasSelection) {
       toolbarStyles = {
@@ -165,14 +170,11 @@
     highlightColor = next.backgroundColor ?? '#fff2a8';
   }
 
-  function getFormattingRange(segments: readonly PdfRichTextSegment[]) {
-    const totalLength = segments.reduce((length, segment) => length + segment.content.length, 0);
+  function getFormattingRange(_segments: readonly PdfRichTextSegment[]) {
+    // Formatting from this toolbar is selection-scoped. Never interpret a
+    // missing/collapsed browser selection as a request to format the whole block.
     const activeRange = getSelectionOffsets() ?? selection;
-
-    // A collapsed caret (or no selection) means formatting the whole text block.
-    if (!activeRange || activeRange.start === activeRange.end) {
-      return { start: 0, end: totalLength };
-    }
+    if (!activeRange || activeRange.start === activeRange.end) return null;
     return activeRange;
   }
 
@@ -181,7 +183,7 @@
     if (!editor) return;
     const current = collectPdfTextEditorSegments(editor);
     const rawRange = getFormattingRange(current);
-    if (rawRange.start === rawRange.end) return;
+    if (!rawRange) return;
     const range = expandPdfTextSelectionToVariables(current, rawRange.start, rawRange.end);
     const next = applyPdfTextStyle(current, range.start, range.end, patch);
     onChange(next);
@@ -194,7 +196,7 @@
     if (!editor) return;
     const segments = collectPdfTextEditorSegments(editor);
     const range = getFormattingRange(segments);
-    if (range.start === range.end) return;
+    if (!range) return;
     const allActive = segments.every((segment, index, array) => {
       const segmentStart = array.slice(0, index).reduce((sum, item) => sum + item.content.length, 0);
       const segmentEnd = segmentStart + segment.content.length;
@@ -218,7 +220,7 @@
     if (!editor) return;
     const segments = collectPdfTextEditorSegments(editor);
     const rawRange = getFormattingRange(segments);
-    if (rawRange.start === rawRange.end) return;
+    if (!rawRange) return;
     const range = expandPdfTextSelectionToVariables(segments, rawRange.start, rawRange.end);
     const next = applyPdfTextStyle(segments, range.start, range.end, {
       fontWeight: null, fontStyle: null, textDecoration: null, fontSize: null,
