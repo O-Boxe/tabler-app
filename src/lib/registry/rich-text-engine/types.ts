@@ -7,7 +7,7 @@ export interface TextLine { id: LineId; segmentIds: SegmentId[]; height: number;
 export interface TextPoint { lineId: LineId; segmentId: SegmentId; offset: number; affinity: "forward" | "backward"; }
 export interface CursorState extends TextPoint { left: number; top: number; height: number; preferredX: number | null; visible: boolean; }
 export interface SelectionState { anchor: TextPoint; focus: TextPoint; direction: "forward" | "backward" | "none"; collapsed: boolean; }
-export interface EditorOptions { lineHeight: number; cursorWidth: number; cursorColor: string; wordBreak: "word" | "character"; selectOnFocus: boolean; className?: string; }
+export interface EditorOptions { cursorWidth: number; cursorColor: string; wordBreak: "word" | "character"; selectOnFocus: boolean; className?: string; }
 export interface GeometryPosition { left: number; top: number; height: number; width: number; }
 export interface PointerPosition { x: number; y: number; }
-export const DEFAULT_EDITOR_OPTIONS: EditorOptions = { lineHeight: 24, cursorWidth: 1, cursorColor: "currentColor", wordBreak: "word", selectOnFocus: false };
+export const DEFAULT_EDITOR_OPTIONS: EditorOptions = { cursorWidth: 1, cursorColor: "currentColor", wordBreak: "word", selectOnFocus: false };
