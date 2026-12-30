@@ -49,6 +49,9 @@
   let composing = false;
   let caretPosition = $state<{ left: number; top: number; height: number } | null>(null);
   let formatting = $state<RichTextFormattingState | null>(null);
+  let surfaceElement: HTMLDivElement;
+  let toolbarElement: HTMLDivElement;
+  let toolbarPosition = $state<{ top: number; left: number } | null>(null);
   const toolbarProps = $derived({ formatting, disabled, onToggleStyle, onFontSizeChange, onTextColorChange });
   const undoStack: TextSegmentInput[][] = [];
   const redoStack: TextSegmentInput[][] = [];
@@ -171,6 +174,37 @@
       return [`${cssKey}:${cssValue}`];
     }).join(";");
   }
+
+  async function updateToolbarPosition() {
+    await tick();
+    if (!formatting || !surfaceElement || !toolbarElement) {
+      toolbarPosition = null;
+      return;
+    }
+    const selection = surfaceElement.ownerDocument.getSelection();
+    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+      toolbarPosition = null;
+      return;
+    }
+    const rect = selection.getRangeAt(0).getBoundingClientRect();
+    const surfaceRect = surfaceElement.getBoundingClientRect();
+    const toolbarRect = toolbarElement.getBoundingClientRect();
+    if (!rect.width && !rect.height) {
+      toolbarPosition = null;
+      return;
+    }
+    const left = Math.max(8, Math.min(
+      rect.left + rect.width / 2 - surfaceRect.left - toolbarRect.width / 2,
+      surfaceRect.width - toolbarRect.width - 8
+    ));
+    const top = Math.max(0, rect.top - surfaceRect.top - toolbarRect.height - 8);
+    toolbarPosition = { top, left };
+  }
+
+  $effect(() => {
+    if (formatting) void updateToolbarPosition();
+    else toolbarPosition = null;
+  });
 
   function refresh(emit = true) {
     rows = editor.lines.all().map((line) => {
@@ -493,13 +527,20 @@
   onDestroy(() => editor.destroy());
 </script>
 
-<div class="rich-text-surface">
-  {#if showToolbar}
-    {#if toolbar}
-      {@render toolbar(toolbarProps)}
-    {:else}
-      <RichTextToolbar {...toolbarProps} />
-    {/if}
+<div class="rich-text-surface" bind:this={surfaceElement}>
+  {#if showToolbar && formatting && toolbarPosition}
+    <div
+      class="rich-text-floating-toolbar"
+      bind:this={toolbarElement}
+      style="top: {toolbarPosition.top}px; left: {toolbarPosition.left}px"
+      onpointerdown={(event) => event.stopPropagation()}
+    >
+      {#if toolbar}
+        {@render toolbar(toolbarProps)}
+      {:else}
+        <RichTextToolbar {...toolbarProps} />
+      {/if}
+    </div>
   {/if}
   <RichTextEditor
     bind:this={editorComponent}
@@ -543,7 +584,8 @@
 </div>
 
 <style>
-  .rich-text-surface { min-width: 0; }
+  .rich-text-surface { position: relative; min-width: 0; }
+  .rich-text-floating-toolbar { position: absolute; z-index: 20; max-width: calc(100% - 16px); }
   :global(.rich-text-editor) { min-height: 1.5em; user-select: text; }
   .rich-text-line {
     position: relative;
