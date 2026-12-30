@@ -44,7 +44,7 @@ La hauteur de chaque ligne est calculée automatiquement à partir de la plus gr
 
 ## Toolbar personnalisable
 
-La surface affiche une barre de mise en forme par défaut (taille, gras, italique, souligné). Pour la masquer, passe `showToolbar={false}`. Pour injecter une interface personnalisée, utilise un snippet Svelte 5 :
+La surface affiche une barre de mise en forme par défaut (taille, gras, italique, souligné et couleur du texte). Le sélecteur de couleur réutilise le composant du PDF editor (`components/color-picker`) dans un popover et prend en charge la transparence ainsi que la saisie hexadécimale. Pour la masquer, passe `showToolbar={false}`. Pour injecter une interface personnalisée, utilise un snippet Svelte 5 :
 
 ```svelte
 {#snippet myToolbar(toolbar)}
@@ -58,7 +58,7 @@ La surface affiche une barre de mise en forme par défaut (taille, gras, italiqu
 <RichTextEditorSurface toolbar={myToolbar} />
 ```
 
-Le snippet reçoit l'état de formatage de la sélection, `disabled`, `onToggleStyle` et `onFontSizeChange`. Le formatage fonctionne aussi sur une partie d'un segment : le moteur découpe le segment pour préserver les styles du texte adjacent. Les changements de style sont intégrés à undo/redo.
+Le snippet reçoit l'état de formatage de la sélection (`bold`, `italic`, `underline`, `fontSize`, `color`), `disabled`, `onToggleStyle`, `onFontSizeChange` et `onTextColorChange`. Le formatage fonctionne aussi sur une partie d'un segment : le moteur découpe le segment pour préserver les styles du texte adjacent. Les changements de style sont intégrés à undo/redo.
 
 ## Editing commands
 
