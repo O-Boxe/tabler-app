@@ -23,19 +23,20 @@ export class TextGeometry {
 
   const node=this.textNode(element);
   const at=Math.max(0,Math.min(offset,segment.text.length));
-  const lineRect=element.parentElement?.getBoundingClientRect();
   const elementRect=element.getBoundingClientRect();
-  const verticalRect=lineRect?.height?lineRect:elementRect;
 
   if(!node){
+   const parentRect=element.parentElement?.getBoundingClientRect();
    const left=at===0?elementRect.left:elementRect.right;
-   return{left,top:verticalRect.top,height:verticalRect.height||16,width:0};
+   return{left,top:elementRect.top||parentRect?.top||0,height:elementRect.height||parentRect?.height||16,width:0};
   }
 
-  // Collapsed ranges are inconsistent in Firefox around whitespace, punctuation,
-  // and some glyph boundaries. Derive the x-coordinate from the adjacent glyph.
+  // Use the adjacent glyph's own rectangle. A logical line can contain
+  // several visual rows after automatic wrapping, so its parent rectangle
+  // must never be used as the caret's vertical position.
   const before=this.measureCharacterRect(node,at-1);
   const after=this.measureCharacterRect(node,at);
+  const visualRect=affinity==="backward"?(before??after):(after??before);
   let left:number;
 
   if(affinity==="backward"&&before) left=before.right;
@@ -49,12 +50,10 @@ export class TextGeometry {
    left=rect.height||rect.width?rect.left:(at===0?elementRect.left:elementRect.right);
   }
 
-  return{
-   left,
-   top:verticalRect.top,
-   height:verticalRect.height||elementRect.height||16,
-   width:0
-  };
+  if(visualRect) return{left,top:visualRect.top,height:visualRect.height||elementRect.height||16,width:0};
+
+  const fallback=element.parentElement?.getBoundingClientRect()??elementRect;
+  return{left,top:fallback.top,height:fallback.height||16,width:0};
  }
 
  measureCharacter(id:string,offset:number){
@@ -68,22 +67,24 @@ export class TextGeometry {
   const list=segments.filter(s=>line.segmentIds.includes(s.id)&&s.element);
   let best:TextPoint|null=null,dist=Infinity;
   for(const segment of list){
-   const bounds=segment.element!.getBoundingClientRect();
-   if(p.x>=bounds.left&&p.x<=bounds.right&&p.y>=bounds.top&&p.y<=bounds.bottom){
-    const offsets=segment.atomic?[0,segment.text.length]:Array.from({length:segment.text.length+1},(_,index)=>index);
-    for(const offset of offsets){
-     const geometry=this.measureCaret(segment.id,offset);
-     if(geometry&&Math.abs(geometry.left-p.x)<dist){
-      dist=Math.abs(geometry.left-p.x);
-      best={lineId:line.id,segmentId:segment.id,offset,affinity:"forward"};
+   const offsets=segment.atomic
+    ?[0,segment.text.length]
+    :Array.from({length:segment.text.length+1},(_,index)=>index);
+   for(const offset of offsets){
+    const affinities:("forward"|"backward")[]=segment.atomic
+      ?[offset===0?"forward":"backward"]
+      :offset>0&&offset<segment.text.length?["forward","backward"]:[offset===0?"forward":"backward"];
+    for(const affinity of affinities){
+     const measured=this.measureCaret(segment.id,offset,affinity);
+     if(!measured)continue;
+     const distance=Math.hypot(
+      measured.left-p.x,
+      measured.top+measured.height/2-p.y
+     );
+     if(distance<dist){
+      dist=distance;
+      best={lineId:line.id,segmentId:segment.id,offset,affinity};
      }
-    }
-   }else{
-    const edge=p.x<bounds.left?0:segment.text.length;
-    const distance=Math.hypot(p.x-(edge?bounds.right:bounds.left),p.y-(bounds.top+bounds.height/2));
-    if(distance<dist){
-     dist=distance;
-     best={lineId:line.id,segmentId:segment.id,offset:edge,affinity:"forward"};
     }
    }
   }
