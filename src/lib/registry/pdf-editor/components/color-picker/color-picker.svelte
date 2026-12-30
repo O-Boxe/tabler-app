@@ -64,7 +64,14 @@
   let hexInput = $state(value);
 
   $effect(() => {
-    hue = hsv.h;
+    // Hue is circular: 0° and 360° represent the same color.
+    // Preserve the user's 360° endpoint when RGB is converted back to HSV,
+    // and keep the last hue while the color is fully desaturated.
+    const nextHue = hsv.s < 0.0001 || (hsv.h < 0.0001 && hue > 359.999)
+      ? hue
+      : hsv.h;
+
+    hue = nextHue;
     saturation = hsv.s;
     brightness = hsv.v;
     opacity = parsed.a;
