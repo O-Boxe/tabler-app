@@ -152,18 +152,22 @@ export class CursorRegistry {
           });
         }
 
-        if (adjacent.text.length > 0) {
+        if (adjacent.text.length > 0 || activeLine.id !== current.lineId) {
+          // Crossing a line boundary is one cursor movement, even when the
+          // destination line is empty. Keep that empty line as a real stop
+          // instead of skipping through consecutive line breaks.
           return this.set({
             ...current,
             lineId: activeLine.id,
             segmentId: adjacent.id,
-            // The boundary itself is the destination. Do not consume the first/last
-            // character of the adjacent segment (or the next line).
+            // Land at the edge; never consume a character from the segment.
             offset: direction > 0 ? 0 : adjacent.text.length,
             affinity: direction > 0 ? "forward" : "backward"
           });
         }
 
+        // Empty segments within the same line are structural only and can
+        // be skipped without creating an extra cursor stop.
         segmentIndex += direction;
       }
 
