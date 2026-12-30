@@ -168,23 +168,29 @@
     return `calc(${value} * var(--rich-text-scale, 1) * 1px)`;
   }
 
+  function scaleCssValue(value: string): string {
+    return value.replace(/(-?(?:\d+\.?\d*|\.\d+))px\b/gi, (_match, amount: string) => scaledPx(Number(amount)));
+  }
+
   function getSegmentStyle(segment: TextSegment): string {
     return Object.entries(segment.style).flatMap(([key, value]) => {
       if (value === null || value === undefined || value === false || value === "") return [];
       const cssKey = key.startsWith("--")
         ? key
-        : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-      const numericPx = typeof value === "string"
-        ? value.trim().match(/^(-?(?:\d+\\.?\d*|\\.\d+))px$/i)
-        : null;
-      const cssValue = !key.startsWith("--") && !unitlessCssProperties.has(key)
-        ? typeof value === "number" && value !== 0
-          ? scaledPx(value)
-          : numericPx
-            ? scaledPx(Number(numericPx[1]))
-            : String(value)
-        : String(value);
-      return [`${cssKey}:${cssValue}`];
+        : key.replace(/[A-Z]/g, (letter) => \`-\${letter.toLowerCase()}\`);
+      let cssValue: string;
+      if (key.startsWith("--") || unitlessCssProperties.has(key)) {
+        // Unitless line-height values are ratios, but explicit pixel dimensions
+        // must still follow the editor scale.
+        cssValue = typeof value === "string" && /-?(?:\d+\.?\d*|\.\d+)px\b/i.test(value)
+          ? scaleCssValue(value)
+          : String(value);
+      } else if (typeof value === "number" && value !== 0) {
+        cssValue = scaledPx(value);
+      } else {
+        cssValue = typeof value === "string" ? scaleCssValue(value) : String(value);
+      }
+      return [\`\${cssKey}:\${cssValue}\`];
     }).join(";");
   }
 
