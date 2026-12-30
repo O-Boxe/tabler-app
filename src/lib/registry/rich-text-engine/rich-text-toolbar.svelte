@@ -17,7 +17,6 @@
       underline: boolean | null;
       strikethrough: boolean | null;
       fontSize: string | number | null;
-      lineHeight: string | number | null;
       fontFamily: string | null;
       color: string | null;
     } | null;
@@ -25,7 +24,6 @@
     onToggleStyle: (style: "bold" | "italic" | "underline" | "strikethrough") => void;
     onClearFormatting: () => void;
     onFontSizeChange: (size: string | number) => void;
-    onLineHeightChange: (height: string | number) => void;
     onFontFamilyChange: (family: string) => void;
     onTextColorChange: (color: string) => void;
   }
@@ -38,7 +36,6 @@
     onToggleStyle,
     onClearFormatting,
     onFontSizeChange,
-    onLineHeightChange,
     onFontFamilyChange,
     onTextColorChange
   }: Props = $props();
@@ -49,7 +46,6 @@
   const selectedColor = $derived(formatting?.color ?? "#000000");
   const selectedFontSize = $derived(String(Number.parseFloat(String(formatting?.fontSize ?? 16)) || 16));
   const selectedFontFamily = $derived(formatting?.fontFamily ?? "Arial");
-  const selectedLineHeight = $derived(String(Number.parseFloat(String(formatting?.lineHeight ?? formatting?.fontSize ?? 14)) || 14));
 </script>
 
 <div class={orientation === "vertical" ? "flex w-full min-w-0 flex-col items-stretch gap-1 rounded-md border bg-background p-1" : "flex w-fit max-w-full min-w-max items-center gap-0.5 rounded-md border bg-background p-1"} role="toolbar" aria-label="Mise en forme du texte" onpointerdown={(event) => { if (!(event.target instanceof HTMLInputElement)) event.preventDefault(); }}>
@@ -127,23 +123,7 @@
       </div>
     </PopoverContent>
   </Popover>
-  <div class={orientation === "vertical" ? "my-0.5 h-px w-full bg-border" : "mx-0.5 h-4 w-px bg-border"}></div>
-  <label class={orientation === "vertical" ? "flex h-7 w-full items-center justify-between gap-2 rounded-sm px-2 text-xs text-muted-foreground" : "flex h-6 items-center gap-1 rounded-sm px-1 text-xs text-muted-foreground"} title="Hauteur de ligne">
-    <span class="shrink-0">Interligne</span>
-    <input
-      type="number"
-      min="1"
-      max="200"
-      step="0.5"
-      value={selectedLineHeight}
-      aria-label="Hauteur de ligne en pixels"
-      disabled={disabled}
-      class="h-6 w-[54px] min-w-0 rounded-sm border border-input bg-background px-1 text-center text-xs text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
-      onpointerdown={(event) => event.stopPropagation()}
-      onchange={(event) => onLineHeightChange(event.currentTarget.value)}
-    />
-    <span>px</span>
-  </label>
+
   <div class={orientation === "vertical" ? "my-0.5 h-px w-full bg-border" : "mx-0.5 h-4 w-px bg-border"}></div>
   <div class={orientation === "vertical" ? "flex w-full items-center justify-between gap-1" : "contents"}>
   <Button
