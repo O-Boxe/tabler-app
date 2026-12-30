@@ -190,13 +190,13 @@
       if (key.startsWith("--") || unitlessCssProperties.has(key)) {
         // Unitless line-height values are ratios, but explicit pixel dimensions
         // must still follow the editor scale.
-        cssValue = typeof value === "string" && /-?(?:\d+\.?\d*|\.\d+)px\b/i.test(value)
-          ? scaleCssValue(value)
-          : String(value);
-      } else if (typeof value === "number" && value !== 0) {
-        cssValue = scaledPx(value);
+        cssValue = typeof renderedValue === "string" && /-?(?:\d+\.?\d*|\.\d+)px\b/i.test(renderedValue)
+          ? scaleCssValue(renderedValue)
+          : String(renderedValue);
+      } else if (typeof renderedValue === "number" && renderedValue !== 0) {
+        cssValue = scaledPx(renderedValue);
       } else {
-        cssValue = typeof value === "string" ? scaleCssValue(value) : String(value);
+        cssValue = typeof renderedValue === "string" ? scaleCssValue(renderedValue) : String(renderedValue);
       }
       return [`${cssKey}:${cssValue}`];
     });
