@@ -370,7 +370,6 @@ export class RichTextEditorRegistry {
     const any = (predicate: (segment: TextSegment) => boolean) => selected.some(predicate);
     const isBold = (segment: TextSegment) => segment.style.fontWeight === "bold" || Number(segment.style.fontWeight ?? 400) >= 600;
     const values = selected.map((segment) => segment.style.fontSize ?? null);
-    const lineHeights = selected.map((segment) => segment.style.lineHeight ?? segment.style.fontSize ?? null);
     const fontFamilies = selected.map((segment) => segment.style.fontFamily ?? "Arial");
     return {
       bold: all(isBold) ? true : any(isBold) ? null : false,
@@ -378,7 +377,6 @@ export class RichTextEditorRegistry {
       underline: all((segment) => String(segment.style.textDecoration ?? "").includes("underline")) ? true : any((segment) => String(segment.style.textDecoration ?? "").includes("underline")) ? null : false,
       strikethrough: all((segment) => String(segment.style.textDecoration ?? "").includes("line-through")) ? true : any((segment) => String(segment.style.textDecoration ?? "").includes("line-through")) ? null : false,
       fontSize: values.every((value) => value === values[0]) ? values[0] : null,
-      lineHeight: lineHeights.every((value) => value === lineHeights[0]) ? lineHeights[0] : null,
       fontFamily: fontFamilies.every((value) => value === fontFamilies[0]) ? fontFamilies[0] : null,
       color: (() => {
         const colors = selected.map((segment) => segment.style.color ?? "#000000");
