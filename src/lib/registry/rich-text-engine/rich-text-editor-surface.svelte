@@ -527,6 +527,17 @@
   }
 
   function handleDocumentPointerDown(event: PointerEvent) {
+    const path = event.composedPath();
+    const isToolbarInteraction = path.some((target) =>
+      target instanceof Element &&
+      (target.hasAttribute("data-rich-text-toolbar") ||
+        target.hasAttribute("data-rich-text-toolbar-overlay"))
+    );
+
+    // Select and Popover content are rendered in portals, outside the surface.
+    // Treat their triggers and overlays as part of the floating toolbar.
+    if (isToolbarInteraction) return;
+
     const target = event.target;
     if (!(target instanceof Node) || surfaceElement?.contains(target)) return;
     toolbarVisible = false;
