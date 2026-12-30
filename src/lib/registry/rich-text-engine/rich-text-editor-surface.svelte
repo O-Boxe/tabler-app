@@ -258,7 +258,7 @@
       const segments = line.segmentIds.map((id) => editor.segments.get(id)).filter((item): item is TextSegment => !!item);
       const maxFontSize = segments.reduce((max, segment) => Math.max(max, getSegmentFontSize(segment)), 0);
       // Keep line height in logical px; scaledPx() applies the multiplier once.
-      editor.lines.setHeight(line.id, maxFontSize > 0 ? maxFontSize * 1.2 : defaultFontSize * 1.2);
+      editor.lines.setHeight(line.id, maxFontSize > 0 ? maxFontSize : defaultFontSize);
       return { line, segments };
     });
     revision += 1;
@@ -691,7 +691,7 @@
   .rich-text-line {
     position: relative;
     display: block;
-    min-height: calc(var(--rich-text-default-font-size, 16) * var(--rich-text-scale, 1) * 1.2px);
+    min-height: calc(var(--rich-text-default-font-size, 16) * var(--rich-text-scale, 1) * 1px);
     line-height: inherit;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
