@@ -301,7 +301,10 @@
     return { lineId: cursor.lineId, segmentId: cursor.segmentId, offset: cursor.offset, affinity: cursor.affinity };
   }
 
-  async function applyFormatting(patch: Record<string, string | number | boolean | null | undefined>) {
+  async function applyFormatting(
+    patch: Record<string, string | number | boolean | null | undefined>,
+    restoreEditorFocus = true
+  ) {
     if (disabled) return;
     const before = snapshot();
     if (!editor.formatSelection(patch)) return;
@@ -310,7 +313,7 @@
     await tick();
     bindRenderedElements();
     syncNativeSelection();
-    editorComponent?.focus({ preventScroll: true });
+    if (restoreEditorFocus) editorComponent?.focus({ preventScroll: true });
   }
 
   function onToggleStyle(style: "bold" | "italic" | "underline") {
@@ -328,7 +331,8 @@
 
   function onTextColorChange(color: string) {
     if (!/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(color)) return;
-    void applyFormatting({ color });
+    // Keep focus on the active color control so native range sliders can continue dragging.
+    void applyFormatting({ color }, false);
   }
 
   function handleReady(element: HTMLDivElement) {
