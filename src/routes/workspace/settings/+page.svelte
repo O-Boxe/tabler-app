@@ -8,15 +8,7 @@
 	import { localizeHref } from '../../../lib/path';
 	import { DoorOpen, Settings2Icon, Package, FileTextSparkles } from '@lucide/svelte';
 
-
-  import { RichTextEditorSurface } from "#lib/registry/rich-text-engine";
-
   let editor;
-
-  const content = [
-    { text: "Bonjour \n", style: { fontWeight: 400 } },
-    { text: "Tabler", style: { fontWeight: 700, color: "#16a34a" } }
-  ];
 </script>
 
 <div class="flex w-full items-center justify-center p-3 pt-30">
@@ -140,12 +132,3 @@
 		</div>
 	</div>
 </div>
-
-
-
-<RichTextEditorSurface
-  bind:this={editor}
-  {content}
-  onChange={(content)=>{console.log(content);
-  }}
-/>

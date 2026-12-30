@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { RichTextEditorSurface } from "$lib/registry/rich-text-engine";
-  import type { TextSegmentInput } from "$lib/registry/rich-text-engine";
+  import { RichTextEditorSurface } from "#lib/registry/rich-text-engine";
+  import type { TextSegmentInput } from "#lib/registry/rich-text-engine";
   import {
     normalizePdfTextSegments,
     type PdfRichTextSegment
