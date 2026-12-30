@@ -38,6 +38,24 @@ Standalone rich-text editing foundation. It remains isolated from the PDF editor
 
 Content is passed as an ordered array of segment inputs. Newlines in a segment's `text` are expanded into line records. The `onChange` callback serializes line breaks back into newline characters, so the result can be passed to `setContent` or persisted.
 
+## Toolbar personnalisable
+
+La surface affiche une barre de mise en forme par défaut (taille, gras, italique, souligné). Pour la masquer, passe `showToolbar={false}`. Pour injecter une interface personnalisée, utilise un snippet Svelte 5 :
+
+```svelte
+{#snippet myToolbar(toolbar)}
+  <div class="my-toolbar">
+    <button onclick={() => toolbar.onToggleStyle("bold")} aria-pressed={toolbar.formatting?.bold === true}>Bold</button>
+    <button onclick={() => toolbar.onToggleStyle("italic")} aria-pressed={toolbar.formatting?.italic === true}>Italic</button>
+    <input type="number" value={toolbar.formatting?.fontSize ?? 16} onchange={(event) => toolbar.onFontSizeChange(Number(event.currentTarget.value))} />
+  </div>
+{/snippet}
+
+<RichTextEditorSurface toolbar={myToolbar} />
+```
+
+Le snippet reçoit l'état de formatage de la sélection, `disabled`, `onToggleStyle` et `onFontSizeChange`. Le formatage fonctionne aussi sur une partie d'un segment : le moteur découpe le segment pour préserver les styles du texte adjacent. Les changements de style sont intégrés à undo/redo.
+
 ## Editing commands
 
 - Character insertion through `beforeinput`; paste inserts plain text and supports multiple lines.
@@ -67,4 +85,4 @@ The surface also exposes `getEditor()`, `setContent(items)` and `focus()`.
 
 ## Current scope
 
-The DOM is currently the text measurement and native-selection surface while the registries own the document model. The editor supports basic IME commit handling, but composition behavior varies by browser and needs dedicated cross-browser tests. Undo/redo history, rich clipboard serialization, formatting commands, bidi text navigation, robust grapheme-cluster navigation (including emoji sequences), accessibility announcements and automated browser tests are not implemented yet. This engine is not yet wired into the existing PDF editor.
+The DOM is currently the text measurement and native-selection surface while the registries own the document model. The editor supports basic IME commit handling, but composition behavior varies by browser and needs dedicated cross-browser tests. Rich clipboard serialization, collapsed-cursor typing marks, bidi text navigation, robust grapheme-cluster navigation (including emoji sequences), accessibility announcements and automated browser tests are not implemented yet. This engine is not yet wired into the existing PDF editor.
