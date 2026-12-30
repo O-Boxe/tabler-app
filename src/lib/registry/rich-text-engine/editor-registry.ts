@@ -138,40 +138,39 @@ export class RichTextEditorRegistry {
 
     const line = this.lines.get(point.lineId)!;
     const segmentIndex = line.segmentIds.indexOf(segment.id);
-    if (segmentIndex > 0) {
-      const previous = this.segments.get(line.segmentIds[segmentIndex - 1])!;
+    const previous = this.segments.get(line.segmentIds[segmentIndex - 1] ?? "");
+    if (previous) {
       if (previous.atomic) {
-        this.cursor.set({ ...point, segmentId: previous.id, offset: 0 });
-        return this.removeAtomic(previous, point);
+        this.segments.remove(previous.id);
+        this.lines.removeSegment(line.id, previous.id);
+        this.cursor.set({ ...point, segmentId: segment.id, offset: 0 });
+        return true;
       }
-      const offset = previous.text.length;
-      if (!segment.atomic) {
-        previous.text += segment.text;
-        this.segments.remove(segment.id);
-        this.lines.removeSegment(line.id, segment.id);
-      } else {
-        this.segments.remove(segment.id);
-        this.lines.removeSegment(line.id, segment.id);
+      if (previous.text.length > 0) {
+        const end = previous.text.length;
+        const start = this.previousCodePointOffset(previous.text, end);
+        this.segments.deleteText(previous.id, start, end);
+        this.cursor.set({ ...point, segmentId: previous.id, offset: start });
+        return true;
       }
-      this.cursor.set({ ...point, segmentId: previous.id, offset });
+      this.segments.remove(previous.id);
+      this.lines.removeSegment(line.id, previous.id);
+      this.cursor.set({ ...point, segmentId: segment.id, offset: 0 });
       return true;
     }
 
-    const lineIndex = this.lines.indexOf(line.id);
-    const previousLine = this.lines.all()[lineIndex - 1];
+    const previousLine = this.lines.all()[this.lines.indexOf(line.id) - 1];
     if (!previousLine) return false;
     const previousSegment = this.segments.get(previousLine.segmentIds.at(-1) ?? "");
-    if (!previousSegment) {
-      this.lines.mergeWithNext(previousLine.id);
-      this.cursor.set({ ...point, lineId: previousLine.id, segmentId: segment.id, offset: 0 });
-      return true;
-    }
-    const offset = previousSegment.text.length;
-    if (!segment.atomic) previousSegment.text += segment.text;
-    this.segments.remove(segment.id);
-    this.lines.removeSegment(line.id, segment.id);
+    if (!previousSegment) return false;
     this.lines.mergeWithNext(previousLine.id);
-    this.cursor.set({ ...point, lineId: previousLine.id, segmentId: previousSegment.id, offset });
+    this.cursor.set({
+      ...point,
+      lineId: previousLine.id,
+      segmentId: previousSegment.id,
+      offset: previousSegment.text.length,
+      affinity: "backward"
+    });
     return true;
   }
 
@@ -181,43 +180,47 @@ export class RichTextEditorRegistry {
     if (!point) return false;
     const segment = this.segments.get(point.segmentId);
     if (!segment) return false;
+
     if (segment.atomic) {
       const line = this.lines.get(point.lineId)!;
-      const index = line.segmentIds.indexOf(segment.id);
-      const nextId = line.segmentIds[index + 1] ?? this.lines.all()[this.lines.indexOf(line.id) + 1]?.segmentIds[0];
-      const next = nextId ? this.segments.get(nextId) : undefined;
       this.segments.remove(segment.id);
       this.lines.removeSegment(line.id, segment.id);
-      if (next) this.cursor.set({ ...point, segmentId: next.id, lineId: this.lines.all().find((item) => item.segmentIds.includes(next.id))!.id, offset: 0 });
-      else {
+      if (line.segmentIds.length === 0) {
         const empty = this.segments.create({ text: "" });
         this.lines.addSegment(line.id, empty.id);
         this.cursor.set({ ...point, segmentId: empty.id, offset: 0 });
+      } else {
+        const next = this.segments.get(line.segmentIds[Math.min(line.segmentIds.length - 1, line.segmentIds.indexOf(segment.id))] ?? line.segmentIds[0]);
+        const target = next ?? this.segments.get(line.segmentIds[0]);
+        if (target) this.cursor.set({ ...point, segmentId: target.id, offset: Math.min(point.offset, target.text.length) });
       }
       return true;
     }
-    if (!segment.atomic && point.offset < segment.text.length) {
+
+    if (point.offset < segment.text.length) {
       const end = this.nextCodePointOffset(segment.text, point.offset);
       this.segments.deleteText(segment.id, point.offset, end);
       return true;
     }
+
     const line = this.lines.get(point.lineId)!;
     const index = line.segmentIds.indexOf(segment.id);
     const next = this.segments.get(line.segmentIds[index + 1] ?? "");
     if (next) {
-      if (!next.atomic) segment.text += next.text;
-      this.segments.remove(next.id);
-      this.lines.removeSegment(line.id, next.id);
+      if (next.atomic) {
+        this.segments.remove(next.id);
+        this.lines.removeSegment(line.id, next.id);
+      } else if (next.text.length > 0) {
+        this.segments.deleteText(next.id, 0, this.nextCodePointOffset(next.text, 0));
+      } else {
+        this.segments.remove(next.id);
+        this.lines.removeSegment(line.id, next.id);
+      }
       return true;
     }
+
     const nextLine = this.lines.all()[this.lines.indexOf(line.id) + 1];
     if (!nextLine) return false;
-    const first = this.segments.get(nextLine.segmentIds[0] ?? "");
-    if (first && !first.atomic) segment.text += first.text;
-    if (first) {
-      this.segments.remove(first.id);
-      this.lines.removeSegment(nextLine.id, first.id);
-    }
     this.lines.mergeWithNext(line.id);
     return true;
   }
@@ -234,38 +237,38 @@ export class RichTextEditorRegistry {
     const endSegment = this.segments.get(end.segmentId);
     if (!startLine || !endLine || !startSegment || !endSegment) return false;
 
-    const startSegmentIndex = startLine.segmentIds.indexOf(start.segmentId);
-    const endSegmentIndex = endLine.segmentIds.indexOf(end.segmentId);
+    const startIndex = startLine.segmentIds.indexOf(start.segmentId);
+    const endIndex = endLine.segmentIds.indexOf(end.segmentId);
     const prefix = startSegment.atomic ? "" : startSegment.text.slice(0, start.offset);
     const suffix = endSegment.atomic ? "" : endSegment.text.slice(end.offset);
 
-    if (start.lineId === end.lineId) {
-      if (start.segmentId === end.segmentId) {
-        startSegment.text = prefix + suffix;
-      } else {
-        const trailing = startLine.segmentIds.slice(endSegmentIndex + 1);
-        startSegment.text = prefix + suffix;
-        for (const id of startLine.segmentIds.slice(startSegmentIndex + 1, endSegmentIndex + 1)) {
-          this.segments.remove(id);
-        }
-        startLine.segmentIds = [...startLine.segmentIds.slice(0, startSegmentIndex + 1), ...trailing];
-      }
-    } else {
-      const trailingSegments = endLine.segmentIds.slice(endSegmentIndex + 1);
+    if (start.lineId === end.lineId && start.segmentId === end.segmentId) {
       startSegment.text = prefix + suffix;
-      startLine.segmentIds = [
-        ...startLine.segmentIds.slice(0, startSegmentIndex + 1),
-        ...trailingSegments
-      ];
+    } else if (start.lineId === end.lineId) {
+      const before = startLine.segmentIds.slice(0, startIndex);
+      const after = startLine.segmentIds.slice(endIndex + 1);
+      for (const id of startLine.segmentIds.slice(startIndex + 1, endIndex)) this.segments.remove(id);
+      startSegment.text = prefix;
+      const keepEnd = suffix.length > 0;
+      if (keepEnd) endSegment.text = suffix;
+      else this.segments.remove(endSegment.id);
+      startLine.segmentIds = [...before, startSegment.id, ...(keepEnd ? [endSegment.id] : []), ...after];
+    } else {
+      const before = startLine.segmentIds.slice(0, startIndex);
+      const after = endLine.segmentIds.slice(endIndex + 1);
+      startSegment.text = prefix;
+      const keepEnd = suffix.length > 0;
+      if (keepEnd) endSegment.text = suffix;
+      else this.segments.remove(endSegment.id);
+
+      for (const id of startLine.segmentIds.slice(startIndex + 1)) this.segments.remove(id);
+      for (const id of endLine.segmentIds.slice(0, endIndex)) this.segments.remove(id);
+      startLine.segmentIds = [...before, startSegment.id, ...(keepEnd ? [endSegment.id] : []), ...after];
 
       const allLines = this.lines.all();
       for (let index = startLineIndex + 1; index <= endLineIndex; index += 1) {
         const line = allLines[index];
-        if (!line) continue;
-        for (const id of line.segmentIds) {
-          if (!trailingSegments.includes(id)) this.segments.remove(id);
-        }
-        this.lines.remove(line.id);
+        if (line) this.lines.remove(line.id);
       }
     }
 
