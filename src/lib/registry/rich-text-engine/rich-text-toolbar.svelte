@@ -46,6 +46,11 @@
   const selectedColor = $derived(formatting?.color ?? "#000000");
   const selectedFontSize = $derived(String(Number.parseFloat(String(formatting?.fontSize ?? 16)) || 16));
   const selectedFontFamily = $derived(formatting?.fontFamily ?? "Inter");
+  // @fontsource-variable/inter registers the family as "Inter Variable".
+  // Keep "Inter" as the editor's stored font name and map it only for CSS rendering.
+  function cssFontFamily(family: string) {
+    return family === "Inter" ? '"Inter Variable", sans-serif' : family;
+  }
 </script>
 
 <div class={orientation === "vertical" ? "flex w-full min-w-0 flex-col items-stretch gap-1 rounded-md border bg-background p-1" : "flex w-fit max-w-full min-w-max items-center gap-0.5 rounded-md border bg-background p-1"} role="toolbar" aria-label="Mise en forme du texte" onpointerdown={(event) => { if (!(event.target instanceof HTMLInputElement)) event.preventDefault(); }}>
@@ -60,7 +65,7 @@
         aria-label="Police de caractères"
         data-rich-text-toolbar-overlay
       >
-        <span class="truncate" style="font-family: {selectedFontFamily}">{selectedFontFamily}</span>
+        <span class="truncate" style="font-family: {cssFontFamily(selectedFontFamily)}">{selectedFontFamily}</span>
         <ChevronDown class="ml-1 size-3 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent data-rich-text-toolbar-overlay class="w-40 p-1" side={orientation === "vertical" ? "right" : "bottom"} align="start">
@@ -71,7 +76,7 @@
               class="flex h-8 items-center justify-between rounded-sm px-2 text-left text-sm hover:bg-accent hover:text-accent-foreground"
               class:bg-accent={selectedFontFamily === family}
               aria-pressed={selectedFontFamily === family}
-              style="font-family: {family}"
+              style="font-family: {cssFontFamily(family)}"
               onclick={() => {
                 onFontFamilyChange(family);
                 activePopover = null;
