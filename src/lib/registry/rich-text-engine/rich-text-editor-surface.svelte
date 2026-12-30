@@ -118,10 +118,16 @@
   }
 
   function refresh(emit = true) {
-    rows = editor.lines.all().map((line) => ({
-      line,
-      segments: line.segmentIds.map((id) => editor.segments.get(id)).filter((item): item is TextSegment => !!item)
-    }));
+    rows = editor.lines.all().map((line) => {
+      const segments = line.segmentIds.map((id) => editor.segments.get(id)).filter((item): item is TextSegment => !!item);
+      const maxFontSize = segments.reduce((max, segment) => {
+        const measured = segment.element?.ownerDocument.defaultView?.getComputedStyle(segment.element).fontSize;
+        const parsed = Number.parseFloat(measured || String(segment.style.fontSize ?? 16));
+        return Number.isFinite(parsed) ? Math.max(max, parsed) : max;
+      }, 16);
+      editor.lines.setHeight(line.id, maxFontSize);
+      return { line, segments };
+    });
     revision += 1;
     onCursorChange(editor.cursor.get());
     onSelectionChange(editor.selection.get());
@@ -438,7 +444,7 @@
   <RichTextEditor
     bind:this={editorComponent}
     class={className}
-    style="{style}; --rich-text-line-height: {editor.getLineHeight()}px"
+    style={style}
     {disabled}
     {placeholder}
     {ariaLabel}
@@ -456,7 +462,7 @@
     onCompositionEnd={handleCompositionEnd}
   >
     {#each rows as row (row.line.id)}
-      <div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id}>
+      <div class="rich-text-line" bind:this={row.line.element} data-line-id={row.line.id} style="min-height: {row.line.height}px; line-height: {row.line.height}px">
         {#each row.segments as segment (segment.id)}
           <span
             class={["rich-text-segment", ...segment.classes].join(" ")}
@@ -484,8 +490,8 @@
   :global(.rich-text-editor) { min-height: 1.5em; user-select: text; }
   .rich-text-line {
     position: relative;
-    min-height: var(--rich-text-line-height, 24px);
-    line-height: var(--rich-text-line-height, 24px);
+    min-height: 16px;
+    line-height: 16px;
     white-space: pre;
   }
   .rich-text-segment { position: relative; white-space: pre; }
