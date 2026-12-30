@@ -39,7 +39,7 @@
     type="button"
     variant="ghost"
     size="icon-sm"
-    class:bg-muted={formatting?.bold === true}
+    class={formatting?.bold === true ? "bg-muted" : ""}
     aria-label="Gras"
     aria-pressed={formatting?.bold === true}
     disabled={disabled || !formatting}
@@ -50,7 +50,7 @@
     type="button"
     variant="ghost"
     size="icon-sm"
-    class:bg-muted={formatting?.italic === true}
+    class={formatting?.italic === true ? "bg-muted" : ""}
     aria-label="Italique"
     aria-pressed={formatting?.italic === true}
     disabled={disabled || !formatting}
@@ -61,7 +61,7 @@
     type="button"
     variant="ghost"
     size="icon-sm"
-    class:bg-muted={formatting?.underline === true}
+    class={formatting?.underline === true ? "bg-muted" : ""}
     aria-label="Souligné"
     aria-pressed={formatting?.underline === true}
     disabled={disabled || !formatting}
