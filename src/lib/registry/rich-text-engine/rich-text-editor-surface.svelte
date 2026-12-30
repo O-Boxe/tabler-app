@@ -5,9 +5,9 @@
   import { RichTextEditorRegistry } from "./editor-registry";
   import type { EditorOptions, TextSegment, TextSegmentInput, TextLine, CursorState, SelectionState, TextPoint } from "./types";
 
-  export interface RichTextFormattingState { bold: boolean | null; italic: boolean | null; underline: boolean | null; strikethrough: boolean | null; fontSize: string | number | null; color: string | null; }
+  export interface RichTextFormattingState { bold: boolean | null; italic: boolean | null; underline: boolean | null; strikethrough: boolean | null; fontSize: string | number | null; fontFamily: string | null; color: string | null; }
 
-  export interface RichTextToolbarProps { formatting: RichTextFormattingState | null; disabled: boolean; onToggleStyle: (style: "bold" | "italic" | "underline" | "strikethrough") => void; onClearFormatting: () => void; onFontSizeChange: (size: string | number) => void; onTextColorChange: (color: string) => void; }
+  export interface RichTextToolbarProps { formatting: RichTextFormattingState | null; disabled: boolean; onToggleStyle: (style: "bold" | "italic" | "underline" | "strikethrough") => void; onClearFormatting: () => void; onFontSizeChange: (size: string | number) => void; onFontFamilyChange: (family: string) => void; onTextColorChange: (color: string) => void; }
 
   interface Props {
     content?: TextSegmentInput[];
@@ -53,7 +53,7 @@
   let toolbarElement: HTMLDivElement;
   let toolbarPosition = $state<{ top: number; left: number } | null>(null);
   let toolbarVisible = $state(true);
-  const toolbarProps = $derived({ formatting, disabled, onToggleStyle, onClearFormatting, onFontSizeChange, onTextColorChange });
+  const toolbarProps = $derived({ formatting, disabled, onToggleStyle, onClearFormatting, onFontSizeChange, onFontFamilyChange, onTextColorChange });
   const undoStack: TextSegmentInput[][] = [];
   const redoStack: TextSegmentInput[][] = [];
   const HISTORY_LIMIT = 100;
@@ -407,6 +407,11 @@
     const value = typeof size === "string" ? Number(size) : size;
     if (!Number.isFinite(value) || value <= 0) return;
     void applyFormatting({ fontSize: value });
+  }
+
+  function onFontFamilyChange(family: string) {
+    if (!family.trim()) return;
+    void applyFormatting({ fontFamily: family });
   }
 
   function onTextColorChange(color: string) {
