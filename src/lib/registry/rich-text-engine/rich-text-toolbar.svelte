@@ -52,7 +52,7 @@
   const selectedLineHeight = $derived(String(Number.parseFloat(String(formatting?.lineHeight ?? formatting?.fontSize ?? 14)) || 14));
 </script>
 
-<div class={orientation === "vertical" ? "flex w-full min-w-0 flex-col items-stretch gap-1 rounded-md border bg-background p-1" : "flex w-fit max-w-full min-w-max items-center gap-0.5 rounded-md border bg-background p-1"} role="toolbar" aria-label="Mise en forme du texte" onpointerdown={(event) => event.preventDefault()}>
+<div class={orientation === "vertical" ? "flex w-full min-w-0 flex-col items-stretch gap-1 rounded-md border bg-background p-1" : "flex w-fit max-w-full min-w-max items-center gap-0.5 rounded-md border bg-background p-1"} role="toolbar" aria-label="Mise en forme du texte" onpointerdown={(event) => { if (!(event.target instanceof HTMLInputElement)) event.preventDefault(); }}>
   <div class={orientation === "vertical" ? "flex min-w-0 flex-col gap-1" : "flex items-center gap-0.5"}>
     <Popover
       open={activePopover === "font-family"}
