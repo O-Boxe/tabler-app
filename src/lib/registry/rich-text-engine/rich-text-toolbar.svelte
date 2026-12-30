@@ -21,7 +21,7 @@
 
 <div class="flex w-fit max-w-full items-center gap-1 rounded-lg border bg-background p-1" role="toolbar" aria-label="Mise en forme du texte">
   <Select
-    value={String(formatting?.fontSize ?? 16)}
+    value={String(Number.parseFloat(String(formatting?.fontSize ?? 16)) || 16)}
     onValueChange={(value) => onFontSizeChange(Number(value))}
     disabled={disabled || !formatting}
   >
