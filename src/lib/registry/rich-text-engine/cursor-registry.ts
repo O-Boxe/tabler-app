@@ -2,15 +2,193 @@ import type { CursorState, TextPoint } from "./types";
 import type { TextSegmentRegistry } from "./text-segment-registry";
 import type { TextLineRegistry } from "./line-registry";
 import type { TextGeometry } from "./geometry";
+
 export class CursorRegistry {
- private cursor:CursorState|null=null;
- constructor(private segments:TextSegmentRegistry,private lines:TextLineRegistry,private geometry:TextGeometry){}
- get(){return this.cursor?{...this.cursor}:null;} clear(){this.cursor=null;} setVisible(v:boolean){if(this.cursor)this.cursor.visible=v;}
- set(point:TextPoint,preferredX:number|null=null){const s=this.segments.get(point.segmentId),l=this.lines.get(point.lineId);if(!s||!l||!l.segmentIds.includes(s.id))throw new Error("Invalid cursor position");const offset=Math.max(0,Math.min(point.offset,s.text.length)),g=this.geometry.measureCaret(s.id,offset);this.cursor={...point,offset,left:g?g.left-(s.element?.getBoundingClientRect().left??0):0,top:g?.top??l.top,height:g?.height??l.height,preferredX,visible:true};return this.get()!;}
- moveLeft(){return this.horizontal(-1);} moveRight(){return this.horizontal(1);}
- moveWordLeft(){return this.word(-1);} moveWordRight(){return this.word(1);}
- moveVertical(dir:-1|1){if(!this.cursor)return null;const c=this.cursor,i=this.lines.indexOf(c.lineId),line=this.lines.all()[i+dir];if(!line)return this.get();const x=c.preferredX??this.geometry.measureCaret(c.segmentId,c.offset)?.left??0;let best:TextPoint|null=null,d=Infinity;for(const id of line.segmentIds){const s=this.segments.get(id);if(!s)continue;for(let o=0;o<=s.text.length;o++){const g=this.geometry.measureCaret(id,o);if(g&&Math.abs(g.left-x)<d){d=Math.abs(g.left-x);best={lineId:line.id,segmentId:id,offset:o,affinity:"forward"};}}}return best?this.set(best,x):this.get();}
- moveToLineBoundary(end=false){if(!this.cursor)return null;const l=this.lines.get(this.cursor.lineId);if(!l)return null;const s=this.segments.get(end?l.segmentIds.at(-1)??"":l.segmentIds[0]??"");return s?this.set({lineId:l.id,segmentId:s.id,offset:end?s.text.length:0,affinity:end?"backward":"forward"}):null;}
- private horizontal(dir:-1|1){if(!this.cursor)return null;const c=this.cursor,s=this.segments.get(c.segmentId)!,n=c.offset+dir;if(n>=0&&n<=s.text.length)return this.set({...c,offset:n,affinity:dir>0?"forward":"backward"});const l=this.lines.get(c.lineId)!,si=l.segmentIds.indexOf(s.id),ns=this.segments.get(l.segmentIds[si+dir]??"");if(ns)return this.set({...c,segmentId:ns.id,offset:dir>0?0:ns.text.length});const nl=this.lines.all()[this.lines.indexOf(l.id)+dir],edge=nl&&this.segments.get(dir>0?nl.segmentIds[0]??"":nl.segmentIds.at(-1)??"");return edge?this.set({lineId:nl!.id,segmentId:edge.id,offset:dir>0?0:edge.text.length,affinity:dir>0?"forward":"backward"}):this.get();}
- private word(dir:-1|1){if(!this.cursor)return null;const c=this.cursor,s=this.segments.get(c.segmentId)!;let o=c.offset;const word=(v:string)=>/[\p{L}\p{N}_]/u.test(v);if(dir<0){if(o===0)return this.horizontal(-1);while(o>0&&!word(s.text[o-1]))o--;while(o>0&&word(s.text[o-1]))o--;}else{while(o<s.text.length&&!word(s.text[o]))o++;while(o<s.text.length&&word(s.text[o]))o++;}return this.set({...c,offset:o,preferredX:null});}
+  private cursor: CursorState | null = null;
+
+  constructor(
+    private segments: TextSegmentRegistry,
+    private lines: TextLineRegistry,
+    private geometry: TextGeometry
+  ) {}
+
+  get() { return this.cursor ? { ...this.cursor } : null; }
+  clear() { this.cursor = null; }
+  setVisible(visible: boolean) { if (this.cursor) this.cursor.visible = visible; }
+
+  set(point: TextPoint, preferredX: number | null = null) {
+    const segment = this.segments.get(point.segmentId);
+    const line = this.lines.get(point.lineId);
+    if (!segment || !line || !line.segmentIds.includes(segment.id)) {
+      throw new Error("Invalid cursor position");
+    }
+    const offset = Math.max(0, Math.min(point.offset, segment.text.length));
+    const geometry = this.geometry.measureCaret(segment.id, offset);
+    this.cursor = {
+      ...point,
+      offset,
+      left: geometry ? geometry.left - (segment.element?.getBoundingClientRect().left ?? 0) : 0,
+      top: geometry?.top ?? line.top,
+      height: geometry?.height ?? line.height,
+      preferredX,
+      visible: true
+    };
+    return this.get()!;
+  }
+
+  moveLeft() { return this.horizontal(-1); }
+  moveRight() { return this.horizontal(1); }
+  moveWordLeft() { return this.word(-1); }
+  moveWordRight() { return this.word(1); }
+
+  moveVertical(direction: -1 | 1) {
+    if (!this.cursor) return null;
+    const current = this.cursor;
+    const index = this.lines.indexOf(current.lineId);
+    const targetLine = this.lines.all()[index + direction];
+    if (!targetLine) return this.get();
+
+    const x = current.preferredX ?? this.geometry.measureCaret(current.segmentId, current.offset)?.left ?? 0;
+    let best: TextPoint | null = null;
+    let distance = Infinity;
+    for (const id of targetLine.segmentIds) {
+      const segment = this.segments.get(id);
+      if (!segment) continue;
+      for (let offset = 0; offset <= segment.text.length;) {
+        const measured = this.geometry.measureCaret(id, offset);
+        if (measured && Math.abs(measured.left - x) < distance) {
+          distance = Math.abs(measured.left - x);
+          best = { lineId: targetLine.id, segmentId: id, offset, affinity: "forward" };
+        }
+        offset = this.nextOffset(segment.text, offset);
+      }
+    }
+    return best ? this.set(best, x) : this.get();
+  }
+
+  moveToLineBoundary(end = false) {
+    if (!this.cursor) return null;
+    const line = this.lines.get(this.cursor.lineId);
+    if (!line) return null;
+    const segment = this.segments.get(end ? line.segmentIds.at(-1) ?? "" : line.segmentIds[0] ?? "");
+    return segment
+      ? this.set({
+          lineId: line.id,
+          segmentId: segment.id,
+          offset: end ? segment.text.length : 0,
+          affinity: end ? "backward" : "forward"
+        })
+      : null;
+  }
+
+  private horizontal(direction: -1 | 1) {
+    if (!this.cursor) return null;
+    const current = this.cursor;
+    const segment = this.segments.get(current.segmentId);
+    const line = this.lines.get(current.lineId);
+    if (!segment || !line) return null;
+
+    if (!segment.atomic && direction < 0 && current.offset > 0) {
+      return this.set({ ...current, offset: this.previousOffset(segment.text, current.offset), affinity: "backward" });
+    }
+    if (!segment.atomic && direction > 0 && current.offset < segment.text.length) {
+      return this.set({ ...current, offset: this.nextOffset(segment.text, current.offset), affinity: "forward" });
+    }
+
+    const segmentIndex = line.segmentIds.indexOf(segment.id);
+    const adjacent = this.segments.get(line.segmentIds[segmentIndex + direction] ?? "");
+    if (adjacent) {
+      return this.set({
+        ...current,
+        segmentId: adjacent.id,
+        offset: direction > 0 ? 0 : adjacent.text.length,
+        affinity: direction > 0 ? "forward" : "backward"
+      });
+    }
+
+    const adjacentLine = this.lines.all()[this.lines.indexOf(line.id) + direction];
+    const edge = adjacentLine && this.segments.get(
+      direction > 0 ? adjacentLine.segmentIds[0] ?? "" : adjacentLine.segmentIds.at(-1) ?? ""
+    );
+    return edge
+      ? this.set({
+          lineId: adjacentLine!.id,
+          segmentId: edge.id,
+          offset: direction > 0 ? 0 : edge.text.length,
+          affinity: direction > 0 ? "forward" : "backward"
+        })
+      : this.get();
+  }
+
+  private word(direction: -1 | 1) {
+    if (!this.cursor) return null;
+    const isWord = (value: string) => /[\p{L}\p{N}_]/u.test(value);
+    const readAdjacent = () => direction < 0 ? this.characterBefore() : this.characterAfter();
+
+    // Ctrl/Cmd + Left skips separators, then the preceding word.
+    // Ctrl/Cmd + Right skips the current word, then following separators.
+    let value = readAdjacent();
+    while (value !== null && !isWord(value)) {
+      this.horizontal(direction);
+      value = readAdjacent();
+    }
+    while (value !== null && isWord(value)) {
+      this.horizontal(direction);
+      value = readAdjacent();
+    }
+    const current = this.cursor;
+    return current ? this.set({
+      lineId: current.lineId,
+      segmentId: current.segmentId,
+      offset: current.offset,
+      affinity: current.affinity
+    }) : null;
+  }
+
+  private characterBefore(): string | null {
+    if (!this.cursor) return null;
+    const segment = this.segments.get(this.cursor.segmentId);
+    const line = this.lines.get(this.cursor.lineId);
+    if (!segment || !line) return null;
+    if (segment.atomic) return "\uFFFC";
+    if (this.cursor.offset > 0) {
+      const start = this.previousOffset(segment.text, this.cursor.offset);
+      return segment.text.slice(start, this.cursor.offset);
+    }
+    const index = line.segmentIds.indexOf(segment.id);
+    const previous = this.segments.get(line.segmentIds[index - 1] ?? "");
+    if (previous) return previous.atomic ? "\uFFFC" : previous.text.slice(this.previousOffset(previous.text, previous.text.length));
+    const previousLine = this.lines.all()[this.lines.indexOf(line.id) - 1];
+    const last = previousLine && this.segments.get(previousLine.segmentIds.at(-1) ?? "");
+    return last ? (last.atomic ? "\uFFFC" : last.text.slice(this.previousOffset(last.text, last.text.length))) : null;
+  }
+
+  private characterAfter(): string | null {
+    if (!this.cursor) return null;
+    const segment = this.segments.get(this.cursor.segmentId);
+    const line = this.lines.get(this.cursor.lineId);
+    if (!segment || !line) return null;
+    if (segment.atomic) return "\uFFFC";
+    if (this.cursor.offset < segment.text.length) {
+      return segment.text.slice(this.cursor.offset, this.nextOffset(segment.text, this.cursor.offset));
+    }
+    const index = line.segmentIds.indexOf(segment.id);
+    const next = this.segments.get(line.segmentIds[index + 1] ?? "");
+    if (next) return next.atomic ? "\uFFFC" : next.text.slice(0, this.nextOffset(next.text, 0));
+    const nextLine = this.lines.all()[this.lines.indexOf(line.id) + 1];
+    const first = nextLine && this.segments.get(nextLine.segmentIds[0] ?? "");
+    return first ? (first.atomic ? "\uFFFC" : first.text.slice(0, this.nextOffset(first.text, 0))) : null;
+  }
+
+  private previousOffset(text: string, offset: number) {
+    if (offset <= 0) return 0;
+    const previous = text.charCodeAt(offset - 1);
+    return previous >= 0xdc00 && previous <= 0xdfff && offset > 1 ? offset - 2 : offset - 1;
+  }
+
+  private nextOffset(text: string, offset: number) {
+    if (offset >= text.length) return text.length;
+    const current = text.charCodeAt(offset);
+    return current >= 0xd800 && current <= 0xdbff && offset + 1 < text.length ? offset + 2 : offset + 1;
+  }
 }
