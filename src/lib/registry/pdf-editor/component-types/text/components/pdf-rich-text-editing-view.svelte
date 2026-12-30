@@ -85,8 +85,8 @@
 
 <style>
   .pdf-rich-text-editing-view {
-    position: absolute;
-    inset: 0;
+    position: relative;
+    width: 100%;
     min-width: 0;
     min-height: 0;
     overflow: visible;
