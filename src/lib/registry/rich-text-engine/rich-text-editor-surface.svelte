@@ -508,6 +508,12 @@
     void applyFormatting({ fontSize: value });
   }
 
+  function onLineHeightChange(height: string | number) {
+    const value = typeof height === "string" ? Number(height) : height;
+    if (!Number.isFinite(value) || value <= 0 || value > 200) return;
+    void applyFormatting({ lineHeight: value });
+  }
+
   function onFontFamilyChange(family: string) {
     if (!family.trim()) return;
     void applyFormatting({ fontFamily: family });
