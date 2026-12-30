@@ -17,6 +17,8 @@
 
   let { value, style = "", class: className = "", onChange, onExit }: Props = $props();
   let root: HTMLDivElement;
+  let skipNextIncomingSync = false;
+  let engineContent = $state.raw<TextSegmentInput[]>(toEngineSegments(value));
 
   function toEngineSegments(segments: PdfRichTextSegment[]): TextSegmentInput[] {
     return segments.map((segment) => ({
@@ -41,8 +43,18 @@
   }
 
   function handleChange(segments: TextSegmentInput[]) {
+    skipNextIncomingSync = true;
     onChange(fromEngineSegments(segments));
   }
+
+  $effect(() => {
+    const incoming = value;
+    if (skipNextIncomingSync) {
+      skipNextIncomingSync = false;
+      return;
+    }
+    engineContent = toEngineSegments(incoming);
+  });
 
   function handleKeyDown(event: KeyboardEvent) {
     if (event.key !== "Escape") return;
@@ -61,7 +73,7 @@
 
 <div bind:this={root} class={["pdf-rich-text-editing-view", className].filter(Boolean).join(" ")} style={style} onkeydown={handleKeyDown}>
   <RichTextEditorSurface
-    content={toEngineSegments(value)}
+    content={engineContent}
     class="pdf-rich-text-engine"
     style="width: 100%; min-height: 100%;"
     ariaLabel="Texte du document"
