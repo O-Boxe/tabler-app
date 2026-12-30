@@ -181,7 +181,6 @@
 	}
 
 	.rich-text-editor[data-disabled='true'] {
-		cursor: not-allowed;
 		user-select: none;
 	}
 </style>
