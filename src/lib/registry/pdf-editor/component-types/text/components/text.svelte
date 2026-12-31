@@ -317,4 +317,8 @@
 		cursor: inherit;
 		user-select: none;
 	}
+    :global(.pdf-rich-text-preview .rich-text-caret) {
+        display: none !important;
+        background-color: red;
+    }
 </style>
