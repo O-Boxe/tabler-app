@@ -476,10 +476,10 @@
       const to = lineIndex === lastLine ? line.segmentIds.indexOf(range.end.segmentId) : line.segmentIds.length - 1;
       for (let index = from; index <= to; index += 1) {
         const segment = editor.segments.get(line.segmentIds[index] ?? "");
-        if (!segment || segment.atomic) continue;
+        if (!segment) continue;
         const start = lineIndex === firstLine && index === from ? range.start.offset : 0;
         const end = lineIndex === lastLine && index === to ? range.end.offset : segment.text.length;
-        if (end <= start) continue;
+        if (segment.atomic ? start !== 0 || end < segment.text.length : end <= start) continue;
         Object.keys(segment.style).forEach((key) => styleKeys.add(key));
       }
     }
