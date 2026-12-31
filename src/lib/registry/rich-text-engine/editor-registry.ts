@@ -472,12 +472,25 @@ export class RichTextEditorRegistry {
       for (let index = 0; index < line.segmentIds.length; index += 1) {
         const id = line.segmentIds[index];
         const segment = this.segments.get(id);
-        if (!segment || index < from || index > to || segment.atomic) {
+        if (!segment || index < from || index > to) {
           replacement.push(id);
           continue;
         }
         const start = lineIndex === firstLineIndex && index === from ? range.start.offset : 0;
         const end = lineIndex === lastLineIndex && index === to ? range.end.offset : segment.text.length;
+        if (segment.atomic) {
+          // Atomic content cannot be split or edited, but its visual style
+          // must respond to the same formatting commands as regular text.
+          if (start === 0 && end >= segment.text.length) {
+            for (const [key, value] of Object.entries(stylePatch)) {
+              if (value === undefined) delete segment.style[key];
+              else segment.style[key] = value;
+            }
+            changed = true;
+          }
+          replacement.push(id);
+          continue;
+        }
         if (end <= start) {
           replacement.push(id);
           continue;
