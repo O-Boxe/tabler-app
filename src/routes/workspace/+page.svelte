@@ -154,7 +154,8 @@
 		integrationError = '';
 		try {
 			providers = await get('/ai/providers') as string[];
-			toolsCatalog = await get('/ai/tools') as ToolDefinition[];
+			try { toolsCatalog = await get('/ai/tools') as ToolDefinition[]; }
+			catch { toolsCatalog = []; }
 			integrationEnabled = providers.length > 0;
 			if (!integrationEnabled) {
 				integrationError = 'Aucun fournisseur IA n’est configuré.';
