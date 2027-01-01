@@ -262,8 +262,8 @@
 			showComposer = false;
 			composeFiles = [];
 			composeBody = '';
+			await syncMailbox(false);
 			notice = 'Email envoyé.';
-			await syncMailbox();
 		} catch (cause) {
 			error = errorMessage(cause);
 		} finally {
