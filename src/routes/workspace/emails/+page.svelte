@@ -11,7 +11,7 @@
 
 	interface MailAccount {
 		uuid: string; provider_id: string; name: string; email: string; status: string;
-		last_error: string | null; last_synced_at: string | null;
+		last_error: string | null; last_synced_at: string | null; updated_at: string;
 	}
 	interface MailFolder {
 		id: string; name: string; kind: string | null; unread_count: number | null;
@@ -165,12 +165,12 @@
 			const response = await get('/mail/oauth/google/start');
 			const popup = window.open(response.authorization_url, 'tabler-gmail-oauth', 'width=620,height=760');
 			if (!popup) throw new Error('Le navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres popup puis réessayez.');
-			const initialIds = new Set(accounts.map((account) => account.uuid));
+			const initialUpdatedAt = new Map(accounts.map((account) => [account.uuid, account.updated_at]));
 			const startedAt = Date.now();
 			while (!popup.closed && Date.now() - startedAt < 180000) {
 				await new Promise((resolve) => setTimeout(resolve, 1500));
 				const refreshed: MailAccount[] = await get('/mail/accounts');
-				const created = refreshed.find((account) => !initialIds.has(account.uuid));
+				const created = refreshed.find((account) => !initialUpdatedAt.has(account.uuid) || initialUpdatedAt.get(account.uuid) !== account.updated_at);
 				if (created) {
 					accounts = refreshed;
 					selectedAccountId = created.uuid;
@@ -183,7 +183,7 @@
 			}
 			if (!popup.closed) popup.close();
 			await loadAccounts();
-			const newlyConnected = accounts.find((account) => !initialIds.has(account.uuid));
+			const newlyConnected = accounts.find((account) => !initialUpdatedAt.has(account.uuid) || initialUpdatedAt.get(account.uuid) !== account.updated_at);
 			if (newlyConnected) {
 				selectedAccountId = newlyConnected.uuid;
 				await loadFolders();
