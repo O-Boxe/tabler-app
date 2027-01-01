@@ -35,6 +35,10 @@
 			types: ['relation', 'relation_multiple', 'role']
 		},
 		{
+			label: 'Fichiers',
+			types: ['file']
+		},
+		{
 			label: 'Identifiants et autres',
 			types: ['boolean', 'uuid']
 		}
