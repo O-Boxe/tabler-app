@@ -99,7 +99,7 @@
 		return { id: item.uuid, title: item.title || 'Nouvelle discussion', updatedAt: item.updated_at ? new Date(item.updated_at).getTime() : Date.now(), providerId: item.provider_id ?? null, modelId: item.model_id ?? null, systemInstruction: typeof item.system_instruction === 'string' ? item.system_instruction : item.system_instruction?.parts?.map((part: any) => part.text ?? '').join('') ?? '', generationConfig: item.generation_config ?? {}, messages: [] };
 	}
 	function mapMessage(item: any): ChatMessage {
-		return { id: item.uuid, role: item.role === 'assistant' ? 'assistant' : 'user', content: messageText(item.content), reasoning: messageReasoning(item.content), toolCalls: (item.metadata?.tool_calls ?? []).map(mapToolCall), generation: item.metadata?.generation ?? undefined, createdAt: item.created_at ? new Date(item.created_at).getTime() : Date.now(), status: item.status, providerId: item.provider_id, modelId: item.model_id, parentId: item.parent_message_uuid ?? null, sequence: item.sequence };
+		return { id: item.uuid, role: item.role === 'assistant' ? 'assistant' : 'user', content: messageText(item.content), reasoning: item.metadata?.reasoning ?? messageReasoning(item.content), toolCalls: (item.metadata?.tool_calls ?? []).map(mapToolCall), generation: item.metadata?.generation ?? undefined, createdAt: item.created_at ? new Date(item.created_at).getTime() : Date.now(), status: item.status, providerId: item.provider_id, modelId: item.model_id, parentId: item.parent_message_uuid ?? null, sequence: item.sequence };
 	}
 	function updateConversation(id: string, updater: (conversation: ChatConversation) => ChatConversation) {
 		conversations = conversations.map((item) => item.id === id ? updater(item) : item);
