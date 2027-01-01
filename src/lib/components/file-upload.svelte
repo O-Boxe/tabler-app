@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { CloudUpload, File as FileIcon, LoaderCircle, X } from '@lucide/svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { Progress } from '$lib/components/ui/progress';
-	import { uploadFile, type UploadedFile } from '$lib/services/files';
+	import { Button } from '#lib/components/ui/button';
+	import { Progress } from '#lib/components/ui/progress';
+	import { uploadFile, type UploadedFile } from '#lib/services/files';
 
 	let {
 		onUploaded,

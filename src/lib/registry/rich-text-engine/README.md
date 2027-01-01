@@ -17,7 +17,7 @@ Standalone rich-text editing foundation. It remains isolated from the PDF editor
 
 ```svelte
 <script lang="ts">
-  import { RichTextEditorSurface } from "$lib/registry/rich-text-engine";
+  import { RichTextEditorSurface } from "#lib/registry/rich-text-engine";
 
   let surface: { getEditor: () => unknown } | undefined;
 
@@ -70,7 +70,7 @@ Si la barre doit être affichée dans une autre zone de l'interface (par exemple
     RichTextEditorSurface,
     RichTextToolbar,
     type RichTextToolbarProps
-  } from "$lib/registry/rich-text-engine";
+  } from "#lib/registry/rich-text-engine";
 
   let toolbarState = $state<RichTextToolbarProps | null>(null);
 </script>

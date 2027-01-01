@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { Download, File as FileIcon, Trash2 } from '@lucide/svelte';
-	import FileUpload from '$lib/components/file-upload.svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { api } from '$lib/api';
+	import FileUpload from '#lib/components/file-upload.svelte';
+	import { Button } from '#lib/components/ui/button';
+	import { api } from '#lib/api';
 	import type { FileFieldConfig, FileFieldValue } from '../types';
-	import type { UploadedFile } from '$lib/services/files';
+	import type { UploadedFile } from '#lib/services/files';
 
 	let { value, onChange, config, required = false }: {
 		value: FileFieldValue;

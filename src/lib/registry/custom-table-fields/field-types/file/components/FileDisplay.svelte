@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Download, File as FileIcon } from '@lucide/svelte';
-	import { api } from '$lib/api';
+	import { api } from '#lib/api';
 	import type { FileFieldConfig, FileFieldValue } from '../types';
 	let { value }: { value: FileFieldValue; config: FileFieldConfig } = $props();
 	const baseUrl = api.defaults.baseURL ?? '';
