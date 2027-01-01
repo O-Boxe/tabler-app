@@ -195,7 +195,7 @@
 									</div>
 								{:else}
 									{@const ViewComponent = tab.Component}
-									<ViewComponent {...tab.props} />
+									<ViewComponent {...tab.props} layout={activeLayout} />
 								{/if}
 							{:else}
 								{@const ViewComponent = tab.Component}
