@@ -6,7 +6,7 @@
 	import PanelLeft from '@lucide/svelte/icons/panel-left';
 	import { path } from '../../../lib/path';
 	import { localizeHref } from '../../../lib/path';
-	import { DoorOpen, Settings2Icon, Package, FileTextSparkles } from '@lucide/svelte';
+	import { DoorOpen, Settings2Icon, Package, FileTextSparkles, Plug } from '@lucide/svelte';
 
   let editor;
 </script>
@@ -109,6 +109,20 @@
 						<p class="text-muted-foreground">
 							Donnez à vos clients, contacts et travailleurs un accès personnalisé à vos tableaux, avec des autorisations adaptées à chacun.
 						</p>
+					</Card.Content>
+					<Card.Footer class="flex-col gap-2"></Card.Footer>
+				</Card.Root>
+			</a>
+			<a href={localizeHref(`${path.home}/integrations`)}>
+				<Card.Root class="w-full min-h-full cursor-pointer gap-0 rounded-md p-3 hover:bg-muted">
+					<Card.Header class="flex items-center gap-x-1 p-1">
+						<div class="flex w-fit items-center justify-center rounded-sm border border-border p-1">
+							<Plug class="text-indigo-500" />
+						</div>
+						<h4>Intégrations</h4>
+					</Card.Header>
+					<Card.Content class="p-3">
+						<p class="text-muted-foreground">Connectez Tabler à vos services et outils externes.</p>
 					</Card.Content>
 					<Card.Footer class="flex-col gap-2"></Card.Footer>
 				</Card.Root>
