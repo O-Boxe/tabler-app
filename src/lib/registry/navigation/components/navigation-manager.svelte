@@ -7,7 +7,10 @@
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import { customTables, registerCustomTables } from '#lib/registry/custom-tables/custom-tables-registry';
+	import {
+		customTables,
+		registerCustomTables
+	} from '#lib/registry/custom-tables/custom-tables-registry';
 	import CreateTableDialog from '#lib/registry/custom-tables/components/create-table-dialog.svelte';
 	import { dashboardApi, subscribeDashboardSheets } from '#lib/registry/dashboard/dashboard-api';
 	import type { DashboardSheet } from '#lib/registry/dashboard/dashboard-types';
@@ -35,7 +38,8 @@
 		ChevronRight,
 		FolderPlusCorner,
 		MoreHorizontal,
-		ArrowUpRight
+		ArrowUpRight,
+		Home
 	} from '@lucide/svelte';
 
 	let { mode = 'settings' }: { mode?: 'settings' | 'sidebar' } = $props();
@@ -68,8 +72,12 @@
 
 	const isSettings = $derived(mode === 'settings');
 	function isActive(kind: 'table' | 'sheet', uuid: string) {
-		const target = localizeHref(`${path.home}/${kind === 'table' ? 'tables' : 'dashboards'}/${uuid}`);
-		const currentPath = page.url.pathname.endsWith('/') ? page.url.pathname.slice(0, -1) : page.url.pathname;
+		const target = localizeHref(
+			`${path.home}/${kind === 'table' ? 'tables' : 'dashboards'}/${uuid}`
+		);
+		const currentPath = page.url.pathname.endsWith('/')
+			? page.url.pathname.slice(0, -1)
+			: page.url.pathname;
 		const targetPath = target.endsWith('/') ? target.slice(0, -1) : target;
 		return currentPath === targetPath;
 	}
@@ -592,7 +600,14 @@
 				</Dialog.Content>
 			</Dialog.Root>
 		{/if}
-
+		<Sidebar.Group>
+			<Sidebar.MenuButton>
+				<Home></Home>
+				<a href={localizeHref('/workspace')}>
+					<span>Accueil</span>
+				</a>
+			</Sidebar.MenuButton>
+		</Sidebar.Group>
 		{#each $groups as group (group.uuid)}
 			{@const content = contentFor(group.uuid)}
 			{@const items = groupItems(content)}
@@ -679,7 +694,9 @@
 								{#if table && !$hidden.some((h) => h.uuid === table.uuid)}
 									<Database class="size-4 shrink-0" /><a
 										class="min-w-0 flex-1 truncate"
-										href={localizeHref(`${path.home}/tables/${table.uuid}`)} aria-current={isActive('table', table.uuid) ? 'page' : undefined}>{table.plural_name}</a
+										href={localizeHref(`${path.home}/tables/${table.uuid}`)}
+										aria-current={isActive('table', table.uuid) ? 'page' : undefined}
+										>{table.plural_name}</a
 									>
 									<Button
 										size="icon"
@@ -690,7 +707,9 @@
 								{:else if sheet}
 									<LayoutDashboard class="size-4 shrink-0" /><a
 										class="min-w-0 flex-1 truncate"
-										href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)} aria-current={isActive('sheet', sheet.uuid) ? 'page' : undefined}>{sheet.name}</a
+										href={localizeHref(`${path.home}/dashboards/${sheet.uuid}`)}
+										aria-current={isActive('sheet', sheet.uuid) ? 'page' : undefined}
+										>{sheet.name}</a
 									>
 								{/if}
 							</div>
