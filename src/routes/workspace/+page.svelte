@@ -431,21 +431,6 @@
 				<div class="flex items-center gap-2"><div class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Bot class="size-4" /></div><div><p class="text-sm font-semibold leading-tight">Assistant IA</p><p class="text-xs text-muted-foreground">Votre assistant dans Tabler</p></div></div>
 			</div>
 			<div class="flex items-center gap-3">
-				{#if integrationEnabled && providers.length > 0}
-					<div class="flex items-center gap-2">
-						<span class="hidden text-xs text-muted-foreground sm:inline">IA</span>
-						<Select.Root type="single" value={selectedProvider} onValueChange={(value) => void changeProvider(value ?? '')} disabled={sending}>
-							<Select.Trigger class="h-9 w-36 max-w-[36vw] text-xs" aria-label="Choisir le fournisseur IA">
-								<Select.Value placeholder="Fournisseur IA" />
-							</Select.Trigger>
-							<Select.Content>
-								{#each providers as provider (provider)}
-									<Select.Item value={provider}>{provider}</Select.Item>
-								{/each}
-							</Select.Content>
-						</Select.Root>
-					</div>
-				{/if}
 				{#if activeConversation && integrationEnabled}
 					<AiContextUsage
 						inputTokens={latestGeneration?.input_tokens ?? 0}
@@ -573,6 +558,25 @@
 											<div class="flex min-w-0 flex-col"><span class="truncate">{model.name || model.id}</span>{#if model.description}<span class="max-w-52 truncate text-[10px] text-muted-foreground">{model.description}</span>{/if}</div>
 										</DropdownMenu.RadioItem>
 									{/each}
+								</DropdownMenu.RadioGroup>
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>
+								{#snippet child({ props })}
+									<InputGroup.Button {...props} size="sm" variant="outline" disabled={sending} aria-label="Budget de réflexion">
+										Réflexion {generationConfig.thinkingConfig?.thinkingBudget === 0 ? 'Désactivée' : generationConfig.thinkingConfig?.thinkingBudget > 0 ? Math.round(generationConfig.thinkingConfig.thinkingBudget / 1000) + 'k' : 'Auto'}
+										<span class="text-muted-foreground">⌄</span>
+									</InputGroup.Button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="w-48">
+								<DropdownMenu.Label>Réflexion du modèle</DropdownMenu.Label>
+								<DropdownMenu.RadioGroup value={String(generationConfig.thinkingConfig?.thinkingBudget ?? -1)}>
+									<DropdownMenu.RadioItem value="-1" closeOnSelect onclick={() => generationConfig = { ...generationConfig, thinkingConfig: { ...generationConfig.thinkingConfig, includeThoughts: true, thinkingBudget: -1 } }}>Automatique</DropdownMenu.RadioItem>
+									<DropdownMenu.RadioItem value="0" closeOnSelect onclick={() => generationConfig = { ...generationConfig, thinkingConfig: { ...generationConfig.thinkingConfig, includeThoughts: false, thinkingBudget: 0 } }}>Désactivée</DropdownMenu.RadioItem>
+									<DropdownMenu.RadioItem value="1024" closeOnSelect onclick={() => generationConfig = { ...generationConfig, thinkingConfig: { ...generationConfig.thinkingConfig, includeThoughts: true, thinkingBudget: 1024 } }}>Faible · 1k tokens</DropdownMenu.RadioItem>
+									<DropdownMenu.RadioItem value="8192" closeOnSelect onclick={() => generationConfig = { ...generationConfig, thinkingConfig: { ...generationConfig.thinkingConfig, includeThoughts: true, thinkingBudget: 8192 } }}>Élevée · 8k tokens</DropdownMenu.RadioItem>
 								</DropdownMenu.RadioGroup>
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>
