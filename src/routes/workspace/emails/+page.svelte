@@ -4,9 +4,9 @@
 	import { uploadFile, type UploadedFile } from '#lib/services/files';
 	import { Button } from '#lib/components/ui/button';
 	import {
-		Archive, ArrowLeft, Check, ChevronDown, CircleAlert, File as FileIcon,
+		ArrowLeft, Check, CircleAlert, File as FileIcon,
 		Inbox, LoaderCircle, Mail, MailOpen, Paperclip, PenLine, Plus, RefreshCw,
-		Reply, Search, Send, Star, Trash2, X
+		Reply, Search, Send, Trash2, X
 	} from '@lucide/svelte';
 
 	interface MailAccount {
@@ -238,7 +238,7 @@
 
 	async function sendMail() {
 		if (!selectedAccountId || sending) return;
-		const recipients = composeTo.split(/[;,\\n]/).map((email) => email.trim()).filter(Boolean);
+		const recipients = composeTo.split(/[;,\n]/).map((email) => email.trim()).filter(Boolean);
 		if (!recipients.length) { error = 'Ajoutez au moins un destinataire.'; return; }
 		if (!composeBody.trim()) { error = 'Le message ne peut pas être vide.'; return; }
 		sending = true;
