@@ -14,6 +14,11 @@
 	const data = {
 		navMain: [
 			{
+				title: 'Emails',
+				url: localizeHref(`${path.home}/emails`),
+				icon: Mail
+			},
+			{
 				title: 'Paramètres',
 				url: localizeHref(`${path.home}/settings`),
 				icon: Settings2Icon,
@@ -102,7 +107,7 @@
 	import NavUser from './nav-user.svelte';
 	import type { ComponentProps } from 'svelte';
 	import LogoWithText from './logo-with-text.svelte';
-	import { DoorOpen, GraphHub, IdCardLanyard, PanelLeft, Sheet, Package, Plug, FileTextSparkles, Cable } from '@lucide/svelte';
+	import { DoorOpen, GraphHub, IdCardLanyard, PanelLeft, Sheet, Package, Plug, FileTextSparkles, Cable, Mail } from '@lucide/svelte';
 
 	let { ref = $bindable(null), ...restProps }: ComponentProps<typeof Sidebar.Root> = $props();
 </script>
