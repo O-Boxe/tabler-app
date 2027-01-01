@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
+  import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
   import { api, get, post } from '#lib/api.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import { Download, LoaderCircle, Minus, Plus, ChevronLeft, ChevronRight, FileText, RefreshCw } from '@lucide/svelte';
@@ -42,9 +43,8 @@
   }
 
   async function loadPdfJs() {
-    const moduleUrl = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
-    const pdfjs = await import(/* @vite-ignore */ moduleUrl) as any;
-    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+    const pdfjs = await import('pdfjs-dist') as any;
+    pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
     return pdfjs;
   }
 
