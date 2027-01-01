@@ -69,7 +69,14 @@
 		} else if (event.type === 'tool_call') {
 			updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => message.id === messageId ? { ...message, toolCalls: [...(message.toolCalls ?? []), mapToolCall(event)] } : message) }));
 		} else if (event.type === 'tool_result') {
-			updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => message.id === messageId ? { ...message, toolCalls: (message.toolCalls ?? []).map((call) => call.name === event.name && call.status === 'running' ? mapToolCall(event) : call) } : message) }));
+			updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => {
+				if (message.id !== messageId) return message;
+				const calls = [...(message.toolCalls ?? [])];
+				const runningIndex = calls.findIndex((call) => call.name === event.name && call.status === 'running');
+				if (runningIndex >= 0) calls[runningIndex] = mapToolCall(event);
+				else calls.push(mapToolCall(event));
+				return { ...message, toolCalls: calls };
+			}) }));
 		}
 	}
 	async function consumeAiStream(response: any, onEvent: (event: any) => void) {
@@ -439,7 +446,7 @@
 							<summary class="cursor-pointer font-medium">Tools disponibles ({toolsCatalog.length})</summary>
 							<div class="mt-2 max-h-44 space-y-2 overflow-y-auto">
 								{#each toolsCatalog as tool}
-									<div class="border-t pt-2 first:border-0 first:pt-0"><p class="font-mono font-medium">{tool.name}</p><p class="mt-0.5 text-muted-foreground">{tool.description}</p></div>
+									<div class="border-t pt-2 first:border-0 first:pt-0"><p class="font-mono font-medium">{tool.name}</p><p class="mt-0.5 text-muted-foreground">{tool.description}</p><details class="mt-1"><summary class="cursor-pointer text-[10px] text-muted-foreground">Schéma des paramètres</summary><pre class="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all rounded bg-muted/70 p-2 font-mono text-[10px]">{prettyJson(tool.parameters)}</pre></details></div>
 								{/each}
 							</div>
 						</details>
@@ -493,7 +500,7 @@
 								{#if message.role === 'assistant'}
 									{#if message.reasoning}
 										<details class="mb-3 rounded-lg border bg-background/70 px-3 py-2 text-xs">
-										<summary class="cursor-pointer select-none font-medium text-muted-foreground">Raisonnement du modèle</summary>
+										<summary class="cursor-pointer select-none font-medium text-muted-foreground">Raisonnement fourni par le modèle {#if message.status === 'pending'}· en cours{/if}</summary>
 										<div class="mt-2 whitespace-pre-wrap leading-relaxed text-muted-foreground">{message.reasoning}</div>
 									</details>
 									{:else if message.status === 'pending'}
@@ -520,7 +527,8 @@
 									{#if message.content}<MarkdownContent content={message.content} />{/if}
 									{#if message.generation}
 										<div class="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-border/60 pt-2 text-[10px] text-muted-foreground">
-											{#if message.generation.model}<span>{message.generation.model}</span>{:else if message.modelId}<span>{message.modelId}</span>{/if}
+											{#if message.generation.provider_id}<span>{message.generation.provider_id}</span>{/if}
+												{#if message.generation.model}<span>{message.generation.model}</span>{:else if message.modelId}<span>{message.modelId}</span>{/if}
 											{#if message.generation.duration_ms != null}<span>{(message.generation.duration_ms / 1000).toFixed(1)} s</span>{/if}
 											{#if message.generation.usage?.input_tokens != null}<span>{message.generation.usage.input_tokens.toLocaleString('fr-FR')} tokens entrée</span>{/if}
 											{#if message.generation.usage?.output_tokens != null}<span>{message.generation.usage.output_tokens.toLocaleString('fr-FR')} tokens sortie</span>{/if}
