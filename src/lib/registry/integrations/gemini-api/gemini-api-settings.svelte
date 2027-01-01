@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import { Check, CircleCheck, KeyRound, LoaderCircle, Plus, ShieldCheck, Star, Trash2, Zap } from '@lucide/svelte';
+	import { Check, KeyRound, LoaderCircle, Plus, ShieldCheck, Star, Trash2, Zap } from '@lucide/svelte';
 	import { del, get, post, put } from '#lib/api.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
