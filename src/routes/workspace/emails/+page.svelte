@@ -357,7 +357,7 @@
 					</button>
 				{/each}
 			</aside>
-			<section class="flex w-full min-w-0 flex-col border-r md:w-[360px] md:shrink-0">
+			<section class="flex w-full min-w-0 flex-col border-r md:w-[360px] md:shrink-0" class:hidden={!!selectedMessage}>
 				<div class="border-b p-3">
 					<div class="relative">
 						<Search class="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -391,10 +391,10 @@
 					{/if}
 				</div>
 			</section>
-			<section class="hidden min-w-0 flex-1 flex-col md:flex">
+			<section class="min-w-0 flex-1 flex-col md:flex" class:flex={!!selectedMessage} class:hidden={!selectedMessage}>
 				{#if selectedMessage}
 					<div class="flex items-center justify-between gap-2 border-b px-4 py-3">
-						<div class="min-w-0"><h2 class="truncate text-sm font-semibold">{selectedMessage.subject || '(Sans objet)'}</h2><p class="text-[11px] text-muted-foreground">{formatDate(selectedMessage.received_at)}</p></div>
+						<div class="flex min-w-0 items-center gap-2"><Button size="icon-sm" variant="ghost" class="md:hidden" onclick={() => selectedMessage = null}><ArrowLeft class="size-4" /></Button><div class="min-w-0"><h2 class="truncate text-sm font-semibold">{selectedMessage.subject || '(Sans objet)'}</h2><p class="text-[11px] text-muted-foreground">{formatDate(selectedMessage.received_at)}</p></div></div>
 						<div class="flex shrink-0 items-center gap-1">
 							<Button size="icon-sm" variant="ghost" title="Répondre" onclick={() => openComposer(selectedMessage!)}><Reply class="size-4" /></Button>
 							<Button size="icon-sm" variant="ghost" title="Mettre à la corbeille" onclick={() => trashMessage(selectedMessage!)}><Trash2 class="size-4" /></Button>
