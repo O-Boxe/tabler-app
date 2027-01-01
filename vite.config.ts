@@ -22,6 +22,10 @@ export default defineConfig({
 			adapter: adapter()
 		})
 	],
+	ssr: {
+		// This package ships Svelte source files that must be compiled by Vite during SSR.
+		noExternal: ['@shadcn-svelte/primitives']
+	},
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
