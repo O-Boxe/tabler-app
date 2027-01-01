@@ -200,7 +200,7 @@
 		}
 	}
 
-	async function syncMailbox() {
+	async function syncMailbox(showNotice = true) {
 		if (!selectedAccountId || syncing) return;
 		syncing = true;
 		error = '';
@@ -215,7 +215,7 @@
 			await loadMessages();
 			const account = accounts.find((item) => item.uuid === selectedAccountId);
 			if (account) account.last_synced_at = new Date().toISOString();
-			notice = `Synchronisation terminée : ${totalIndexed} email(s) indexé(s).`;
+			if (showNotice) notice = `Synchronisation terminée : ${totalIndexed} email(s) indexé(s).`;
 		} catch (cause) {
 			error = errorMessage(cause);
 		} finally {
@@ -292,12 +292,18 @@
 		return address?.name?.trim() || address?.email || 'Expéditeur inconnu';
 	}
 
-	onMount(async () => {
-		await loadAccounts();
-		if (selectedAccountId) {
-			await loadFolders();
-			await loadMessages();
-		}
+	onMount(() => {
+		void (async () => {
+			await loadAccounts();
+			if (selectedAccountId) {
+				await loadFolders();
+				await loadMessages();
+			}
+		})();
+		const interval = window.setInterval(() => {
+			if (document.visibilityState === 'visible' && selectedAccountId) void syncMailbox(false);
+		}, 5 * 60 * 1000);
+		return () => window.clearInterval(interval);
 	});
 </script>
 
