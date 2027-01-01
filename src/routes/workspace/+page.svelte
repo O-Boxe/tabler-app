@@ -13,6 +13,7 @@
 
 	type ProviderModel = { id: string; name?: string | null; description?: string | null; capabilities?: string[]; input_token_limit?: number | null; output_token_limit?: number | null };
 	type ToolCall = { name: string; arguments: any; result?: any; status: string; error?: string | null };
+	type ToolDefinition = { name: string; description: string; parameters: any };
 	type GenerationInfo = { uuid?: string; provider_id?: string; model_id?: string; model?: string; usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } | null; duration_ms?: number; finish_reason?: string | null };
 	type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; reasoning?: string; toolCalls?: ToolCall[]; generation?: GenerationInfo; createdAt: number; status?: string; providerId?: string | null; modelId?: string | null; parentId?: string | null; sequence?: number };
 	type ChatConversation = { id: string; title: string; updatedAt: number; providerId: string | null; modelId: string | null; systemInstruction?: string | null; generationConfig?: Record<string, any>; messages: ChatMessage[] };
@@ -25,6 +26,7 @@
 	let integrationEnabled = $state(false);
 	let integrationError = $state('');
 	let providers = $state<string[]>([]);
+	let toolsCatalog = $state<ToolDefinition[]>([]);
 	let selectedProvider = $state('');
 	let availableModels = $state<ProviderModel[]>([]);
 	let selectedModel = $state('');
@@ -35,7 +37,7 @@
 	let settingsOpen = $state(false);
 	let savingSettings = $state(false);
 	let systemInstruction = $state('');
-	let generationConfig = $state<Record<string, any>>({ temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, thinkingConfig: { includeThoughts: true } });
+	let generationConfig = $state<Record<string, any>>({ temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, toolsEnabled: true, thinkingConfig: { includeThoughts: true } });
 	let activeConversation = $derived(conversations.find((item) => item.id === activeConversationId) ?? null);
 	let activeMessages = $derived(activeConversation?.messages ?? []);
 	let canSend = $derived(integrationEnabled && !sending && !loadingConversations && prompt.trim().length > 0);
@@ -118,7 +120,7 @@
 					await loadModels(selected.providerId, selected.modelId);
 				}
 				systemInstruction = selected?.systemInstruction ?? '';
-				generationConfig = { temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, ...(selected?.generationConfig ?? {}) };
+				generationConfig = { temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, toolsEnabled: true, ...(selected?.generationConfig ?? {}) };
 				await loadMessages(nextId);
 			}
 		} catch (error: any) {
@@ -152,6 +154,7 @@
 		integrationError = '';
 		try {
 			providers = await get('/ai/providers') as string[];
+			toolsCatalog = await get('/ai/tools') as ToolDefinition[];
 			integrationEnabled = providers.length > 0;
 			if (!integrationEnabled) {
 				integrationError = 'Aucun fournisseur IA n’est configuré.';
@@ -187,7 +190,7 @@
 			await loadModels(selectedProvider, conversation.modelId);
 		}
 		systemInstruction = conversation?.systemInstruction ?? '';
-		generationConfig = { temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, ...(conversation?.generationConfig ?? {}) };
+		generationConfig = { temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, toolsEnabled: true, ...(conversation?.generationConfig ?? {}) };
 		await loadMessages(id);
 	}
 	async function deleteConversation(id: string) {
@@ -418,11 +421,20 @@
 							<label class="space-y-1 text-xs"><span class="text-muted-foreground">Tokens de sortie max.</span><input type="number" min="1" max="65536" value={generationConfig.maxOutputTokens ?? 8192} oninput={(event) => updateGenerationConfig('maxOutputTokens', Number(event.currentTarget.value))} class="h-9 w-full rounded-md border bg-background px-2 text-sm" /></label>
 						</div>
 						<div class="flex flex-wrap items-center gap-3 rounded-md border bg-background px-3 py-2">
+							<label class="flex items-center gap-2 text-xs"><input type="checkbox" checked={generationConfig.toolsEnabled !== false} onchange={(event) => updateGenerationConfig('toolsEnabled', event.currentTarget.checked)} class="size-4 accent-primary" /> Autoriser les tools Tabler</label>
 							<label class="flex items-center gap-2 text-xs"><input type="checkbox" checked={generationConfig.thinkingConfig?.includeThoughts === true} onchange={(event) => toggleThoughts(event.currentTarget.checked)} class="size-4 accent-primary" /> Afficher le raisonnement (si disponible)</label>
 							{#if generationConfig.thinkingConfig?.includeThoughts === true}
 								<label class="ml-auto flex items-center gap-2 text-xs text-muted-foreground">Budget réflexion <input type="number" min="-1" max="32768" value={generationConfig.thinkingConfig?.thinkingBudget ?? -1} oninput={(event) => generationConfig = { ...generationConfig, thinkingConfig: { ...generationConfig.thinkingConfig, thinkingBudget: Number(event.currentTarget.value) } } } class="h-8 w-24 rounded-md border bg-background px-2 text-foreground" /></label>
 							{/if}
 						</div>
+						<details class="rounded-md border bg-background px-3 py-2 text-xs">
+							<summary class="cursor-pointer font-medium">Tools disponibles ({toolsCatalog.length})</summary>
+							<div class="mt-2 max-h-44 space-y-2 overflow-y-auto">
+								{#each toolsCatalog as tool}
+									<div class="border-t pt-2 first:border-0 first:pt-0"><p class="font-mono font-medium">{tool.name}</p><p class="mt-0.5 text-muted-foreground">{tool.description}</p></div>
+								{/each}
+							</div>
+						</details>
 						<div class="flex items-center justify-between gap-3">
 							<div class="min-w-0 space-y-1 text-[11px] text-muted-foreground">
 								{#if selectedModel}
