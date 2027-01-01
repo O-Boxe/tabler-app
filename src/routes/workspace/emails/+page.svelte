@@ -377,6 +377,9 @@
 		<div class="flex min-h-0 flex-1">
 			<aside class="hidden w-52 shrink-0 flex-col border-r p-2 sm:flex">
 				<div class="px-2 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Boîtes</div>
+				<button class="flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-muted {selectedFolderId === '' ? 'bg-muted font-medium' : 'text-muted-foreground'}" onclick={() => { selectedFolderId = ''; selectedMessage = null; loadMessages(); }}>
+					<Mail class="size-4 shrink-0" /><span class="min-w-0 flex-1 truncate">Tous les messages</span>
+				</button>
 				{#each folders as folder (folder.id)}
 					<button class="flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-muted {selectedFolderId === folder.id ? 'bg-muted font-medium' : 'text-muted-foreground'}" onclick={() => { selectedFolderId = folder.id; selectedMessage = null; loadMessages(); }}>
 						<Inbox class="size-4 shrink-0" /><span class="min-w-0 flex-1 truncate">{folder.name}</span>
@@ -393,6 +396,7 @@
 					<div class="mt-2 flex items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
 						<span class="hidden min-w-0 truncate sm:inline">{folders.find((folder) => folder.id === selectedFolderId)?.name ?? 'Tous les emails'}</span>
 						<select class="h-7 min-w-0 max-w-40 rounded border bg-background px-1 text-[11px] sm:hidden" value={selectedFolderId} onchange={(event) => { selectedFolderId = event.currentTarget.value; selectedMessage = null; loadMessages(); }}>
+							<option value="">Tous les messages</option>
 							{#each folders as folder (folder.id)}<option value={folder.id}>{folder.name}</option>{/each}
 						</select>
 						<span class="shrink-0">{messages.length} message(s) · {unreadCount} non lu(s)</span>
