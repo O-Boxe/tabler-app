@@ -1,5 +1,5 @@
 <script lang="ts">
-	let { content = '' }: { content: string } = $props();
+	let { content = '', openTable = (_id: string) => {}, openRecord = (_tableId: string, _recordId: string) => {} }: { content: string; openTable?: (id: string) => void; openRecord?: (tableId: string, recordId: string) => void } = $props();
 
 	function escapeHtml(value: string): string {
 		return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -19,7 +19,27 @@
 			.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
 			.replace(/(^|_)_([^_\n]+)_(?=$|_)/g, '$1<em>$2</em>')
 			.replace(/  \n/g, '<br>');
+		html = html.replace(/\\[\\[tabler:(table|record):([^|\\]]+)\\|([^\\]]+)\\]\\]/g, (_match, kind: string, ids: string, label: string) => {
+			const parts = kind === 'record' ? ids.split(':') : [ids];
+			if (!parts[0] || (kind === 'record' && !parts[1])) return _match;
+			const tableId = escapeHtml(parts[0]);
+			const recordAttr = kind === 'record' ? ' data-record-id="' + escapeHtml(parts[1]) + '"' : '';
+			const safeLabel = escapeHtml(label);
+			const kindLabel = kind === 'record' ? 'Enregistrement' : 'Table';
+			const identity = kind === 'record' ? 'ID : ' + escapeHtml(parts[1]) : 'UUID : ' + tableId;
+			return '<span class="tabler-citation" data-kind="' + kind + '" data-table-uuid="' + tableId + '"' + recordAttr + '><button type="button" class="tabler-citation-trigger">' + safeLabel + '</button><span class="tabler-citation-preview"><span class="tabler-citation-kind">' + kindLabel + '</span><strong>' + safeLabel + '</strong><span class="tabler-citation-id">' + identity + '</span><span class="tabler-citation-hint">Cliquer pour ouvrir</span></span></span>';
+		});
 		return html.replace(/@@INLINE_CODE_(\d+)@@/g, (_match, index: string) => `<code>${code[Number(index)]}</code>`);
+	}
+
+	function handleCitationClick(event: MouseEvent) {
+		const target = event.target;
+		if (!(target instanceof Element)) return;
+		const button = target.closest('.tabler-citation-trigger');
+		const citation = button?.closest<HTMLElement>('.tabler-citation');
+		if (!citation?.dataset.tableUuid) return;
+		if (citation.dataset.kind === 'record' && citation.dataset.recordId) openRecord(citation.dataset.tableUuid, citation.dataset.recordId);
+		else if (citation.dataset.kind === 'table') openTable(citation.dataset.tableUuid);
 	}
 
 	function isTableRow(line: string): boolean {
@@ -122,10 +142,16 @@
 	let html = $derived(renderMarkdown(content));
 </script>
 
-<div class="markdown-content">{@html html}</div>
+<div class="markdown-content" onclick={handleCitationClick}>{@html html}</div>
 
 <style>
 	.markdown-content { min-width: 0; overflow-wrap: anywhere; line-height: 1.75; }
+	.markdown-content :global(.tabler-citation) { position: relative; display: inline; white-space: nowrap; }
+	.markdown-content :global(.tabler-citation-trigger) { display: inline-flex; border: 1px solid hsl(var(--border)); border-radius: .35rem; background: hsl(var(--muted) / .55); padding: .05rem .38rem; color: hsl(var(--primary)); font-size: .88em; font-weight: 550; cursor: pointer; }
+	.markdown-content :global(.tabler-citation-preview) { position: absolute; z-index: 40; left: 0; bottom: calc(100% + .45rem); display: none; width: 16rem; white-space: normal; border: 1px solid hsl(var(--border)); border-radius: .65rem; background: hsl(var(--popover)); padding: .75rem; color: hsl(var(--popover-foreground)); box-shadow: 0 8px 24px hsl(0 0% 0% / .12); line-height: 1.4; }
+	.markdown-content :global(.tabler-citation:hover .tabler-citation-preview), .markdown-content :global(.tabler-citation:focus-within .tabler-citation-preview) { display: grid; gap: .3rem; }
+	.markdown-content :global(.tabler-citation-kind), .markdown-content :global(.tabler-citation-hint), .markdown-content :global(.tabler-citation-id) { color: hsl(var(--muted-foreground)); font-size: .72rem; }
+	.markdown-content :global(.tabler-citation-id) { overflow-wrap: anywhere; font-family: monospace; }
 	.markdown-content :global(p) { margin: 0.65rem 0; }
 	.markdown-content :global(p:first-child) { margin-top: 0; }
 	.markdown-content :global(p:last-child) { margin-bottom: 0; }
