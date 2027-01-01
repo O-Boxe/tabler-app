@@ -6,5 +6,5 @@ export interface Integration {
 	logo: string;
 	description: string;
 	component: Component;
-	onLoad?: () => void | Promise<void>;
+	onLoad: () => void | Promise<void>;
 }
