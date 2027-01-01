@@ -12,6 +12,10 @@
 	import * as ScrollArea from '#lib/components/ui/scroll-area/index.js';
 	import { api, get, post, patch, del } from '#lib/api.js';
 	import MarkdownContent from '#lib/components/markdown-content.svelte';
+	import AiReasoning from '#lib/components/ai/reasoning.svelte';
+	import AiToolCall from '#lib/components/ai/tool-call.svelte';
+	import AiContextUsage from '#lib/components/ai/context-usage.svelte';
+	import AiTerminalOutput from '#lib/components/ai/terminal-output.svelte';
 
 	type ProviderModel = { id: string; name?: string | null; description?: string | null; capabilities?: string[]; input_token_limit?: number | null; output_token_limit?: number | null };
 	type ToolCall = { name: string; arguments: any; result?: any; status: string; error?: string | null };
@@ -530,35 +534,26 @@
 							<div class="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-7 {message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted/60'}">
 
 								{#if message.role === 'assistant'}
-									{#if message.reasoning}
-										<details class="mb-3 rounded-lg border bg-background/70 px-3 py-2 text-xs">
-										<summary class="cursor-pointer select-none font-medium text-muted-foreground">Raisonnement fourni par le modèle {#if message.status === 'pending'}· en cours{/if}</summary>
-										<div class="mt-2 whitespace-pre-wrap leading-relaxed text-muted-foreground">{message.reasoning}</div>
-									</details>
-									{:else if message.status === 'pending'}
-										<div class="mb-3 flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> {#if message.toolCalls?.some((call) => call.status === 'running')}Exécution d’un outil…{:else if message.phase === 'thinking'}Analyse du modèle…{:else if message.phase === 'continuing'}Le modèle poursuit après les outils…{:else}Préparation de la génération…{/if}</div>
-									{/if}
+									{#if message.reasoning || (message.status === 'pending' && message.phase === 'thinking')}
+									<AiReasoning text={message.reasoning ?? ''} running={message.status === 'pending' && message.phase === 'thinking'} />
+								{:else if message.status === 'pending'}
+									<div class="mb-3 flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> {#if message.toolCalls?.some((call) => call.status === 'running')}Exécution d’un outil…{:else if message.phase === 'continuing'}Le modèle poursuit après les outils…{:else}Préparation de la génération…{/if}</div>
+								{/if}
 									{#if message.toolCalls?.length}
-										<div class="mb-3 space-y-2">
-											{#each message.toolCalls as call}
-												<details class="rounded-lg border bg-background/70 px-3 py-2 text-xs" open={call.status === 'running'}>
-												<summary class="flex cursor-pointer list-none items-center gap-2 font-medium">
-													<span class="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-primary">TOOL</span>
-													<span class="min-w-0 flex-1 truncate">{call.name}</span>
-													{#if call.status === 'running'}<LoaderCircle class="size-3.5 animate-spin text-muted-foreground" />{:else if call.status === 'failed'}<span class="text-destructive">Échec</span>{:else}<span class="text-emerald-600 dark:text-emerald-400">Terminé</span>{/if}
-												</summary>
-												<div class="mt-2 space-y-2">
-													<div><p class="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Arguments</p><pre class="max-h-48 overflow-auto whitespace-pre-wrap break-all rounded bg-muted/70 p-2 font-mono text-[11px] leading-relaxed">{prettyJson(call.arguments)}</pre></div>
-													{#if call.result !== undefined}<div><p class="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Résultat</p><pre class="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded bg-muted/70 p-2 font-mono text-[11px] leading-relaxed">{prettyJson(call.result)}</pre></div>{/if}
-													{#if call.error}<p class="text-destructive">{call.error}</p>{/if}
-												</div>
-											</details>
-										{/each}
-									</div>
+									<div class="mb-3 space-y-2">
+										{#each message.toolCalls as call}
+										{#if call.name.toLowerCase().includes('terminal') || call.name.toLowerCase().includes('command')}
+										<AiTerminalOutput command={call.name} output={typeof call.result === 'string' ? call.result : prettyJson(call.result)} status={call.status} error={call.error ?? ''} />
+									{:else}
+										<AiToolCall name={call.name} arguments={call.arguments} result={call.result} error={call.error} status={call.status} />
 									{/if}
+									{/each}
+								</div>
+								{/if}
 									{#if message.content}<MarkdownContent content={message.content} />{/if}
 									{#if message.generation}
-										<div class="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-border/60 pt-2 text-[10px] text-muted-foreground">
+										<div class="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2 text-[10px] text-muted-foreground">
+											<AiContextUsage inputTokens={message.generation.usage?.input_tokens ?? 0} outputTokens={message.generation.usage?.output_tokens ?? 0} limit={availableModels.find((model) => model.id === (message.modelId ?? selectedModel))?.input_token_limit ?? 0} />
 											{#if message.generation.provider_id}<span>{message.generation.provider_id}</span>{/if}
 												{#if message.generation.model}<span>{message.generation.model}</span>{:else if message.modelId}<span>{message.modelId}</span>{/if}
 											{#if message.generation.duration_ms != null}<span>{(message.generation.duration_ms / 1000).toFixed(1)} s</span>{/if}
