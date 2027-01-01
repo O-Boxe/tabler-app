@@ -47,6 +47,11 @@
 						icon: Package,
 						title: 'Modules',
 						url: localizeHref(`${path.home}/modules`)
+					},
+					{
+						icon: Plug,
+						title: 'Intégrations',
+						url: localizeHref(`${path.home}/integrations`)
 					}
 				]
 			}
@@ -92,7 +97,7 @@
 	import NavUser from './nav-user.svelte';
 	import type { ComponentProps } from 'svelte';
 	import LogoWithText from './logo-with-text.svelte';
-	import { DoorOpen, GraphHub, IdCardLanyard, PanelLeft, Sheet, Package } from '@lucide/svelte';
+	import { DoorOpen, GraphHub, IdCardLanyard, PanelLeft, Sheet, Package, Plug } from '@lucide/svelte';
 
 	let { ref = $bindable(null), ...restProps }: ComponentProps<typeof Sidebar.Root> = $props();
 </script>
