@@ -93,7 +93,25 @@
 
 			if (isTableRow(line) && index + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1])) {
 				flushParagraph(); flushList(); flushQuote();
-				const cells = (row: string) => row.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
+				const cells = (row: string) => {
+					const value = row.trim().replace(/^\||\|$/g, '');
+					const result: string[] = [];
+					let cell = '';
+					let inCitation = false;
+					for (let cursor = 0; cursor < value.length; cursor++) {
+						if (value.startsWith('[[tabler:', cursor)) inCitation = true;
+						if (value.startsWith(']]', cursor)) inCitation = false;
+						const character = value[cursor];
+						if (character === '|' && !inCitation) {
+							result.push(cell.trim());
+							cell = '';
+						} else {
+							cell += character;
+						}
+					}
+					result.push(cell.trim());
+					return result;
+				};
 				const headers = cells(line);
 				index += 1;
 				const rows: string[][] = [];
