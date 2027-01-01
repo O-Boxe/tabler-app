@@ -330,7 +330,9 @@
 			<div class="p-3"><Button class="w-full justify-start gap-2" variant="outline" onclick={() => void createConversation()}><Plus class="size-4" /> Nouvelle conversation</Button></div>
 			<ScrollArea.Root class="min-h-0 flex-1 px-2">
 				<div class="space-y-1 pb-3">
-					{#if conversations.length === 0}
+					{#if loadingConversations}
+						<p class="flex items-center justify-center gap-2 px-2 py-6 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> Chargement des discussions…</p>
+					{:else if conversations.length === 0}
 						<p class="px-2 py-6 text-center text-xs text-muted-foreground">Vos conversations apparaîtront ici.</p>
 					{:else}
 						{#each conversations as conversation (conversation.id)}
@@ -462,6 +464,7 @@
 		{:else}
 			<ScrollArea.Root class="min-h-0 flex-1">
 				<div class="mx-auto flex w-full max-w-3xl flex-col gap-7 px-5 py-8">
+					{#if loadingMessages}<div class="flex items-center justify-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> Chargement des messages…</div>{/if}
 					{#each activeMessages as message (message.id)}
 						<div class="flex gap-3 {message.role === 'user' ? 'justify-end' : 'justify-start'}">
 							{#if message.role === 'assistant'}<div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Sparkles class="size-4" /></div>{/if}
