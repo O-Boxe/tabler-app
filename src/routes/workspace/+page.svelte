@@ -57,7 +57,7 @@
 	let recordCitationDialogOpen = $state(false);
 	let citationRequestSequence = 0;
 	let resolvingApproval = $state(false);
-	let messageViewport: HTMLDivElement | null = $state(null);
+	let messageScrollerContainer: HTMLDivElement | null = $state(null);
 	let sidebarOpen = $state(true);
 	let settingsOpen = $state(false);
 	let savingSettings = $state(false);
@@ -71,11 +71,12 @@
 	let canSend = $derived(integrationEnabled && !sending && !loadingConversations && prompt.trim().length > 0);
 
 	function scrollConversationToBottom(): void {
-		const viewport = messageViewport;
+		const container = messageScrollerContainer;
+		const viewport = container?.querySelector<HTMLElement>('[data-slot="message-scroller-viewport"]');
 		if (!viewport) return;
 
 		const scroll = () => {
-			viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'auto' });
+			viewport.scrollTop = viewport.scrollHeight;
 		};
 		scroll();
 		requestAnimationFrame(() => {
@@ -684,8 +685,9 @@
 			</div>
 		{:else}
 			<MessageScroller.Provider>
+				<div class="flex min-h-0 flex-1 flex-col" bind:this={messageScrollerContainer}>
 				<MessageScroller.Root class="min-h-0 flex-1">
-					<MessageScroller.Viewport bind:this={messageViewport}>
+					<MessageScroller.Viewport>
 						<MessageScroller.Content class="mx-auto w-full max-w-3xl gap-6 px-5 py-8">
 					{#if loadingMessages}<div class="flex items-center justify-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> Chargement des messages…</div>{/if}
 						
@@ -746,6 +748,7 @@
 					</MessageScroller.Viewport>
 					<MessageScroller.Button aria-label="Revenir en bas de la conversation" title="Revenir en bas" onclick={scrollConversationToBottom} />
 				</MessageScroller.Root>
+				</div>
 			</MessageScroller.Provider>
 			<div class="shrink-0 px-4 pb-5 pt-2"><div class="mx-auto w-full max-w-3xl"><InputGroup.Root class="min-h-28 rounded-2xl bg-card shadow-sm">
 					<InputGroup.Textarea bind:value={prompt} onkeydown={handleComposerKeydown} placeholder="Écrivez votre message…" rows={2} class="max-h-48 min-h-20 px-3 pt-3" />
