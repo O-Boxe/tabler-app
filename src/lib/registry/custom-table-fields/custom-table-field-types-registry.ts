@@ -20,6 +20,7 @@ import calculationFieldType from './field-types/calculation';
 import createdAtFieldType from './field-types/created-at';
 import updatedAtFieldType from './field-types/updated-at';
 import roleFieldType from './field-types/role';
+import fileFieldType from './field-types/file';
 
 export function registerDefaultFieldType() {
 	customTableFieldTypes.register(textFieldType);
@@ -39,4 +40,5 @@ export function registerDefaultFieldType() {
 	customTableFieldTypes.register(createdAtFieldType);
 	customTableFieldTypes.register(updatedAtFieldType);
 	customTableFieldTypes.register(roleFieldType);
+	customTableFieldTypes.register(fileFieldType);
 }
