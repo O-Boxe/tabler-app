@@ -15,9 +15,9 @@
 	};
 </script>
 
-<Trace.Root class="w-full">
+<Trace.Root class="relative z-10 w-full overflow-visible">
 	<Trace.Collapsible bind:open>
-		<Trace.CollapsibleTrigger class="sticky top-0 z-20 w-full rounded-md bg-background/95 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+		<Trace.CollapsibleTrigger class="sticky top-0 z-30 isolate w-full self-start shrink-0 rounded-md border border-border/70 bg-background py-2 shadow-sm">
 			<Trace.Line status={status === 'running' ? 'running' : status === 'failed' ? 'error' : undefined}>
 				<Trace.Icon>
 					{#if status === 'running'}<LoaderCircleIcon class="animate-spin" />{:else if status === 'failed'}<CircleAlertIcon />{:else}<CheckIcon />{/if}
