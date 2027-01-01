@@ -4,6 +4,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import RecordProjectionConstantMenu from './record-projection-constant-menu.svelte';
 	import { customTableFieldTypes } from '../../custom-table-fields/custom-table-field-types-registry';
 	import { constants } from '#lib/registry/constants/constant-registry';
@@ -134,7 +135,29 @@
 		return binding;
 	}
 
-	const triggerLabel = $derived(typeof value === 'string' ? resolveLabel(value) : 'Sélectionner un champ…');
+	const rawBinding = $derived(typeof value === 'string' && !value.startsWith('bind:') ? value.split('>', 1)[0] : '');
+	const transformationExpression = $derived(typeof value === 'string' && value.includes('>') ? value.slice(value.indexOf('>') + 1) : '');
+	const transformationName = $derived(transformationExpression.split(':', 1)[0] ?? '');
+	const transformationArgs = $derived(transformationExpression.includes(':') ? transformationExpression.slice(transformationExpression.indexOf(':') + 1) : '');
+	const boundField = $derived.by(() => {
+		if (!rawBinding) return undefined;
+		const candidates = [
+			...fields.map((field) => ({ field, scopePrefix: prefix })),
+			...inheritedScopes.flatMap((scope) => scope.fields.map((field) => ({ field, scopePrefix: scope.prefix })))
+		];
+		return candidates.find(({ field, scopePrefix }) => fieldPath(field, scopePrefix) === rawBinding)?.field;
+	});
+	const transformationOptions = $derived(boundField?.transformations ?? []);
+	const triggerLabel = $derived(typeof value === 'string' ? resolveLabel(rawBinding || value) : 'Sélectionner un champ…');
+
+	function updateTransformation(name: string, args = '') {
+		if (!rawBinding) return;
+		onChange(name ? `${rawBinding}>${name}:${args}` : rawBinding);
+	}
+
+	function updateTransformationArgs(args: string) {
+		if (transformationName) updateTransformation(transformationName, args);
+	}
 
 	let expanded = $state(true);
 
@@ -222,6 +245,33 @@
 			</DropdownMenu.Root>
 		</div>
 	</div>
+	{#if typeof value === 'string' && boundField && transformationOptions.length > 0}
+		<div class="ms-3 grid gap-2 rounded-lg border border-dashed bg-muted/20 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+			<div class="space-y-1">
+				<label class="text-[11px] font-medium text-muted-foreground">Transformation</label>
+				<select class="h-8 w-full rounded-md border bg-background px-2 text-xs" value={transformationName} onchange={(event) => updateTransformation(event.currentTarget.value)}>
+					<option value="">Aucune transformation</option>
+					{#each transformationOptions as option (option.name)}
+						<option value={option.name}>{option.label}</option>
+					{/each}
+				</select>
+			</div>
+			{#if transformationName}
+				<div class="space-y-1">
+					<label class="text-[11px] font-medium text-muted-foreground">Paramètres (séparés par |)</label>
+					<Input
+						value={transformationArgs}
+						class="h-8 text-xs"
+						placeholder={transformationName === 'date-format' ? 'dd/mm/yyyy' : transformationName === 'bool-to-text' ? '"Payé"|"Non payé"' : '2'}
+						oninput={(event) => updateTransformationArgs(event.currentTarget.value)}
+					/>
+				</div>
+				<p class="sm:col-span-2 text-[11px] text-muted-foreground">
+					{transformationOptions.find((option) => option.name === transformationName)?.description}
+				</p>
+			{/if}
+		</div>
+	{/if}
 {:else if isArray}
 	<div class="min-w-0 space-y-2" style="margin-left: {depth === 0 ? 0 : 12}px">
 		<div class="flex flex-wrap items-center gap-2 rounded-lg bg-muted/50 px-2 py-2">
