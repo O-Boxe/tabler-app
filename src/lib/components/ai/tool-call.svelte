@@ -19,7 +19,7 @@
 		{#if status === 'running'}<LoaderCircle class="size-3.5 animate-spin text-muted-foreground" />
 		{:else if status === 'failed'}<CircleAlert class="size-3.5 text-destructive" />
 		{:else}<Check class="size-3.5 text-emerald-600" />{/if}
-		<ChevronRight class="size-3.5 text-muted-foreground transition-transform" class:rotate-90={open} />
+		<ChevronRight class="size-3.5 text-muted-foreground transition-transform {open ? "rotate" : ""}" />
 	</Collapsible.Trigger>
 	<Collapsible.Content>
 		<div class="mt-2 space-y-2 border-t pt-2">
