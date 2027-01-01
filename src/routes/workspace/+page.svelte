@@ -405,7 +405,7 @@
 			<div class="space-y-2 rounded-md border bg-muted/30 p-3 text-xs">
 				<div class="flex justify-between gap-3"><span class="text-muted-foreground">Action</span><span class="font-mono font-medium">{pendingApproval.tool_name}</span></div>
 				<div class="space-y-1"><p class="text-muted-foreground">Paramètres exacts transmis à Tabler</p><pre class="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded bg-background p-2 font-mono text-[11px]">{prettyJson(pendingApproval.arguments)}</pre></div>
-				<p class="text-muted-foreground">Cette autorisation ne vaut que pour cette exécution précise.</p>
+				<p class="text-muted-foreground">Cette autorisation ne vaut que pour cette exécution précise et expire automatiquement après cinq minutes.</p>
 			</div>
 		{/if}
 		<AlertDialog.Footer>
