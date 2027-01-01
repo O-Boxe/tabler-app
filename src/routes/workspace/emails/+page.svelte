@@ -38,6 +38,8 @@
 	let folders = $state<MailFolder[]>([]);
 	let selectedFolderId = $state('INBOX');
 	let messages = $state<MailSummary[]>([]);
+	let nextPageToken = $state<string | null>(null);
+	let loadingMore = $state(false);
 	let selectedMessage = $state<MailMessage | null>(null);
 	let search = $state('');
 	let loadingAccounts = $state(true);
@@ -104,13 +106,33 @@
 			if (selectedFolderId) params.set('folder_id', selectedFolderId);
 			if (search.trim()) params.set('search', search.trim());
 			params.set('limit', '50');
+			nextPageToken = null;
 			const page: MessagePage = await get(`/mail/accounts/${selectedAccountId}/messages?${params.toString()}`);
 			messages = page.items ?? [];
+			nextPageToken = page.next_page_token ?? null;
 			if (selectedMessage && !messages.some((message) => message.id === selectedMessage?.id)) selectedMessage = null;
 		} catch (cause) {
 			error = errorMessage(cause);
 		} finally {
 			loadingMessages = false;
+		}
+	}
+
+	async function loadMoreMessages() {
+		if (!selectedAccountId || !nextPageToken || loadingMore) return;
+		loadingMore = true;
+		try {
+			const params = new URLSearchParams({ limit: '50', page_token: nextPageToken });
+			if (selectedFolderId) params.set('folder_id', selectedFolderId);
+			if (search.trim()) params.set('search', search.trim());
+			const page: MessagePage = await get(`/mail/accounts/${selectedAccountId}/messages?${params.toString()}`);
+			const existing = new Set(messages.map((message) => message.id));
+			messages = [...messages, ...(page.items ?? []).filter((message) => !existing.has(message.id))];
+			nextPageToken = page.next_page_token ?? null;
+		} catch (cause) {
+			error = errorMessage(cause);
+		} finally {
+			loadingMore = false;
 		}
 	}
 
@@ -181,14 +203,16 @@
 		error = '';
 		try {
 			let report = await post(`/mail/accounts/${selectedAccountId}/sync`, {});
+			let totalIndexed = report.indexed ?? 0;
 			while (report.has_more) {
 				report = await post(`/mail/accounts/${selectedAccountId}/sync`, {});
+				totalIndexed += report.indexed ?? 0;
 			}
 			await loadFolders();
 			await loadMessages();
 			const account = accounts.find((item) => item.uuid === selectedAccountId);
 			if (account) account.last_synced_at = new Date().toISOString();
-			notice = `Synchronisation terminée : ${report.indexed ?? 0} email(s) indexé(s) sur la dernière étape.`;
+			notice = `Synchronisation terminée : ${totalIndexed} email(s) indexé(s).`;
 		} catch (cause) {
 			error = errorMessage(cause);
 		} finally {
@@ -360,7 +384,10 @@
 								</div>
 								<p class="line-clamp-2 text-[11px]">{message.snippet || 'Aucun aperçu disponible'}</p>
 							</button>
-						{/each}
+							{/each}
+						{#if nextPageToken}
+							<div class="p-3"><Button class="w-full" size="sm" variant="outline" onclick={loadMoreMessages} disabled={loadingMore}>{#if loadingMore}<LoaderCircle class="mr-2 size-3.5 animate-spin" />{/if}Charger plus</Button></div>
+						{/if}
 					{/if}
 				</div>
 			</section>
