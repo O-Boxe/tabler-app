@@ -378,7 +378,13 @@
 						<Search class="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
 						<input class="h-8 w-full rounded-md border bg-background pl-8 pr-3 text-xs outline-none focus:ring-1 focus:ring-ring" placeholder="Rechercher dans les emails…" bind:value={search} onkeydown={(event) => event.key === 'Enter' && loadMessages()} />
 					</div>
-					<div class="mt-2 flex items-center justify-between px-1 text-[11px] text-muted-foreground"><span>{selectedFolderId || 'Tous les emails'}</span><span>{messages.length} message(s) · {unreadCount} non lu(s)</span></div>
+					<div class="mt-2 flex items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
+						<span class="hidden min-w-0 truncate sm:inline">{folders.find((folder) => folder.id === selectedFolderId)?.name ?? 'Tous les emails'}</span>
+						<select class="h-7 min-w-0 max-w-40 rounded border bg-background px-1 text-[11px] sm:hidden" value={selectedFolderId} onchange={(event) => { selectedFolderId = event.currentTarget.value; selectedMessage = null; loadMessages(); }}>
+							{#each folders as folder (folder.id)}<option value={folder.id}>{folder.name}</option>{/each}
+						</select>
+						<span class="shrink-0">{messages.length} message(s) · {unreadCount} non lu(s)</span>
+					</div>
 				</div>
 				<div class="min-h-0 flex-1 overflow-y-auto">
 					{#if loadingMessages}
