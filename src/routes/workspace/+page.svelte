@@ -399,7 +399,7 @@
 	<AlertDialog.Content class="max-w-lg">
 		<AlertDialog.Header>
 			<AlertDialog.Title>Autorisation requise</AlertDialog.Title>
-			<AlertDialog.Description>{pendingApproval?.description ?? 'L’assistant souhaite effectuer une action qui modifie vos données.'}. Vérifiez les détails avant de continuer.</AlertDialog.Description>
+			<AlertDialog.Description>{pendingApproval?.description ?? 'L’assistant souhaite effectuer une action qui modifie vos données.'}. Vérifiez les détails avant de continuer.{#if pendingApproval?.tool_name === 'delete_record'} Cette suppression sera définitive.{/if}</AlertDialog.Description>
 		</AlertDialog.Header>
 		{#if pendingApproval}
 			<div class="space-y-2 rounded-md border bg-muted/30 p-3 text-xs">
@@ -410,7 +410,7 @@
 		{/if}
 		<AlertDialog.Footer>
 			<Button variant="outline" disabled={resolvingApproval} onclick={() => void resolveToolApproval(false)}>Refuser</Button>
-			<Button variant="destructive" disabled={resolvingApproval} onclick={() => void resolveToolApproval(true)}>{#if resolvingApproval}<LoaderCircle class="mr-2 size-4 animate-spin" />{/if}Autoriser l’action</Button>
+			<Button variant={pendingApproval?.tool_name === 'delete_record' ? 'destructive' : 'default'} disabled={resolvingApproval} onclick={() => void resolveToolApproval(true)}>{#if resolvingApproval}<LoaderCircle class="mr-2 size-4 animate-spin" />{/if}Autoriser l’action</Button>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>
