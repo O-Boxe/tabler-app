@@ -6,6 +6,7 @@
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import * as ScrollArea from '#lib/components/ui/scroll-area/index.js';
 	import { api, get, post, patch, del } from '#lib/api.js';
 	import MarkdownContent from '#lib/components/markdown-content.svelte';
@@ -305,16 +306,35 @@
 				<div class="flex items-center gap-2"><div class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Bot class="size-4" /></div><div><p class="text-sm font-semibold leading-tight">Assistant IA</p><p class="text-xs text-muted-foreground">Votre assistant dans Tabler</p></div></div>
 			</div>
 			<div class="flex items-center gap-3">
-				{#if integrationEnabled && providers.length > 0}<label class="flex items-center gap-2 text-xs text-muted-foreground"><span class="hidden sm:inline">Fournisseur</span><select value={selectedProvider} onchange={(event) => void changeProvider(event.currentTarget.value)} disabled={sending} aria-label="Choisir le fournisseur IA" class="h-9 max-w-40 rounded-md border bg-background px-2.5 text-xs font-medium text-foreground"><option value="" disabled>Sélectionner</option>{#each providers as provider}<option value={provider}>{provider}</option>{/each}</select></label>{/if}
-				{#if integrationEnabled && availableModels.length > 0}
-					<label class="flex items-center gap-2 text-xs text-muted-foreground">
-						<span class="hidden sm:inline">Modèle</span>
-						<select bind:value={selectedModel} onchange={(event) => void changeModel(event.currentTarget.value)} disabled={loadingModels || sending} aria-label="Choisir le modèle IA" class="h-9 max-w-52 rounded-md border bg-background px-2.5 text-xs font-medium text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
-							{#each availableModels as model (model.id)}
-								<option value={model.id}>{model.name || model.id}</option>
-							{/each}
-						</select>
-					</label>
+				{#if integrationEnabled && providers.length > 0}
+					<div class="flex items-center gap-2">
+						<span class="hidden text-xs text-muted-foreground sm:inline">IA</span>
+						<Select.Root type="single" value={selectedProvider} onValueChange={(value) => void changeProvider(value ?? '')} disabled={sending}>
+							<Select.Trigger class="h-9 w-36 max-w-[36vw] text-xs" aria-label="Choisir le fournisseur IA">
+								<Select.Value placeholder="Fournisseur IA" />
+							</Select.Trigger>
+							<Select.Content>
+								{#each providers as provider (provider)}
+									<Select.Item value={provider}>{provider}</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					</div>
+				{/if}
+				{#if integrationEnabled && (availableModels.length > 0 || loadingModels)}
+					<div class="flex items-center gap-2">
+						<span class="hidden text-xs text-muted-foreground sm:inline">Modèle</span>
+						<Select.Root type="single" value={selectedModel} onValueChange={(value) => void changeModel(value ?? '')} disabled={loadingModels || sending || availableModels.length === 0}>
+							<Select.Trigger class="h-9 w-48 max-w-[42vw] text-xs" aria-label="Choisir le modèle IA">
+								<Select.Value placeholder={loadingModels ? 'Chargement…' : 'Choisir un modèle'} />
+							</Select.Trigger>
+							<Select.Content>
+								{#each availableModels as model (model.id)}
+									<Select.Item value={model.id}>{model.name || model.id}</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					</div>
 				{/if}
 				{#if checkingIntegration}
 					<span class="flex items-center gap-1.5 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> Vérification…</span>
