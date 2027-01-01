@@ -6,6 +6,7 @@
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import * as Message from '#lib/components/ui/message/index.js';
 	import * as Bubble from '#lib/components/ui/bubble/index.js';
@@ -45,6 +46,8 @@
 	let loadingMessages = $state(false);
 	let generationHistory = $state<GenerationRecord[]>([]);
 	let loadingGenerationHistory = $state(false);
+	let pendingApproval = $state<any | null>(null);
+	let resolvingApproval = $state(false);
 	let sidebarOpen = $state(true);
 	let settingsOpen = $state(false);
 	let savingSettings = $state(false);
@@ -77,7 +80,9 @@
 		return { name: item?.name ?? 'tool', arguments: item?.arguments ?? {}, result: item?.result, status: item?.status ?? 'completed', error: item?.error ?? null };
 	}
 	function applyStreamEvent(conversationId: string, messageId: string, event: any) {
-		if (event.type === 'status') {
+		if (event.type === 'tool_approval_required') {
+			if (activeConversationId === conversationId) pendingApproval = event.approval;
+		} else if (event.type === 'status') {
 			updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => message.id === messageId ? { ...message, phase: event.phase } : message) }));
 		} else if (event.type === 'delta' || event.type === 'thought_delta') {
 			updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => message.id === messageId
@@ -146,11 +151,31 @@
 				systemInstruction = selected?.systemInstruction ?? '';
 				generationConfig = { temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, toolsEnabled: true, ...(selected?.generationConfig ?? {}) };
 				await loadMessages(nextId);
+				await loadToolApprovals(nextId);
 			}
 		} catch (error: any) {
 			toast.error('Impossible de charger les discussions', { description: error?.response?.data?.message ?? error?.message });
 		} finally { loadingConversations = false; }
 	}
+	async function loadToolApprovals(id: string) {
+		try {
+			const approvals = await get(`/ai/conversations/${id}/approvals`) as any[];
+			if (activeConversationId === id) pendingApproval = approvals[0] ?? null;
+		} catch { if (activeConversationId === id) pendingApproval = null; }
+	}
+	async function resolveToolApproval(approved: boolean) {
+		if (!pendingApproval || !activeConversationId || resolvingApproval) return;
+		const approval = pendingApproval;
+		resolvingApproval = true;
+		try {
+			await post(`/ai/conversations/${approval.conversation_uuid}/approvals/${approval.uuid}`, { approved });
+			pendingApproval = null;
+			toast.info(approved ? 'Action autorisée.' : 'Action refusée.');
+		} catch (error: any) {
+			toast.error('Impossible de traiter cette autorisation', { description: error?.response?.data?.message ?? error?.message });
+		} finally { resolvingApproval = false; }
+	}
+
 	async function loadGenerations(id: string) {
 		loadingGenerationHistory = true;
 		try {
@@ -222,6 +247,7 @@
 	}
 	async function selectConversation(id: string) {
 		activeConversationId = id;
+		pendingApproval = null;
 		const conversation = conversations.find((item) => item.id === id);
 		if (conversation?.providerId && conversation?.modelId) {
 			selectedProvider = conversation.providerId;
@@ -230,6 +256,7 @@
 		systemInstruction = conversation?.systemInstruction ?? '';
 		generationConfig = { temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, toolsEnabled: true, ...(conversation?.generationConfig ?? {}) };
 		await loadMessages(id);
+		await loadToolApprovals(id);
 	}
 	async function deleteConversation(id: string) {
 		try {
@@ -367,6 +394,26 @@
 	<title>Assistant IA | Tabler</title>
 	<meta name="description" content="Assistant IA intégré à votre espace Tabler." />
 </svelte:head>
+
+<AlertDialog.Root open={pendingApproval !== null}>
+	<AlertDialog.Content class="max-w-lg">
+		<AlertDialog.Header>
+			<AlertDialog.Title>Autorisation requise</AlertDialog.Title>
+			<AlertDialog.Description>{pendingApproval?.description ?? 'L’assistant souhaite effectuer une action qui modifie vos données.'}. Vérifiez les détails avant de continuer.</AlertDialog.Description>
+		</AlertDialog.Header>
+		{#if pendingApproval}
+			<div class="space-y-2 rounded-md border bg-muted/30 p-3 text-xs">
+				<div class="flex justify-between gap-3"><span class="text-muted-foreground">Action</span><span class="font-mono font-medium">{pendingApproval.tool_name}</span></div>
+				<div class="space-y-1"><p class="text-muted-foreground">Paramètres exacts transmis à Tabler</p><pre class="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded bg-background p-2 font-mono text-[11px]">{prettyJson(pendingApproval.arguments)}</pre></div>
+				<p class="text-muted-foreground">Cette autorisation ne vaut que pour cette exécution précise.</p>
+			</div>
+		{/if}
+		<AlertDialog.Footer>
+			<Button variant="outline" disabled={resolvingApproval} onclick={() => void resolveToolApproval(false)}>Refuser</Button>
+			<Button variant="destructive" disabled={resolvingApproval} onclick={() => void resolveToolApproval(true)}>{#if resolvingApproval}<LoaderCircle class="mr-2 size-4 animate-spin" />{/if}Autoriser l’action</Button>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>
 
 <div class="flex h-full min-h-0 overflow-hidden bg-background">
 	{#if sidebarOpen}
