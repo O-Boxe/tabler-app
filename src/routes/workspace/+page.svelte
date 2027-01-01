@@ -40,6 +40,31 @@
 		const parts = Array.isArray(content) ? content : Array.isArray(content.parts) ? content.parts : [];
 		return parts.map((part: any) => typeof part === 'string' ? part : part?.text ?? '').join('');
 	}
+	async function consumeAiStream(response: any, onDelta: (text: string) => void) {
+		const reader = response.data.getReader();
+		const decoder = new TextDecoder();
+		let buffer = '';
+		let completed = false;
+		const processLine = (line: string) => {
+			if (!line.startsWith('data:')) return;
+			let event: any;
+			try { event = JSON.parse(line.slice(5).trim()); } catch { return; }
+			if (event.type === 'delta' && typeof event.text === 'string') onDelta(event.text);
+			else if (event.type === 'error') throw new Error(event.message || 'La génération a échoué.');
+			else if (event.type === 'done') completed = true;
+		};
+		while (true) {
+			const { value, done } = await reader.read();
+			if (done) break;
+			buffer += decoder.decode(value, { stream: true });
+			const lines = buffer.split('\n');
+			buffer = lines.pop() ?? '';
+			for (const line of lines) processLine(line);
+		}
+		buffer += decoder.decode();
+		if (buffer.trim()) processLine(buffer);
+		if (!completed) throw new Error('Le flux de génération a été interrompu.');
+	}
 	function mapConversation(item: any): ChatConversation {
 		return { id: item.uuid, title: item.title || 'Nouvelle discussion', updatedAt: item.updated_at ? new Date(item.updated_at).getTime() : Date.now(), providerId: item.provider_id ?? null, modelId: item.model_id ?? null, messages: [] };
 	}
@@ -164,8 +189,14 @@
 		const parent = activeMessages.find((item) => item.id === message.parentId);
 		if (!parent) { toast.error('Message utilisateur d’origine introuvable.'); return; }
 		sending = true;
-		try { await post(`/ai/conversations/${activeConversation.id}/messages/${message.id}/regenerate`, { role: 'user', content: parent.content, provider_id: selectedProvider, model_id: selectedModel }); await loadMessages(activeConversation.id); }
-		catch (error: any) { await loadMessages(activeConversation.id); toast.error('La régénération a échoué', { description: error?.response?.data?.message ?? error?.message }); }
+		const temporaryId = `regenerate-${Date.now()}`;
+		updateConversation(activeConversation.id, (item) => ({ ...item, messages: [...item.messages, { id: temporaryId, role: 'assistant', content: '', createdAt: Date.now(), status: 'pending', parentId: parent.id }] }));
+		try {
+			const response = await api.post(`/ai/conversations/${activeConversation.id}/messages/${message.id}/regenerate/stream`, { role: 'user', content: parent.content, provider_id: selectedProvider, model_id: selectedModel }, { adapter: 'fetch', responseType: 'stream' });
+			let streamedText = '';
+			await consumeAiStream(response, (delta) => { streamedText += delta; updateConversation(activeConversation.id, (item) => ({ ...item, messages: item.messages.map((entry) => entry.id === temporaryId ? { ...entry, content: streamedText } : entry) })); });
+			await loadMessages(activeConversation.id);
+		} catch (error: any) { await loadMessages(activeConversation.id); toast.error('La régénération a échoué', { description: error?.response?.data?.message ?? error?.message }); }
 		finally { sending = false; }
 	}
 	async function sendMessage() {
@@ -195,32 +226,11 @@
 		updateConversation(conversationId, (item) => ({ ...item, title: item.messages.length === 0 ? text.slice(0, 48) + (text.length > 48 ? '…' : '') : item.title, messages: [...item.messages, { id: temporaryUserId, role: 'user', content: text, createdAt: Date.now(), status: 'completed' }, { id: temporaryId, role: 'assistant', content: '', createdAt: Date.now(), status: 'pending' }] }));
 		try {
 			const response = await api.post(`/ai/conversations/${conversationId}/messages/stream`, { role: 'user', content: text, provider_id: providerId, model_id: modelId }, { adapter: 'fetch', responseType: 'stream' });
-			const reader = response.data.getReader();
-			const decoder = new TextDecoder();
-			let buffer = '';
 			let streamedText = '';
-			let completed = false;
-			while (true) {
-				const { value, done } = await reader.read();
-				if (done) break;
-				buffer += decoder.decode(value, { stream: true });
-				const lines = buffer.split('\n');
-				buffer = lines.pop() ?? '';
-				for (const line of lines) {
-					if (!line.startsWith('data:')) continue;
-					let event: any;
-					try { event = JSON.parse(line.slice(5).trim()); } catch { continue; }
-					if (event.type === 'delta' && typeof event.text === 'string') {
-						streamedText += event.text;
-						updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => message.id === temporaryId ? { ...message, content: streamedText } : message) }));
-					} else if (event.type === 'error') {
-						throw new Error(event.message || 'La génération a échoué.');
-					} else if (event.type === 'done') {
-						completed = true;
-					}
-				}
-			}
-			if (!completed) throw new Error('Le flux de génération a été interrompu.');
+			await consumeAiStream(response, (delta) => {
+				streamedText += delta;
+				updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => message.id === temporaryId ? { ...message, content: streamedText } : message) }));
+			});
 			await loadMessages(conversationId);
 			const current = conversations.find((item) => item.id === conversationId);
 			if (current?.title === 'Nouvelle discussion') {
