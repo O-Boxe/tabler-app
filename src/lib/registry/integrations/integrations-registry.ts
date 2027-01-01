@@ -1,5 +1,6 @@
 import { createTypeRegistry } from '../registry';
 import type { Integration } from './integration-type';
+import GeminiApiSettings from './gemini-api/gemini-api-settings.svelte';
 
 export const integrations = createTypeRegistry<Integration>();
 
@@ -12,5 +13,14 @@ export function registerIntegration(integration: Integration) {
  * Les modules peuvent également appeler registerIntegration() directement.
  */
 export function registerIntegrations() {
-	// Les intégrations sont enregistrées ici au fur et à mesure de leur ajout.
+	registerIntegration({
+		type: 'gemini-api',
+		name: 'Google Gemini',
+		logo: '/integrations/gemini.svg',
+		description: 'Configurez votre clé API Google Gemini et le modèle utilisé par Tabler.',
+		component: GeminiApiSettings,
+		async onLoad() {
+			// Le composant charge sa configuration lorsqu'il est monté.
+		}
+	});
 }
