@@ -202,11 +202,11 @@
 		const temporaryId = `regenerate-${Date.now()}`;
 		updateConversation(conversationId, (item) => ({ ...item, messages: [...item.messages, { id: temporaryId, role: 'assistant', content: '', createdAt: Date.now(), status: 'pending', parentId: parent.id }] }));
 		try {
-			const response = await api.post(`/ai/conversations/${conversationId}/messages/${message.id}/regenerate/stream`, { role: 'user', content: parent.content, provider_id: selectedProvider, model_id: selectedModel }, { adapter: 'fetch', responseType: 'stream' });
+			const response = await api.post(`/ai/conversations/${conversationId}/messages/${message.id}/regenerate/stream`, { role: 'user', content: parent.content, provider_id: message.providerId ?? selectedProvider, model_id: message.modelId ?? selectedModel }, { adapter: 'fetch', responseType: 'stream' });
 			let streamedText = '';
 			await consumeAiStream(response, (delta) => { streamedText += delta; updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((entry) => entry.id === temporaryId ? { ...entry, content: streamedText } : entry) })); });
 			await loadMessages(conversationId);
-		} catch (error: any) { await loadMessages(activeConversation.id); toast.error('La régénération a échoué', { description: error?.response?.data?.message ?? error?.message }); }
+		} catch (error: any) { await loadMessages(conversationId); toast.error('La régénération a échoué', { description: error?.response?.data?.message ?? error?.message }); }
 		finally { sending = false; generatingConversationId = null; }
 	}
 	async function sendMessage() {
