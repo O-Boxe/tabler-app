@@ -318,12 +318,12 @@
 			<div class="min-w-0">
 				<h1 class="text-base font-semibold">Messagerie</h1>
 				<p class="text-xs text-muted-foreground">
-\t\t\t\t{#if selectedAccount}
-\t\t\t\t\t{selectedAccount.email} · {selectedAccount.status === 'connected' ? 'Connecté' : selectedAccount.status === 'error' ? 'Erreur de connexion' : 'En attente de synchronisation'}
-\t\t\t\t{:else}
-\t\t\t\t\tConnectez un compte email pour commencer
-\t\t\t\t{/if}
-\t\t\t</p>
+				{#if selectedAccount}
+					{selectedAccount.email} · {selectedAccount.status === 'connected' ? 'Connecté' : selectedAccount.status === 'error' ? 'Erreur de connexion' : 'En attente de synchronisation'}
+				{:else}
+					Connectez un compte email pour commencer
+				{/if}
+			</p>
 			</div>
 		</div>
 		<div class="flex items-center gap-2">
