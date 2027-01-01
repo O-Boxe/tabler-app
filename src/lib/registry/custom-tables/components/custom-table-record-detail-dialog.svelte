@@ -5,6 +5,7 @@
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { del, get, post, put } from '#lib/api.js';
 	import type { CustomTable } from '../custom-table-type';
 	import RecordViewLayoutEditor from './record-view-layout-editor.svelte';
@@ -159,11 +160,21 @@
 						<Tabs.Content value={tab.id} class="mt-0 space-y-4">
 							{#if tab.group === 'general'}
 								<div class="flex flex-wrap items-center gap-2 border-b pb-3">
-									<DropdownViewSelector
-										views={views}
-										value={activeViewUuid}
-										onChange={(value) => { activeViewUuid = value; editing = false; }}
-									/>
+									<DropdownMenu.Root>
+										<DropdownMenu.Trigger>
+											{#snippet child({ props })}
+												<Button {...props} variant="outline" size="sm" class="min-w-40 justify-between">
+													<span class="truncate">{activeView?.name ?? 'Vue par défaut'}</span>
+												</Button>
+											{/snippet}
+										</DropdownMenu.Trigger>
+										<DropdownMenu.Content align="start">
+											<DropdownMenu.RadioGroup value={activeViewUuid ?? DEFAULT_VIEW_VALUE} onValueChange={(value) => { activeViewUuid = value === DEFAULT_VIEW_VALUE ? null : value; editing = false; }}>
+												<DropdownMenu.RadioItem value={DEFAULT_VIEW_VALUE} closeOnSelect>Vue par défaut</DropdownMenu.RadioItem>
+												{#each views as view (view.uuid)}<DropdownMenu.RadioItem value={view.uuid} closeOnSelect>{view.name}</DropdownMenu.RadioItem>{/each}
+											</DropdownMenu.RadioGroup>
+										</DropdownMenu.Content>
+									</DropdownMenu.Root>
 									{#if !editing}
 										<Button variant="outline" size="sm" class="gap-1" onclick={beginCreateView}><Plus class="size-3" />Créer une vue</Button>
 										{#if activeView}
@@ -208,27 +219,3 @@
 	</AlertDialog.Content>
 </AlertDialog.Root>
 
-<script lang="ts" module>
-	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import { ChevronDown } from '@lucide/svelte';
-	import Button from '#lib/components/ui/button/button.svelte';
-	import type { CustomTableView } from './record-view-types';
-
-	let DropdownViewSelector = $state<any>();
-</script>
-
-{#snippet DropdownViewSelector({ views, value, onChange }: { views: CustomTableView[]; value: string | null; onChange: (value: string | null) => void })}
-	<DropdownMenu.Root>
-		<DropdownMenu.Trigger>
-			{#snippet child({ props })}
-				<Button {...props} variant="outline" size="sm" class="min-w-40 justify-between"><span class="truncate">{views.find((view) => view.uuid === value)?.name ?? 'Vue par défaut'}</span><ChevronDown class="ml-2 size-3.5 opacity-60" /></Button>
-			{/snippet}
-		</DropdownMenu.Trigger>
-		<DropdownMenu.Content align="start">
-			<DropdownMenu.RadioGroup value={value ?? '__default__'} onValueChange={(next) => onChange(next === '__default__' ? null : next)}>
-				<DropdownMenu.RadioItem value="__default__" closeOnSelect>Vue par défaut</DropdownMenu.RadioItem>
-				{#each views as view (view.uuid)}<DropdownMenu.RadioItem value={view.uuid} closeOnSelect>{view.name}</DropdownMenu.RadioItem>{/each}
-			</DropdownMenu.RadioGroup>
-		</DropdownMenu.Content>
-	</DropdownMenu.Root>
-{/snippet}
