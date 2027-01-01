@@ -638,26 +638,6 @@
 							</Message.Root>
 						{/each}
 					</Message.Group>
-								</div>
-								{/if}
-									{#if message.content}<MarkdownContent content={message.content} />{/if}
-									{#if message.generation}
-										<div class="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2 text-[10px] text-muted-foreground">
-											{#if message.generation.provider_id}<span>{message.generation.provider_id}</span>{/if}
-												{#if message.generation.model}<span>{message.generation.model}</span>{:else if message.modelId}<span>{message.modelId}</span>{/if}
-											{#if message.generation.duration_ms != null}<span>{(message.generation.duration_ms / 1000).toFixed(1)} s</span>{/if}
-											{#if message.generation.usage?.input_tokens != null}<span>{message.generation.usage.input_tokens.toLocaleString('fr-FR')} tokens entrée</span>{/if}
-											{#if message.generation.usage?.output_tokens != null}<span>{message.generation.usage.output_tokens.toLocaleString('fr-FR')} tokens sortie</span>{/if}
-											{#if message.generation.usage?.total_tokens != null}<span>{message.generation.usage.total_tokens.toLocaleString('fr-FR')} tokens total</span>{/if}
-											{#if message.generation.finish_reason}<span>Fin : {message.generation.finish_reason}</span>{/if}
-										</div>
-									{/if}
-								{:else}<div class="whitespace-pre-wrap break-words">{message.content}</div>{/if}
-							</div>
-							{#if message.role === 'assistant' && message.status === 'completed' && message.parentId}<Button variant="ghost" size="icon-sm" class="mt-1 size-7 shrink-0 text-muted-foreground" disabled={sending} aria-label="Régénérer la réponse" onclick={() => void regenerateMessage(message)}><Sparkles class="size-3.5" /></Button>{/if}
-							{#if message.role === 'user'}<div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><MessageSquare class="size-4" /></div>{/if}
-						</div>
-					{/each}
 				</div>
 			</ScrollArea.Root>
 			{#if !isAtBottom}
