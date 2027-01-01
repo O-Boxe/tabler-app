@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { get as getStore } from 'svelte/store';
 	import { goto } from '$app/navigation';
 	import { localizeHref, path } from '#lib/path.js';
 	import { Bot, Plus, MessageSquare, Trash2, Send, Sparkles, LoaderCircle, Settings2, AlertCircle, PanelLeftClose, PanelLeftOpen } from '@lucide/svelte';
@@ -8,15 +7,12 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import * as ScrollArea from '#lib/components/ui/scroll-area/index.js';
-	import { integrations } from '#lib/registry/integrations/integrations-registry';
-	import { geminiConfig, type GeminiConfig } from '#lib/registry/integrations/gemini-api/gemini-api-state';
-	import { get, post } from '#lib/api.js';
+	import { get, post, patch, del } from '#lib/api.js';
 	import MarkdownContent from '#lib/components/markdown-content.svelte';
 
-	type GeminiModel = { name: string; display_name?: string | null; description?: string | null; input_token_limit?: number | null; output_token_limit?: number | null };
-	type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; createdAt: number };
-	type ChatConversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
-	const STORAGE_KEY = 'tabler-ai-conversations-v1';
+	type ProviderModel = { id: string; name?: string | null; description?: string | null; capabilities?: string[] };
+	type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; createdAt: number; status?: string; providerId?: string | null; modelId?: string | null };
+	type ChatConversation = { id: string; title: string; updatedAt: number; providerId: string | null; modelId: string | null; messages: ChatMessage[] };
 	let conversations = $state<ChatConversation[]>([]);
 	let activeConversationId = $state<string | null>(null);
 	let prompt = $state('');
@@ -24,98 +20,175 @@
 	let checkingIntegration = $state(true);
 	let integrationEnabled = $state(false);
 	let integrationError = $state('');
-	let availableModels = $state<GeminiModel[]>([]);
+	let providers = $state<string[]>([]);
+	let selectedProvider = $state('');
+	let availableModels = $state<ProviderModel[]>([]);
 	let selectedModel = $state('');
 	let loadingModels = $state(false);
+	let loadingConversations = $state(false);
+	let loadingMessages = $state(false);
 	let sidebarOpen = $state(true);
 	let activeConversation = $derived(conversations.find((item) => item.id === activeConversationId) ?? null);
 	let activeMessages = $derived(activeConversation?.messages ?? []);
-	let canSend = $derived(integrationEnabled && !sending && prompt.trim().length > 0);
+	let canSend = $derived(integrationEnabled && !sending && !loadingConversations && prompt.trim().length > 0);
 
-	function createId() {
-		return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+	function messageText(content: any): string {
+		if (typeof content === 'string') return content;
+		if (!content || typeof content !== 'object') return '';
+		if (typeof content.error === 'string') return `Impossible de générer une réponse : ${content.error}`;
+		if (typeof content.text === 'string') return content.text;
+		const parts = Array.isArray(content) ? content : Array.isArray(content.parts) ? content.parts : [];
+		return parts.map((part: any) => typeof part === 'string' ? part : part?.text ?? '').join('');
 	}
-	function persist() {
-		if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
+	function mapConversation(item: any): ChatConversation {
+		return { id: item.uuid, title: item.title || 'Nouvelle discussion', updatedAt: item.updated_at ? new Date(item.updated_at).getTime() : Date.now(), providerId: item.provider_id ?? null, modelId: item.model_id ?? null, messages: [] };
 	}
-	function createConversation() {
-		const conversation: ChatConversation = { id: createId(), title: 'Nouvelle conversation', updatedAt: Date.now(), messages: [] };
-		conversations = [conversation, ...conversations];
-		activeConversationId = conversation.id;
-		persist();
-	}
-	function selectConversation(id: string) { activeConversationId = id; }
-	function deleteConversation(id: string) {
-		conversations = conversations.filter((item) => item.id !== id);
-		if (activeConversationId === id) activeConversationId = conversations[0]?.id ?? null;
-		persist();
+	function mapMessage(item: any): ChatMessage {
+		return { id: item.uuid, role: item.role === 'assistant' ? 'assistant' : 'user', content: messageText(item.content), createdAt: item.created_at ? new Date(item.created_at).getTime() : Date.now(), status: item.status, providerId: item.provider_id, modelId: item.model_id };
 	}
 	function updateConversation(id: string, updater: (conversation: ChatConversation) => ChatConversation) {
 		conversations = conversations.map((item) => item.id === id ? updater(item) : item);
-		persist();
+	}
+	async function loadConversations(preferredId?: string | null) {
+		loadingConversations = true;
+		try {
+			const rows = await get('/ai/conversations') as any[];
+			conversations = rows.map(mapConversation);
+			const nextId = preferredId && conversations.some((item) => item.id === preferredId) ? preferredId : conversations[0]?.id ?? null;
+			activeConversationId = nextId;
+			if (nextId) await loadMessages(nextId);
+		} catch (error: any) {
+			toast.error('Impossible de charger les discussions', { description: error?.response?.data?.message ?? error?.message });
+		} finally { loadingConversations = false; }
+	}
+	async function loadMessages(id: string) {
+		loadingMessages = true;
+		try {
+			const rows = await get(`/ai/conversations/${id}/messages?limit=100`) as any[];
+			updateConversation(id, (conversation) => ({ ...conversation, messages: rows.map(mapMessage) }));
+		} catch (error: any) {
+			toast.error('Impossible de charger les messages', { description: error?.response?.data?.message ?? error?.message });
+		} finally { loadingMessages = false; }
+	}
+	async function loadModels(providerId: string, preferredModel?: string | null) {
+		if (!providerId) { availableModels = []; selectedModel = ''; return; }
+		loadingModels = true;
+		try {
+			availableModels = await get(`/ai/providers/${encodeURIComponent(providerId)}/models`) as ProviderModel[];
+			selectedModel = preferredModel && availableModels.some((model) => model.id === preferredModel)
+				? preferredModel : availableModels[0]?.id ?? '';
+		} catch (error: any) {
+			availableModels = [];
+			selectedModel = '';
+			integrationError = error?.response?.data?.message ?? error?.message ?? 'Impossible de charger les modèles.';
+		} finally { loadingModels = false; }
 	}
 	async function checkIntegration() {
 		checkingIntegration = true;
 		integrationError = '';
 		try {
-			const integration = integrations.get('gemini-api');
-			if (!integration) {
-				integrationEnabled = false;
-				integrationError = 'L’intégration Google Gemini n’est pas enregistrée dans le registre.';
+			providers = await get('/ai/providers') as string[];
+			integrationEnabled = providers.length > 0;
+			if (!integrationEnabled) {
+				integrationError = 'Aucun fournisseur IA n’est configuré.';
 				return;
 			}
-			await integration.onLoad();
-			const config = getStore(geminiConfig) as GeminiConfig | null;
-			integrationEnabled = Boolean(config?.api_key_configured);
-			if (!integrationEnabled) {
-				integrationError = 'Aucune clé API Gemini n’est configurée.';
-			} else {
-				loadingModels = true;
-				availableModels = await get('/integrations/gemini-api/models') as GeminiModel[];
-				selectedModel = availableModels.some((model) => model.name === config?.model)
-					? (config?.model ?? '')
-					: (availableModels[0]?.name ?? '');
-				if (!selectedModel) integrationError = 'Aucun modèle compatible n’est disponible pour cette clé API.';
-			}
+			selectedProvider = providers[0];
+			await loadModels(selectedProvider);
 		} catch (error: any) {
 			integrationEnabled = false;
-			integrationError = error?.response?.data?.error ?? error?.response?.data?.message ?? 'Impossible de vérifier la configuration Gemini.';
-		} finally { checkingIntegration = false; loadingModels = false; }
+			integrationError = error?.response?.data?.message ?? error?.response?.data?.error ?? 'Impossible de charger les fournisseurs IA.';
+		} finally { checkingIntegration = false; }
+	}
+	async function createConversation() {
+		if (!selectedProvider || !selectedModel) {
+			toast.error('Sélectionnez un fournisseur et un modèle IA.');
+			return;
+		}
+		try {
+			const row = await post('/ai/conversations', { title: 'Nouvelle discussion', provider_id: selectedProvider, model_id: selectedModel });
+			const conversation = mapConversation(row);
+			conversations = [conversation, ...conversations];
+			activeConversationId = conversation.id;
+			prompt = '';
+		} catch (error: any) {
+			toast.error('Impossible de créer la discussion', { description: error?.response?.data?.message ?? error?.message });
+		}
+	}
+	async function selectConversation(id: string) {
+		activeConversationId = id;
+		const conversation = conversations.find((item) => item.id === id);
+		if (conversation?.providerId && conversation?.modelId) {
+			selectedProvider = conversation.providerId;
+			await loadModels(selectedProvider, conversation.modelId);
+		}
+		await loadMessages(id);
+	}
+	async function deleteConversation(id: string) {
+		try {
+			await del(`/ai/conversations/${id}`);
+			conversations = conversations.filter((item) => item.id !== id);
+			if (activeConversationId === id) {
+				activeConversationId = conversations[0]?.id ?? null;
+				if (activeConversationId) await selectConversation(activeConversationId);
+			}
+		} catch (error: any) {
+			toast.error('Impossible de supprimer la discussion', { description: error?.response?.data?.message ?? error?.message });
+		}
+	}
+	async function changeProvider(providerId: string) {
+		selectedProvider = providerId;
+		await loadModels(providerId);
+		if (activeConversation && selectedModel) {
+			try {
+				await patch(`/ai/conversations/${activeConversation.id}`, { provider_id: providerId, model_id: selectedModel });
+				updateConversation(activeConversation.id, (item) => ({ ...item, providerId, modelId: selectedModel }));
+			} catch (error: any) { toast.error('Impossible de modifier le modèle de la discussion', { description: error?.message }); }
+		}
+	}
+	async function changeModel(modelId: string) {
+		selectedModel = modelId;
+		if (!activeConversation) return;
+		try {
+			await patch(`/ai/conversations/${activeConversation.id}`, { provider_id: selectedProvider, model_id: modelId });
+			updateConversation(activeConversation.id, (item) => ({ ...item, providerId: selectedProvider, modelId }));
+		} catch (error: any) { toast.error('Impossible d’enregistrer le modèle', { description: error?.message }); }
 	}
 	async function sendMessage() {
 		const text = prompt.trim();
-		if (!text || !integrationEnabled || sending) return;
-		if (!activeConversation) createConversation();
-		const conversationId = activeConversationId ?? conversations[0]?.id;
-		if (!conversationId) return;
-		const userMessage: ChatMessage = { id: createId(), role: 'user', content: text, createdAt: Date.now() };
-		const assistantMessage: ChatMessage = { id: createId(), role: 'assistant', content: '', createdAt: Date.now() };
+		if (!text || !canSend) return;
+		let conversation = activeConversation;
+		if (!conversation) {
+			if (!selectedProvider || !selectedModel) return;
+			try {
+				const row = await post('/ai/conversations', { title: text.slice(0, 48) || 'Nouvelle discussion', provider_id: selectedProvider, model_id: selectedModel });
+				conversation = mapConversation(row);
+				conversations = [conversation, ...conversations];
+				activeConversationId = conversation.id;
+			} catch (error: any) {
+				toast.error('Impossible de créer la discussion', { description: error?.message });
+				return;
+			}
+		}
+		const conversationId = conversation.id;
+		const providerId = conversation.providerId ?? selectedProvider;
+		const modelId = conversation.modelId ?? selectedModel;
+		if (!providerId || !modelId) { toast.error('Sélectionnez un modèle IA.'); return; }
 		prompt = '';
 		sending = true;
-		updateConversation(conversationId, (conversation) => ({
-			...conversation,
-			title: conversation.messages.length === 0 ? text.slice(0, 48) + (text.length > 48 ? '…' : '') : conversation.title,
-			updatedAt: Date.now(),
-			messages: [...conversation.messages, userMessage, assistantMessage]
-		}));
+		const temporaryId = `pending-${Date.now()}`;
+		updateConversation(conversationId, (item) => ({ ...item, title: item.messages.length === 0 ? text.slice(0, 48) + (text.length > 48 ? '…' : '') : item.title, messages: [...item.messages, { id: temporaryId, role: 'assistant', content: '', createdAt: Date.now(), status: 'pending' }] }));
 		try {
-			const conversation = conversations.find((item) => item.id === conversationId);
-			const contents = (conversation?.messages ?? [])
-				.filter((message) => message.content.trim().length > 0 && message.id !== assistantMessage.id)
-				.map((message) => ({ role: message.role === 'assistant' ? 'model' : 'user', parts: [{ text: message.content }] }));
-			const response = await post('/integrations/gemini-api/generate', { contents, model: selectedModel });
-			const answer = response?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? '').join('') ?? '';
-			if (!answer) throw new Error('Gemini n’a retourné aucune réponse.');
-			updateConversation(conversationId, (current) => ({
-				...current, updatedAt: Date.now(),
-				messages: current.messages.map((message) => message.id === assistantMessage.id ? { ...message, content: answer } : message)
-			}));
+			await post(`/ai/conversations/${conversationId}/messages`, { role: 'user', content: text, provider_id: providerId, model_id: modelId });
+			await loadMessages(conversationId);
+			const current = conversations.find((item) => item.id === conversationId);
+			if (current?.title === 'Nouvelle discussion') {
+				await patch(`/ai/conversations/${conversationId}`, { title: text.slice(0, 48) + (text.length > 48 ? '…' : '') });
+				updateConversation(conversationId, (item) => ({ ...item, title: text.slice(0, 48) + (text.length > 48 ? '…' : '') }));
+			}
 		} catch (error: any) {
-			const message = error?.response?.data?.error ?? error?.response?.data?.message ?? error?.message ?? 'Une erreur est survenue pendant la génération.';
-			updateConversation(conversationId, (current) => ({
-				...current, updatedAt: Date.now(),
-				messages: current.messages.map((item) => item.id === assistantMessage.id ? { ...item, content: `Impossible de générer une réponse : ${message}` } : item)
-			}));
+			await loadMessages(conversationId);
+			const message = error?.response?.data?.message ?? error?.response?.data?.error ?? error?.message ?? 'Une erreur est survenue pendant la génération.';
 			toast.error('La réponse IA a échoué', { description: message });
 		} finally { sending = false; }
 	}
@@ -123,12 +196,10 @@
 		if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendMessage(); }
 	}
 	onMount(() => {
-		try {
-			const saved = localStorage.getItem(STORAGE_KEY);
-			if (saved) { const parsed = JSON.parse(saved); if (Array.isArray(parsed)) conversations = parsed; }
-		} catch { localStorage.removeItem(STORAGE_KEY); }
-		activeConversationId = conversations[0]?.id ?? null;
-		void checkIntegration();
+		void (async () => {
+			await checkIntegration();
+			await loadConversations();
+		})();
 	});
 </script>
 
@@ -144,7 +215,7 @@
 				<div class="flex items-center gap-2 text-sm font-semibold"><Sparkles class="size-4 text-primary" /> Assistant IA</div>
 				<Button variant="ghost" size="icon-sm" class="size-8" aria-label="Masquer l’historique" onclick={() => sidebarOpen = false}><PanelLeftClose class="size-4" /></Button>
 			</div>
-			<div class="p-3"><Button class="w-full justify-start gap-2" variant="outline" onclick={createConversation}><Plus class="size-4" /> Nouvelle conversation</Button></div>
+			<div class="p-3"><Button class="w-full justify-start gap-2" variant="outline" onclick={() => void createConversation()}><Plus class="size-4" /> Nouvelle conversation</Button></div>
 			<ScrollArea.Root class="min-h-0 flex-1 px-2">
 				<div class="space-y-1 pb-3">
 					{#if conversations.length === 0}
@@ -152,10 +223,10 @@
 					{:else}
 						{#each conversations as conversation (conversation.id)}
 							<div class="group flex items-center gap-1">
-								<button class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors hover:bg-muted {activeConversationId === conversation.id ? 'bg-muted font-medium' : ''}" onclick={() => selectConversation(conversation.id)}>
+								<button class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors hover:bg-muted {activeConversationId === conversation.id ? 'bg-muted font-medium' : ''}" onclick={() => void selectConversation(conversation.id)}>
 									<MessageSquare class="size-4 shrink-0 text-muted-foreground" /><span class="truncate">{conversation.title}</span>
 								</button>
-								<Button variant="ghost" size="icon-sm" class="size-7 shrink-0 opacity-0 group-hover:opacity-100" aria-label="Supprimer la conversation" onclick={() => deleteConversation(conversation.id)}><Trash2 class="size-3.5" /></Button>
+								<Button variant="ghost" size="icon-sm" class="size-7 shrink-0 opacity-0 group-hover:opacity-100" aria-label="Supprimer la conversation" onclick={() => void deleteConversation(conversation.id)}><Trash2 class="size-3.5" /></Button>
 							</div>
 						{/each}
 					{/if}
@@ -172,12 +243,13 @@
 				<div class="flex items-center gap-2"><div class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Bot class="size-4" /></div><div><p class="text-sm font-semibold leading-tight">Assistant IA</p><p class="text-xs text-muted-foreground">Votre assistant dans Tabler</p></div></div>
 			</div>
 			<div class="flex items-center gap-3">
+				{#if integrationEnabled && providers.length > 0}<label class="flex items-center gap-2 text-xs text-muted-foreground"><span class="hidden sm:inline">Fournisseur</span><select value={selectedProvider} onchange={(event) => void changeProvider(event.currentTarget.value)} disabled={sending} aria-label="Choisir le fournisseur IA" class="h-9 max-w-40 rounded-md border bg-background px-2.5 text-xs font-medium text-foreground"><option value="" disabled>Sélectionner</option>{#each providers as provider}<option value={provider}>{provider}</option>{/each}</select></label>{/if}
 				{#if integrationEnabled && availableModels.length > 0}
 					<label class="flex items-center gap-2 text-xs text-muted-foreground">
 						<span class="hidden sm:inline">Modèle</span>
-						<select bind:value={selectedModel} disabled={loadingModels || sending} aria-label="Choisir le modèle IA" class="h-9 max-w-52 rounded-md border bg-background px-2.5 text-xs font-medium text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
-							{#each availableModels as model (model.name)}
-								<option value={model.name}>{model.display_name || model.name}</option>
+						<select bind:value={selectedModel} onchange={(event) => void changeModel(event.currentTarget.value)} disabled={loadingModels || sending} aria-label="Choisir le modèle IA" class="h-9 max-w-52 rounded-md border bg-background px-2.5 text-xs font-medium text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
+							{#each availableModels as model (model.id)}
+								<option value={model.id}>{model.name || model.id}</option>
 							{/each}
 						</select>
 					</label>
@@ -185,7 +257,7 @@
 				{#if checkingIntegration}
 					<span class="flex items-center gap-1.5 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> Vérification…</span>
 				{:else if integrationEnabled}
-					<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400"><span class="size-1.5 rounded-full bg-emerald-500"></span> Gemini</span>
+					<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400"><span class="size-1.5 rounded-full bg-emerald-500"></span> IA connectée</span>
 				{:else}
 					<span class="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"><span class="size-1.5 rounded-full bg-muted-foreground"></span> IA désactivée</span>
 				{/if}
@@ -199,7 +271,7 @@
 				<div class="flex w-full max-w-md flex-col items-center text-center">
 					<div class="mb-5 flex size-16 items-center justify-center rounded-2xl bg-muted"><Bot class="size-8 text-muted-foreground" /></div>
 					<h1 class="text-xl font-semibold tracking-tight">Assistant IA désactivé</h1>
-					<p class="mt-2 text-sm leading-relaxed text-muted-foreground">Pour utiliser le chat, vous devez activer et configurer au moins une intégration IA. Rendez-vous dans les intégrations pour ajouter votre clé API Google Gemini.</p>
+					<p class="mt-2 text-sm leading-relaxed text-muted-foreground">Pour utiliser le chat, configurez au moins un fournisseur IA dans les intégrations.</p>
 					{#if integrationError}<p class="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground"><AlertCircle class="size-3.5" /> {integrationError}</p>{/if}
 					<Button class="mt-6 gap-2" onclick={() => goto(localizeHref(`${path.home}/integrations`))}><Settings2 class="size-4" /> Configurer une intégration IA</Button>
 				</div>
@@ -211,7 +283,7 @@
 				<p class="mt-2 text-sm text-muted-foreground">Posez une question ou demandez de l’aide sur votre activité.</p>
 				<div class="mt-8 w-full max-w-2xl"><div class="rounded-2xl border bg-card p-2 shadow-sm">
 					<Textarea bind:value={prompt} onkeydown={handleComposerKeydown} placeholder="Écrivez votre message…" class="max-h-48 min-h-24 resize-none border-0 shadow-none focus-visible:ring-0" />
-					<div class="flex items-center justify-between px-2 pb-1"><span class="text-xs text-muted-foreground">Entrée pour envoyer · Maj + Entrée pour un saut de ligne</span><Button size="icon" class="size-9 rounded-xl" disabled={!canSend} onclick={sendMessage} aria-label="Envoyer"><Send class="size-4" /></Button></div>
+					<div class="flex items-center justify-between px-2 pb-1"><span class="text-xs text-muted-foreground">Entrée pour envoyer · Maj + Entrée pour un saut de ligne</span><Button size="icon" class="size-9 rounded-xl" disabled={!canSend} onclick={() => void sendMessage()} aria-label="Envoyer"><Send class="size-4" /></Button></div>
 				</div></div>
 			</div>
 		{:else}
