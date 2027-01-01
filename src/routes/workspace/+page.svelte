@@ -398,7 +398,7 @@
 		</aside>
 	{/if}
 
-	<main class="flex min-w-0 flex-1 flex-col">
+	<main class="relative flex min-w-0 flex-1 flex-col">
 		<header class="flex h-14 shrink-0 items-center justify-between border-b px-4">
 			<div class="flex items-center gap-2">
 				{#if !sidebarOpen}<Button variant="ghost" size="icon-sm" class="size-8" aria-label="Afficher l’historique" onclick={() => sidebarOpen = true}><PanelLeftOpen class="size-4" /></Button>{/if}
