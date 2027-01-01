@@ -17,6 +17,7 @@
 	let activeConversationId = $state<string | null>(null);
 	let prompt = $state('');
 	let sending = $state(false);
+	let generatingConversationId = $state<string | null>(null);
 	let checkingIntegration = $state(true);
 	let integrationEnabled = $state(false);
 	let integrationError = $state('');
@@ -187,8 +188,8 @@
 		} catch (error: any) { toast.error('Impossible d’enregistrer le modèle', { description: error?.message }); }
 	}
 	async function cancelGeneration() {
-		if (!activeConversationId || !sending) return;
-		try { await post(`/ai/conversations/${activeConversationId}/cancel`, {}); await loadMessages(activeConversationId); toast.info('Annulation demandée.'); }
+		if (!generatingConversationId || !sending) return;
+		try { await post(`/ai/conversations/${generatingConversationId}/cancel`, {}); await loadMessages(generatingConversationId); toast.info('Annulation demandée.'); }
 		catch (error: any) { toast.error('Impossible d’annuler la génération', { description: error?.response?.data?.message ?? error?.message }); }
 	}
 	async function regenerateMessage(message: ChatMessage) {
@@ -196,6 +197,7 @@
 		const parent = activeMessages.find((item) => item.id === message.parentId);
 		if (!parent) { toast.error('Message utilisateur d’origine introuvable.'); return; }
 		sending = true;
+		generatingConversationId = activeConversation.id;
 		const temporaryId = `regenerate-${Date.now()}`;
 		updateConversation(activeConversation.id, (item) => ({ ...item, messages: [...item.messages, { id: temporaryId, role: 'assistant', content: '', createdAt: Date.now(), status: 'pending', parentId: parent.id }] }));
 		try {
@@ -204,7 +206,7 @@
 			await consumeAiStream(response, (delta) => { streamedText += delta; updateConversation(activeConversation.id, (item) => ({ ...item, messages: item.messages.map((entry) => entry.id === temporaryId ? { ...entry, content: streamedText } : entry) })); });
 			await loadMessages(activeConversation.id);
 		} catch (error: any) { await loadMessages(activeConversation.id); toast.error('La régénération a échoué', { description: error?.response?.data?.message ?? error?.message }); }
-		finally { sending = false; }
+		finally { sending = false; generatingConversationId = null; }
 	}
 	async function sendMessage() {
 		const text = prompt.trim();
@@ -228,6 +230,7 @@
 		if (!providerId || !modelId) { toast.error('Sélectionnez un modèle IA.'); return; }
 		prompt = '';
 		sending = true;
+		generatingConversationId = conversationId;
 		const temporaryId = `pending-${Date.now()}`;
 		const temporaryUserId = `pending-user-${Date.now()}`;
 		updateConversation(conversationId, (item) => ({ ...item, title: item.messages.length === 0 ? text.slice(0, 48) + (text.length > 48 ? '…' : '') : item.title, messages: [...item.messages, { id: temporaryUserId, role: 'user', content: text, createdAt: Date.now(), status: 'completed' }, { id: temporaryId, role: 'assistant', content: '', createdAt: Date.now(), status: 'pending' }] }));
@@ -248,7 +251,7 @@
 			await loadMessages(conversationId);
 			const message = error?.response?.data?.message ?? error?.response?.data?.error ?? error?.message ?? 'Une erreur est survenue pendant la génération.';
 			toast.error('La réponse IA a échoué', { description: message });
-		} finally { sending = false; }
+		} finally { sending = false; generatingConversationId = null; }
 	}
 	function handleComposerKeydown(event: KeyboardEvent) {
 		if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendMessage(); }
