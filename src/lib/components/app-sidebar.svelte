@@ -39,6 +39,11 @@
 						url: localizeHref(`${path.home}/navigation`)
 					},
 					{
+						icon: Package,
+						title: 'Modules',
+						url: localizeHref(`${path.home}/modules`)
+					},
+					{
 						icon: DoorOpen,
 						title: 'Accès au portail',
 						url: localizeHref(`${path.home}/portal-access`)
@@ -52,6 +57,11 @@
 						icon: Plug,
 						title: 'Intégrations',
 						url: localizeHref(`${path.home}/integrations`)
+					},
+					{
+						icon: FileTextSparkles,
+						title: 'Template Pdf',
+						url: localizeHref(`${path.home}/pdf`)
 					}
 				]
 			}
