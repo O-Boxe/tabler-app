@@ -532,6 +532,7 @@
 											{#if message.generation.duration_ms != null}<span>{(message.generation.duration_ms / 1000).toFixed(1)} s</span>{/if}
 											{#if message.generation.usage?.input_tokens != null}<span>{message.generation.usage.input_tokens.toLocaleString('fr-FR')} tokens entrée</span>{/if}
 											{#if message.generation.usage?.output_tokens != null}<span>{message.generation.usage.output_tokens.toLocaleString('fr-FR')} tokens sortie</span>{/if}
+											{#if message.generation.usage?.total_tokens != null}<span>{message.generation.usage.total_tokens.toLocaleString('fr-FR')} tokens total</span>{/if}
 											{#if message.generation.finish_reason}<span>Fin : {message.generation.finish_reason}</span>{/if}
 										</div>
 									{/if}
