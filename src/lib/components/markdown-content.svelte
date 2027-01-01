@@ -1,11 +1,14 @@
 <script lang="ts">
+	import InlineCitation from '#lib/components/ai/inline-citation.svelte';
 	let { content = '', openTable = (_id: string) => {}, openRecord = (_tableId: string, _recordId: string) => {} }: { content: string; openTable?: (id: string) => void; openRecord?: (tableId: string, recordId: string) => void } = $props();
 
 	function escapeHtml(value: string): string {
 		return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 	}
 
-	function inlineMarkdown(value: string): string {
+	interface CitationData { kind: 'table' | 'record'; tableId: string; recordId?: string; label: string; }
+
+	function inlineMarkdown(value: string, citations: CitationData[]): string {
 		const code: string[] = [];
 		let html = escapeHtml(value).replace(/`([^`]+)`/g, (_match, text: string) => {
 			const index = code.push(text) - 1;
@@ -19,15 +22,16 @@
 			.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
 			.replace(/(^|_)_([^_\n]+)_(?=$|_)/g, '$1<em>$2</em>')
 			.replace(/  \n/g, '<br>');
-		html = html.replace(/\[\[tabler:(table|record):([^|\]]+)\|([^\]]+)\]\]/g, (_match, kind: string, ids: string, label: string) => {
+		html = html.replace(/\\[\\[tabler:(table|record):([^|\\]]+)\\|([^\\]]+)\\]\\]/g, (_match, kind: 'table' | 'record', ids: string, label: string) => {
 			const parts = kind === 'record' ? ids.split(':') : [ids];
 			if (!parts[0] || (kind === 'record' && !parts[1])) return _match;
-			const tableId = escapeHtml(parts[0]);
-			const recordAttr = kind === 'record' ? ' data-record-id="' + escapeHtml(parts[1]) + '"' : '';
-			const safeLabel = escapeHtml(label);
-			const kindLabel = kind === 'record' ? 'Enregistrement' : 'Table';
-			const identity = kind === 'record' ? 'ID : ' + escapeHtml(parts[1]) : 'UUID : ' + tableId;
-			return '<span class="tabler-citation" data-kind="' + kind + '" data-table-uuid="' + tableId + '"' + recordAttr + '><button type="button" class="tabler-citation-trigger">' + safeLabel + '</button><span class="tabler-citation-preview"><span class="tabler-citation-kind">' + kindLabel + '</span><strong>' + safeLabel + '</strong><span class="tabler-citation-id">' + identity + '</span><span class="tabler-citation-hint">Cliquer pour ouvrir</span></span></span>';
+			const index = citations.push({
+				kind,
+				tableId: parts[0],
+				recordId: kind === 'record' ? parts[1] : undefined,
+				label
+			}) - 1;
+			return `@@TABLER_CITATION_${index}@@`;
 		});
 		return html.replace(/@@INLINE_CODE_(\d+)@@/g, (_match, index: string) => `<code>${code[Number(index)]}</code>`);
 	}
@@ -46,7 +50,7 @@
 		return line.trim().startsWith('|') && line.trim().endsWith('|');
 	}
 
-	function renderMarkdown(source: string): string {
+	function renderMarkdown(source: string, citations: CitationData[] = []): string {
 		const lines = source.replace(/\r\n?/g, '\n').split('\n');
 		const output: string[] = [];
 		let paragraph: string[] = [];
@@ -57,7 +61,7 @@
 
 		const flushParagraph = () => {
 			if (paragraph.length) {
-				output.push(`<p>${paragraph.map(inlineMarkdown).join('<br>')}</p>`);
+				output.push(`<p>${paragraph.map((line) => inlineMarkdown(line, citations)).join('<br>')}</p>`);
 				paragraph = [];
 			}
 		};
@@ -66,7 +70,7 @@
 		};
 		const flushQuote = () => {
 			if (quote.length) {
-				output.push(`<blockquote>${renderMarkdown(quote.join('\n'))}</blockquote>`);
+				output.push(`<blockquote>${renderMarkdown(quote.join('\n'), citations)}</blockquote>`);
 				quote = [];
 			}
 		};
@@ -103,7 +107,7 @@
 				index += 1;
 				const rows: string[][] = [];
 				while (index + 1 < lines.length && isTableRow(lines[index + 1])) rows.push(cells(lines[++index]));
-				output.push(`<div class="table-wrap"><table><thead><tr>${headers.map((cell) => `<th>${inlineMarkdown(cell)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${headers.map((_cell, cellIndex) => `<td>${inlineMarkdown(row[cellIndex] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+				output.push(`<div class="table-wrap"><table><thead><tr>${headers.map((cell) => `<th>${inlineMarkdown(cell, citations)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${headers.map((_cell, cellIndex) => `<td>${inlineMarkdown(row[cellIndex] ?? '', citations)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
 				continue;
 			}
 
@@ -111,7 +115,7 @@
 			if (heading) {
 				flushParagraph(); flushList(); flushQuote();
 				const level = heading[1].length;
-				output.push(`<h${level}>${inlineMarkdown(heading[2])}</h${level}>`);
+				output.push(`<h${level}>${inlineMarkdown(heading[2], citations)}</h${level}>`);
 				continue;
 			}
 			if (/^(---+|\*\*\*+|___+)$/.test(trimmed)) {
@@ -129,7 +133,7 @@
 				flushParagraph();
 				const nextType = unordered ? 'ul' : 'ol';
 				if (listType !== nextType) { flushList(); listType = nextType; output.push(`<${listType}>`); }
-				output.push(`<li>${inlineMarkdown((unordered ?? ordered)![1])}</li>`);
+				output.push(`<li>${inlineMarkdown((unordered ?? ordered)![1], citations)}</li>`);
 				continue;
 			}
 			flushList();
@@ -139,19 +143,34 @@
 		return output.join('');
 	}
 
-	let html = $derived(renderMarkdown(content));
+	let parsed = $derived.by(() => {
+		const citations: CitationData[] = [];
+		return { html: renderMarkdown(content, citations), citations };
+	});
+	let parts = $derived(parsed.html.split(/(@@TABLER_CITATION_\\d+@@)/g));
+
+	function openCitation(citation: CitationData) {
+		if (citation.kind === 'record' && citation.recordId) openRecord(citation.tableId, citation.recordId);
+		else if (citation.kind === 'table') openTable(citation.tableId);
+	}
 </script>
 
-<div class="markdown-content" onclick={handleCitationClick}>{@html html}</div>
+<div class="markdown-content">
+	{#each parts as part, index (index)}
+		{#if part.startsWith('@@TABLER_CITATION_') && part.endsWith('@@')}
+			{@const citationIndex = Number(part.slice('@@TABLER_CITATION_'.length, -2))}
+			{@const citation = parsed.citations[citationIndex]}
+			{#if citation}
+				<InlineCitation {...citation} onOpen={() => openCitation(citation)} />
+			{/if}
+		{:else}
+			{@html part}
+		{/if}
+	{/each}
+</div>
 
 <style>
 	.markdown-content { min-width: 0; overflow-wrap: anywhere; line-height: 1.75; }
-	.markdown-content :global(.tabler-citation) { position: relative; display: inline; white-space: nowrap; }
-	.markdown-content :global(.tabler-citation-trigger) { display: inline-flex; border: 1px solid hsl(var(--border)); border-radius: .35rem; background: hsl(var(--muted) / .55); padding: .05rem .38rem; color: hsl(var(--primary)); font-size: .88em; font-weight: 550; cursor: pointer; }
-	.markdown-content :global(.tabler-citation-preview) { position: absolute; z-index: 40; left: 0; bottom: calc(100% + .45rem); display: none; width: 16rem; white-space: normal; border: 1px solid hsl(var(--border)); border-radius: .65rem; background: hsl(var(--popover)) !important; padding: .75rem; color: hsl(var(--popover-foreground)); box-shadow: 0 8px 24px hsl(0 0% 0% / .18); line-height: 1.4; opacity: 1; isolation: isolate; backdrop-filter: none; }
-	.markdown-content :global(.tabler-citation:hover .tabler-citation-preview), .markdown-content :global(.tabler-citation:focus-within .tabler-citation-preview) { display: grid; gap: .3rem; }
-	.markdown-content :global(.tabler-citation-kind), .markdown-content :global(.tabler-citation-hint), .markdown-content :global(.tabler-citation-id) { color: hsl(var(--muted-foreground)); font-size: .72rem; }
-	.markdown-content :global(.tabler-citation-id) { overflow-wrap: anywhere; font-family: monospace; }
 	.markdown-content :global(p) { margin: 0.65rem 0; }
 	.markdown-content :global(p:first-child) { margin-top: 0; }
 	.markdown-content :global(p:last-child) { margin-bottom: 0; }
