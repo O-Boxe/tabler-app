@@ -9,8 +9,7 @@
 	let { name, arguments: args = {}, result, error, status = 'completed' }: {
 		name: string; arguments?: unknown; result?: unknown; error?: string | null; status?: string;
 	} = $props();
-	let open = $state(status === 'running' || status === 'failed');
-	$effect(() => { if (status === 'running' || status === 'failed') open = true; });
+	let open = $state(false);
 	const format = (value: unknown) => {
 		try { return typeof value === 'string' ? value : JSON.stringify(value ?? {}, null, 2); } catch { return String(value); }
 	};
@@ -18,7 +17,7 @@
 
 <Trace.Root class="w-full">
 	<Trace.Collapsible bind:open>
-		<Trace.CollapsibleTrigger>
+		<Trace.CollapsibleTrigger class="sticky top-0 z-20 w-full rounded-md bg-background/95 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
 			<Trace.Line status={status === 'running' ? 'running' : status === 'failed' ? 'error' : undefined}>
 				<Trace.Icon>
 					{#if status === 'running'}<LoaderCircleIcon class="animate-spin" />{:else if status === 'failed'}<CircleAlertIcon />{:else}<CheckIcon />{/if}
