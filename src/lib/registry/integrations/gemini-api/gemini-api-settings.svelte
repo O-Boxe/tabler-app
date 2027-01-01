@@ -4,7 +4,7 @@
 	import { geminiConfig } from './gemini-api-state';
 	import { toast } from 'svelte-sonner';
 	import { Eye, EyeOff, KeyRound, LoaderCircle, Save, ShieldCheck, Sparkles, Zap } from '@lucide/svelte';
-	import { get, post, put } from '#lib/api.js';
+	import { post, put } from '#lib/api.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
@@ -20,12 +20,12 @@
 	let configured = $state(false);
 	let maskedApiKey = $state('');
 	let model = $state('gemini-2.5-flash');
+	let initialModel = 'gemini-2.5-flash';
 	let showApiKey = $state(false);
 	let loading = $state(true);
 	let saving = $state(false);
 	let testing = $state(false);
 	let hasChanges = $derived(apiKey.trim().length > 0 || model !== initialModel);
-	let initialModel = 'gemini-2.5-flash';
 
 	function errorMessage(error: any) {
 		return error?.response?.data?.error ?? error?.response?.data?.message ?? 'Une erreur est survenue.';
