@@ -150,13 +150,20 @@
 	const transformationOptions = $derived(boundField?.transformations ?? []);
 	const triggerLabel = $derived(typeof value === 'string' ? resolveLabel(rawBinding || value) : 'Sélectionner un champ…');
 
-	function updateTransformation(name: string, args = '') {
+	function updateTransformation(name: string, args?: string) {
 		if (!rawBinding) return;
-		onChange(name ? `${rawBinding}>${name}:${args}` : rawBinding);
+		if (!name) { onChange(rawBinding); return; }
+		const definition = transformationOptions.find((option) => option.name === name);
+		const initialArgs = args ?? (definition?.arguments ?? []).map((argument) => argument.options?.[0]?.value ?? '').join('|');
+		onChange(`${rawBinding}>${name}:${initialArgs}`);
 	}
-
-	function updateTransformationArgs(args: string) {
-		if (transformationName) updateTransformation(transformationName, args);
+	function updateTransformationArgument(index: number, nextValue: string) {
+		const definition = transformationOptions.find((option) => option.name === transformationName);
+		if (!definition) return;
+		const args = transformationArgs ? transformationArgs.split('|') : [];
+		args[index] = nextValue;
+		while (args.length < definition.arguments.length) args.push('');
+		updateTransformation(transformationName, args.slice(0, definition.arguments.length).join('|'));
 	}
 
 	let expanded = $state(true);
@@ -257,18 +264,20 @@
 				</select>
 			</div>
 			{#if transformationName}
-				<div class="space-y-1">
-					<label class="text-[11px] font-medium text-muted-foreground">Paramètres (séparés par |)</label>
-					<Input
-						value={transformationArgs}
-						class="h-8 text-xs"
-						placeholder={transformationName === 'date-format' ? 'dd/mm/yyyy' : transformationName === 'bool-to-text' ? '"Payé"|"Non payé"' : '2'}
-						oninput={(event) => updateTransformationArgs(event.currentTarget.value)}
-					/>
-				</div>
-				<p class="sm:col-span-2 text-[11px] text-muted-foreground">
-					{transformationOptions.find((option) => option.name === transformationName)?.description}
-				</p>
+				{@const definition = transformationOptions.find((option) => option.name === transformationName)}
+				{#each definition?.arguments ?? [] as argument, index (argument.name)}
+					<div class="space-y-1">
+						<label class="text-[11px] font-medium text-muted-foreground">{argument.label}</label>
+						{#if argument.options && argument.options.length > 0}
+							<select class="h-8 w-full rounded-md border bg-background px-2 text-xs" value={transformationArgs.split('|')[index] ?? ''} onchange={(event) => updateTransformationArgument(index, event.currentTarget.value)}>
+								{#each argument.options as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
+							</select>
+						{:else}
+							<Input value={transformationArgs.split('|')[index] ?? ''} class="h-8 text-xs" oninput={(event) => updateTransformationArgument(index, event.currentTarget.value)} />
+						{/if}
+					</div>
+				{/each}
+				<p class="sm:col-span-2 text-[11px] text-muted-foreground">{definition?.description}</p>
 			{/if}
 		</div>
 	{/if}

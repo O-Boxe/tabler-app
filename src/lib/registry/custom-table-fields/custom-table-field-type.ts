@@ -21,7 +21,7 @@ export interface FieldTransformationDefinition {
 	name: string;
 	label: string;
 	description: string;
-	arguments: { name: string; label: string; required: boolean }[];
+	arguments: { name: string; label: string; required: boolean; options?: { label: string; value: string }[] }[];
 }
 
 export interface CustomTableField {
