@@ -17,11 +17,19 @@ export interface FieldInsertOption {
 	value: string;
 }
 
+export interface FieldTransformationDefinition {
+	name: string;
+	label: string;
+	description: string;
+	arguments: { name: string; label: string; required: boolean }[];
+}
+
 export interface CustomTableField {
 	uuid: string;
 	name: string;
 	normalized_name: string;
 	field_type: string;
+	transformations?: FieldTransformationDefinition[];
 	props?: Record<string, unknown> | null;
 	is_required?: boolean;
 	is_unique?: boolean;
