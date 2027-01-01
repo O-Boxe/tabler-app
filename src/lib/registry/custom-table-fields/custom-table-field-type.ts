@@ -24,13 +24,6 @@ export interface FieldTransformationDefinition {
 	arguments: { name: string; label: string; required: boolean }[];
 }
 
-export interface FieldTransformationDefinition {
-	name: string;
-	label: string;
-	description: string;
-	arguments: { name: string; label: string; required: boolean }[];
-}
-
 export interface CustomTableField {
 	uuid: string;
 	name: string;
