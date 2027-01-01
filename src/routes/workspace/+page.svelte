@@ -170,7 +170,7 @@
 			return;
 		}
 		try {
-			const row = await post('/ai/conversations', { title: 'Nouvelle discussion', provider_id: selectedProvider, model_id: selectedModel, system_instruction: systemInstruction || null, generation_config: generationConfig });
+			const row = await post('/ai/conversations', { title: 'Nouvelle discussion', provider_id: selectedProvider, model_id: selectedModel, system_instruction: systemInstruction.trim() ? { parts: [{ text: systemInstruction }] } : null, generation_config: generationConfig });
 			const conversation = mapConversation(row);
 			conversations = [conversation, ...conversations];
 			activeConversationId = conversation.id;
@@ -224,8 +224,8 @@
 		if (!activeConversation || savingSettings || sending) return;
 		savingSettings = true;
 		try {
-			const updated = await patch(`/ai/conversations/${activeConversation.id}`, {
-				system_instruction: systemInstruction.trim() ? systemInstruction : null,
+			await patch(`/ai/conversations/${activeConversation.id}`, {
+				system_instruction: systemInstruction.trim() ? { parts: [{ text: systemInstruction }] } : null,
 				generation_config: generationConfig
 			});
 			updateConversation(activeConversation.id, (item) => ({ ...item, systemInstruction, generationConfig: { ...generationConfig } }));
@@ -258,7 +258,6 @@
 		updateConversation(conversationId, (item) => ({ ...item, messages: [...item.messages, { id: temporaryId, role: 'assistant', content: '', createdAt: Date.now(), status: 'pending', parentId: parent.id }] }));
 		try {
 			const response = await api.post(`/ai/conversations/${conversationId}/messages/${message.id}/regenerate/stream`, { role: 'user', content: parent.content, provider_id: message.providerId ?? selectedProvider, model_id: message.modelId ?? selectedModel }, { adapter: 'fetch', responseType: 'stream' });
-			let streamedText = '';
 			await consumeAiStream(response, (event) => applyStreamEvent(conversationId, temporaryId, event));
 			await loadMessages(conversationId);
 		} catch (error: any) { await loadMessages(conversationId); toast.error('La régénération a échoué', { description: error?.response?.data?.message ?? error?.message }); }
@@ -292,7 +291,6 @@
 		updateConversation(conversationId, (item) => ({ ...item, title: item.messages.length === 0 ? text.slice(0, 48) + (text.length > 48 ? '…' : '') : item.title, messages: [...item.messages, { id: temporaryUserId, role: 'user', content: text, createdAt: Date.now(), status: 'completed' }, { id: temporaryId, role: 'assistant', content: '', createdAt: Date.now(), status: 'pending' }] }));
 		try {
 			const response = await api.post(`/ai/conversations/${conversationId}/messages/stream`, { role: 'user', content: text, provider_id: providerId, model_id: modelId }, { adapter: 'fetch', responseType: 'stream' });
-			let streamedText = '';
 			await consumeAiStream(response, (event) => applyStreamEvent(conversationId, temporaryId, event));
 			await loadMessages(conversationId);
 			const current = conversations.find((item) => item.id === conversationId);
@@ -424,8 +422,15 @@
 							{/if}
 						</div>
 						<div class="flex items-center justify-between gap-3">
-							<div class="min-w-0 text-[11px] text-muted-foreground">{#if selectedModel}{availableModels.find((model) => model.id === selectedModel)?.description ?? selectedModel}{:else}Aucun modèle sélectionné{/if}</div>
-							<Button size="sm" class="shrink-0" disabled={savingSettings || sending} onclick={() => void saveConversationSettings()}>{#if savingSettings}<LoaderCircle class="mr-2 size-3.5 animate-spin" />{/if}Enregistrer</Button>
+							<div class="min-w-0 space-y-1 text-[11px] text-muted-foreground">
+								{#if selectedModel}
+									<p>{availableModels.find((model) => model.id === selectedModel)?.description ?? selectedModel}</p>
+									<p>Contexte : {availableModels.find((model) => model.id === selectedModel)?.input_token_limit?.toLocaleString('fr-FR') ?? '—'} tokens · Sortie max. : {availableModels.find((model) => model.id === selectedModel)?.output_token_limit?.toLocaleString('fr-FR') ?? '—'} tokens</p>
+								{:else}<p>Aucun modèle sélectionné</p>{/if}
+							</div>
+							{#if activeConversation}
+								<Button size="sm" class="shrink-0" disabled={savingSettings || sending} onclick={() => void saveConversationSettings()}>{#if savingSettings}<LoaderCircle class="mr-2 size-3.5 animate-spin" />{/if}Enregistrer</Button>
+							{:else}<span class="shrink-0 text-[11px] text-muted-foreground">Pour la prochaine conversation</span>{/if}
 						</div>
 					</div>
 				</div>
