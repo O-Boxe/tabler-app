@@ -14,6 +14,7 @@
 	import { customTableFields } from '../lib/registry/custom-table-fields/custom-table-fields-registry';
 	import { registerDefaultFieldType } from '../lib/registry/custom-table-fields/custom-table-field-types-registry';
 	import { registerConstants } from '../lib/registry/constants/constant-registry.ts';
+	import { registerIntegrations } from '../lib/registry/integrations/integrations-registry';
 	import { Toaster } from 'svelte-sonner';
 	import AppLoader from '#lib/components/app-loader.svelte';
 	import { localizeHref } from '#lib/path.js';
@@ -48,6 +49,7 @@
 
 			registerCustomTables();
 			registerDefaultFieldType();
+			registerIntegrations();
 
 			if ($user && routeForUnlogged.includes(page.url.pathname)) {
 				goto(localizeHref('/workspace'));
