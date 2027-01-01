@@ -214,7 +214,7 @@
 			await loadFolders();
 			await loadMessages();
 			const account = accounts.find((item) => item.uuid === selectedAccountId);
-			if (account) account.last_synced_at = new Date().toISOString();
+			if (account) { account.last_synced_at = new Date().toISOString(); account.status = 'connected'; account.last_error = null; }
 			if (showNotice) notice = `Synchronisation terminée : ${totalIndexed} email(s) indexé(s).`;
 		} catch (cause) {
 			error = errorMessage(cause);
@@ -317,7 +317,13 @@
 			<div class="flex size-9 items-center justify-center rounded-lg bg-muted"><Mail class="size-4" /></div>
 			<div class="min-w-0">
 				<h1 class="text-base font-semibold">Messagerie</h1>
-				<p class="text-xs text-muted-foreground">{selectedAccount?.email ?? 'Connectez un compte email pour commencer'}</p>
+				<p class="text-xs text-muted-foreground">
+\t\t\t\t{#if selectedAccount}
+\t\t\t\t\t{selectedAccount.email} · {selectedAccount.status === 'connected' ? 'Connecté' : selectedAccount.status === 'error' ? 'Erreur de connexion' : 'En attente de synchronisation'}
+\t\t\t\t{:else}
+\t\t\t\t\tConnectez un compte email pour commencer
+\t\t\t\t{/if}
+\t\t\t</p>
 			</div>
 		</div>
 		<div class="flex items-center gap-2">
