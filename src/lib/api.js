@@ -48,13 +48,7 @@ async function redirectToUnlogged() {
 
 // Intercepteur de réponse
 api.interceptors.response.use(
-	async (response) => {
-		if (response.status === 201) {
-			await redirectToUnlogged();
-		}
-
-		return response;
-	},
+	(response) => response,
 
 	async (error) => {
 		const originalRequest = error.config;
