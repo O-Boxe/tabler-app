@@ -379,6 +379,10 @@
 			toast.error('La réponse IA a échoué', { description: message });
 		} finally { sending = false; generatingConversationId = null; }
 	}
+	// Navigation hooks intentionally empty until the workspace navigation API is connected.
+	function openTable(_tableUuid: string): void {}
+	function openRecord(_tableUuid: string, _recordId: string): void {}
+
 	function handleComposerKeydown(event: KeyboardEvent) {
 		if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendMessage(); }
 	}
@@ -641,7 +645,7 @@
 														{/each}
 													</div>
 												{/if}
-												{#if message.content}<MarkdownContent content={message.content} />{/if}
+												{#if message.content}<MarkdownContent content={message.content} {openTable} {openRecord} />{/if}
 											{:else}<div class="whitespace-pre-wrap break-words">{message.content}</div>{/if}
 										</Bubble.Content>
 									</Bubble.Root>
