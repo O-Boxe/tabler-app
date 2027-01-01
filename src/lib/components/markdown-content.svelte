@@ -36,16 +36,6 @@
 		return html.replace(/@@INLINE_CODE_(\d+)@@/g, (_match, index: string) => `<code>${code[Number(index)]}</code>`);
 	}
 
-	function handleCitationClick(event: MouseEvent) {
-		const target = event.target;
-		if (!(target instanceof Element)) return;
-		const button = target.closest('.tabler-citation-trigger');
-		const citation = button?.closest<HTMLElement>('.tabler-citation');
-		if (!citation?.dataset.tableUuid) return;
-		if (citation.dataset.kind === 'record' && citation.dataset.recordId) openRecord(citation.dataset.tableUuid, citation.dataset.recordId);
-		else if (citation.dataset.kind === 'table') openTable(citation.dataset.tableUuid);
-	}
-
 	function isTableRow(line: string): boolean {
 		return line.trim().startsWith('|') && line.trim().endsWith('|');
 	}
