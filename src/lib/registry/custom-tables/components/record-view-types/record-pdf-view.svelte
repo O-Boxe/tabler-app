@@ -163,7 +163,7 @@
       <span class="w-12 text-center text-xs tabular-nums text-muted-foreground">{Math.round(zoom * 100)}%</span>
       <Button variant="outline" size="icon-sm" aria-label="Augmenter le zoom" disabled={!pdfDocument || zoom >= 2.5} onclick={() => changeZoom(0.2)}><Plus class="size-4" /></Button>
       <Button variant="outline" size="icon-sm" aria-label="Télécharger le PDF" disabled={!pdfUrl} onclick={downloadPdf}><Download class="size-4" /></Button>
-      <Button variant="outline" size="icon-sm" aria-label="Régénérer le PDF" disabled={generating} onclick={generatePdf}><RefreshCw class:animate-spin={generating} class="size-4" /></Button>
+      <Button variant="outline" size="icon-sm" aria-label="Régénérer le PDF" disabled={generating} onclick={generatePdf}><RefreshCw class="size-4 {generating ? "animate-spin" : ""}" /></Button>
     </div>
   </div>
 
