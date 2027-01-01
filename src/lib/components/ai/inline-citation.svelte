@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Button from '#lib/components/ui/button/button.svelte';
 	import * as HoverCard from '#lib/components/ui/hover-card/index.js';
 
 	let {
