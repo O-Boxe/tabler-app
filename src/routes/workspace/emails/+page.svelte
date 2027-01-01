@@ -161,10 +161,11 @@
 		connecting = true;
 		error = '';
 		notice = '';
+		let popup: Window | null = window.open('about:blank', 'tabler-gmail-oauth', 'width=620,height=760');
 		try {
-			const response = await get('/mail/oauth/google/start');
-			const popup = window.open(response.authorization_url, 'tabler-gmail-oauth', 'width=620,height=760');
 			if (!popup) throw new Error('Le navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres popup puis réessayez.');
+			const response = await get('/mail/oauth/google/start');
+			popup.location.href = response.authorization_url;
 			const initialUpdatedAt = new Map(accounts.map((account) => [account.uuid, account.updated_at]));
 			const startedAt = Date.now();
 			while (!popup.closed && Date.now() - startedAt < 180000) {
@@ -192,6 +193,7 @@
 				notice = 'La fenêtre de connexion a été fermée.';
 			}
 		} catch (cause) {
+			popup?.close();
 			error = errorMessage(cause);
 		} finally {
 			connecting = false;
