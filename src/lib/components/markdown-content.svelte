@@ -22,7 +22,7 @@
 			.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
 			.replace(/(^|_)_([^_\n]+)_(?=$|_)/g, '$1<em>$2</em>')
 			.replace(/  \n/g, '<br>');
-		html = html.replace(/\\[\\[tabler:(table|record):([^|\\]]+)\\|([^\\]]+)\\]\\]/g, (_match, kind: 'table' | 'record', ids: string, label: string) => {
+		html = html.replace(/\[\[tabler:(table|record):([^|\]]+)\|([^\]]+)\]\]/g, (_match, kind: 'table' | 'record', ids: string, label: string) => {
 			const parts = kind === 'record' ? ids.split(':') : [ids];
 			if (!parts[0] || (kind === 'record' && !parts[1])) return _match;
 			const index = citations.push({
@@ -137,7 +137,7 @@
 		const citations: CitationData[] = [];
 		return { html: renderMarkdown(content, citations), citations };
 	});
-	let parts = $derived(parsed.html.split(/(@@TABLER_CITATION_\\d+@@)/g));
+	let parts = $derived(parsed.html.split(/(@@TABLER_CITATION_\d+@@)/g));
 
 	function openCitation(citation: CitationData) {
 		if (citation.kind === 'record' && citation.recordId) openRecord(citation.tableId, citation.recordId);
