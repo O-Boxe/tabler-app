@@ -3,29 +3,20 @@
 	import { get as getStore } from 'svelte/store';
 	import { geminiConfig } from './gemini-api-state';
 	import { toast } from 'svelte-sonner';
-	import { Eye, EyeOff, KeyRound, LoaderCircle, Save, ShieldCheck, Sparkles, Zap } from '@lucide/svelte';
+	import { Eye, EyeOff, KeyRound, LoaderCircle, Save, ShieldCheck, Zap } from '@lucide/svelte';
 	import { post, put } from '#lib/api.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 
-	const models = [
-		{ value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', description: 'Rapide et polyvalent, idéal pour la plupart des usages.' },
-		{ value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', description: 'Modèle avancé pour les tâches complexes.' },
-		{ value: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash', description: 'Modèle Flash de génération précédente.' }
-	];
-
 	let apiKey = $state('');
 	let configured = $state(false);
 	let maskedApiKey = $state('');
-	let model = $state('gemini-2.5-flash');
-	let initialModel = 'gemini-2.5-flash';
 	let showApiKey = $state(false);
 	let loading = $state(true);
 	let saving = $state(false);
 	let testing = $state(false);
-	let hasChanges = $derived(apiKey.trim().length > 0 || model !== initialModel);
 
 	function errorMessage(error: any) {
 		return error?.response?.data?.error ?? error?.response?.data?.message ?? 'Une erreur est survenue.';
@@ -35,8 +26,6 @@
 		const config = getStore(geminiConfig);
 		configured = Boolean(config?.api_key_configured);
 		maskedApiKey = config?.masked_api_key ?? '';
-		model = config?.model ?? 'gemini-2.5-flash';
-		initialModel = model;
 		loading = false;
 	});
 
@@ -49,14 +38,12 @@
 		try {
 			await put('/integrations/gemini-api', {
 				...(apiKey.trim() ? { api_key: apiKey.trim() } : {}),
-				model
 			});
 			if (apiKey.trim()) {
 				configured = true;
 				maskedApiKey = apiKey.trim().slice(0, 4) + '••••••••' + apiKey.trim().slice(-4);
 				apiKey = '';
 			}
-			initialModel = model;
 			toast.success('Configuration Gemini enregistrée');
 		} catch (error) {
 			toast.error('Enregistrement impossible', { description: errorMessage(error) });
@@ -137,44 +124,14 @@
 		</Card.Content>
 	</Card.Root>
 
-	<Card.Root class="gap-4">
-		<Card.Header class="flex flex-row items-start gap-3 p-4 pb-0">
-			<div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-				<Sparkles class="size-5" />
-			</div>
-			<div>
-				<Card.Title class="text-base">Modèle par défaut</Card.Title>
-				<Card.Description class="mt-1">Choisissez le modèle utilisé par les fonctionnalités connectées à Gemini.</Card.Description>
-			</div>
-		</Card.Header>
-		<Card.Content class="space-y-3 p-4">
-			{#each models as item (item.value)}
-				<button
-					type="button"
-					class="flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-muted/50 {model === item.value ? 'border-primary bg-primary/5' : ''}"
-					onclick={() => (model = item.value)}
-				>
-					<div class="mt-0.5 flex size-4 items-center justify-center rounded-full border {model === item.value ? 'border-primary' : 'border-muted-foreground/50'}">
-						{#if model === item.value}<div class="size-2 rounded-full bg-primary"></div>{/if}
-					</div>
-					<div class="min-w-0 flex-1">
-						<p class="text-sm font-medium">{item.label}</p>
-						<p class="mt-0.5 text-xs text-muted-foreground">{item.description}</p>
-					</div>
-					{#if item.value === 'gemini-2.5-flash'}<Zap class="size-4 text-muted-foreground" />{/if}
-				</button>
-			{/each}
-		</Card.Content>
-	</Card.Root>
-
 	<div class="flex flex-wrap items-center justify-between gap-3">
-		<p class="text-xs text-muted-foreground">La configuration sera disponible pour les fonctionnalités Tabler compatibles.</p>
+		<p class="text-xs text-muted-foreground">Tabler vérifie votre clé auprès de Google et sélectionne automatiquement un modèle compatible.</p>
 		<div class="flex items-center gap-2">
 			<Button variant="outline" disabled={!configured || testing || loading} onclick={testConnection}>
 				{#if testing}<LoaderCircle class="mr-2 size-4 animate-spin" />{:else}<Zap class="mr-2 size-4" />{/if}
 				Tester la connexion
 			</Button>
-			<Button disabled={loading || saving || (!hasChanges && !apiKey.trim())} onclick={saveConfiguration}>
+			<Button disabled={loading || saving || (!apiKey.trim() && configured)} onclick={saveConfiguration}>
 				{#if saving}<LoaderCircle class="mr-2 size-4 animate-spin" />{:else}<Save class="mr-2 size-4" />{/if}
 				Enregistrer
 			</Button>
