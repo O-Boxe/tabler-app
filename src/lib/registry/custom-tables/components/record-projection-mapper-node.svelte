@@ -150,11 +150,13 @@
 	const transformationOptions = $derived(boundField?.transformations ?? []);
 	const triggerLabel = $derived(typeof value === 'string' ? resolveLabel(rawBinding || value) : 'Sélectionner un champ…');
 
-	function updateTransformation(name: string, args = '') {
+	function updateTransformation(name: string, args?: string) {
 		if (!rawBinding) return;
-		onChange(name ? `${rawBinding}>${name}:${args}` : rawBinding);
+		if (!name) { onChange(rawBinding); return; }
+		const definition = transformationOptions.find((option) => option.name === name);
+		const initialArgs = args ?? (definition?.arguments ?? []).map((argument) => argument.options?.[0]?.value ?? '').join('|');
+		onChange(`${rawBinding}>${name}:${initialArgs}`);
 	}
-
 	function updateTransformationArgument(index: number, nextValue: string) {
 		const definition = transformationOptions.find((option) => option.name === transformationName);
 		if (!definition) return;
