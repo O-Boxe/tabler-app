@@ -20,6 +20,10 @@
 	import AiToolCall from '#lib/components/ai/tool-call.svelte';
 	import AiContextUsage from '#lib/components/ai/context-usage.svelte';
 	import AiTerminalOutput from '#lib/components/ai/terminal-output.svelte';
+	import { customTables } from '#lib/registry/custom-tables/custom-tables-registry';
+	import type { CustomTable } from '#lib/registry/custom-tables/custom-table-type';
+	import CustomTableInformationDialog from '#lib/registry/custom-tables/components/custom-table-information-dialog.svelte';
+	import CustomTableRecordDetailDialog from '#lib/registry/custom-tables/components/custom-table-record-detail-dialog.svelte';
 
 	type ProviderModel = { id: string; name?: string | null; description?: string | null; capabilities?: string[]; input_token_limit?: number | null; output_token_limit?: number | null };
 	type ToolCall = { name: string; arguments: any; result?: any; status: string; error?: string | null };
@@ -47,6 +51,11 @@
 	let generationHistory = $state<GenerationRecord[]>([]);
 	let loadingGenerationHistory = $state(false);
 	let pendingApproval = $state<any | null>(null);
+	let citationTable = $state<CustomTable | null>(null);
+	let citationRecordId = $state<string | number | null>(null);
+	let tableCitationDialogOpen = $state(false);
+	let recordCitationDialogOpen = $state(false);
+	let citationRequestSequence = 0;
 	let resolvingApproval = $state(false);
 	let sidebarOpen = $state(true);
 	let settingsOpen = $state(false);
@@ -379,9 +388,47 @@
 			toast.error('La réponse IA a échoué', { description: message });
 		} finally { sending = false; generatingConversationId = null; }
 	}
-	// Navigation hooks intentionally empty until the workspace navigation API is connected.
-	function openTable(_tableUuid: string): void {}
-	function openRecord(_tableUuid: string, _recordId: string): void {}
+	async function loadCitationTable(tableUuid: string): Promise<CustomTable> {
+		const cached = customTables.get(tableUuid);
+		if (cached?.custom_fields) return cached;
+
+		const tables = await get('/custom-tables?include=fields');
+		if (!Array.isArray(tables)) throw new Error('Impossible de charger les tables.');
+		const table = tables.find((item: any) => item?.uuid === tableUuid && Array.isArray(item.custom_fields));
+		if (!table) throw new Error('Cette table est introuvable ou inaccessible.');
+		customTables.register(table);
+		return table as CustomTable;
+	}
+
+	async function openTable(tableUuid: string): Promise<void> {
+		const requestId = ++citationRequestSequence;
+		tableCitationDialogOpen = false;
+		recordCitationDialogOpen = false;
+		try {
+			const table = await loadCitationTable(tableUuid);
+			if (requestId !== citationRequestSequence) return;
+			citationTable = table;
+			citationRecordId = null;
+			tableCitationDialogOpen = true;
+		} catch (error: any) {
+			if (requestId === citationRequestSequence) toast.error('Impossible d’ouvrir la table', { description: error?.message ?? 'Une erreur est survenue.' });
+		}
+	}
+
+	async function openRecord(tableUuid: string, recordId: string): Promise<void> {
+		const requestId = ++citationRequestSequence;
+		tableCitationDialogOpen = false;
+		recordCitationDialogOpen = false;
+		try {
+			const table = await loadCitationTable(tableUuid);
+			if (requestId !== citationRequestSequence) return;
+			citationTable = table;
+			citationRecordId = recordId;
+			recordCitationDialogOpen = true;
+		} catch (error: any) {
+			if (requestId === citationRequestSequence) toast.error('Impossible d’ouvrir l’enregistrement', { description: error?.message ?? 'Une erreur est survenue.' });
+		}
+	}
 
 	function handleComposerKeydown(event: KeyboardEvent) {
 		if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendMessage(); }
@@ -398,6 +445,11 @@
 	<title>Assistant IA | Tabler</title>
 	<meta name="description" content="Assistant IA intégré à votre espace Tabler." />
 </svelte:head>
+
+{#if citationTable}
+	<CustomTableInformationDialog bind:open={tableCitationDialogOpen} table={citationTable} />
+	<CustomTableRecordDetailDialog bind:open={recordCitationDialogOpen} table={citationTable} recordId={citationRecordId} />
+{/if}
 
 <AlertDialog.Root open={pendingApproval !== null}>
 	<AlertDialog.Content class="max-w-lg">
