@@ -17,7 +17,7 @@ export function registerIntegrations() {
 	registerIntegration({
 		type: 'gemini-api',
 		name: 'Google Gemini',
-		logo: '/integrations/gemini.svg',
+		logo: '/integrations/gemini.webp',
 		description: 'Configurez votre clé API Google Gemini et le modèle utilisé par Tabler.',
 		component: GeminiApiSettings,
 		async onLoad() {

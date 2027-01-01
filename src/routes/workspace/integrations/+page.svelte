@@ -4,6 +4,7 @@
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import { localizeHref, path } from '../../../lib/path';
 	import { integrations } from '#lib/registry/integrations/integrations-registry';
+	import { Cable } from '@lucide/svelte';
 
 	const availableIntegrations = $derived(integrations.getAll());
 </script>
@@ -12,7 +13,7 @@
 	<div class="flex w-full max-w-4xl flex-col gap-6">
 		<div class="flex items-center gap-3">
 			<div class="flex size-10 items-center justify-center rounded-lg border bg-muted/40">
-				<Plug class="size-5" />
+				<Cable class="size-5" />
 			</div>
 			<div>
 				<h1 class="text-xl font-semibold">Intégrations</h1>
@@ -42,7 +43,7 @@
 		{:else}
 			<Card.Root class="items-center gap-3 border-dashed px-6 py-12 text-center shadow-none">
 				<div class="flex size-12 items-center justify-center rounded-xl bg-muted">
-					<Plug class="size-6 text-muted-foreground" />
+					<Cable class="size-6 text-muted-foreground" />
 				</div>
 				<Card.Title class="text-base">Aucune intégration disponible</Card.Title>
 				<Card.Description class="max-w-md">

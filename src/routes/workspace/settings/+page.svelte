@@ -6,7 +6,7 @@
 	import PanelLeft from '@lucide/svelte/icons/panel-left';
 	import { path } from '../../../lib/path';
 	import { localizeHref } from '../../../lib/path';
-	import { DoorOpen, Settings2Icon, Package, FileTextSparkles, Plug } from '@lucide/svelte';
+	import { DoorOpen, Settings2Icon, Package, FileTextSparkles, Plug, Cable } from '@lucide/svelte';
 
   let editor;
 </script>
@@ -117,7 +117,7 @@
 				<Card.Root class="w-full min-h-full cursor-pointer gap-0 rounded-md p-3 hover:bg-muted">
 					<Card.Header class="flex items-center gap-x-1 p-1">
 						<div class="flex w-fit items-center justify-center rounded-sm border border-border p-1">
-							<Plug class="text-indigo-500" />
+							<Cable class="text-indigo-500" />
 						</div>
 						<h4>Intégrations</h4>
 					</Card.Header>
