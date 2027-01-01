@@ -61,7 +61,7 @@
 			</Button>
 		</div>
 	{:else}
-		<FileUpload onUploaded={handleUploaded} disabled={required && false} />
+		<FileUpload onUploaded={handleUploaded} />
 	{/if}
 	{#if error}<p class="text-destructive text-xs" role="alert">{error}</p>{/if}
 </div>
