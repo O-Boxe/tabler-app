@@ -357,7 +357,7 @@
 					</button>
 				{/each}
 			</aside>
-			<section class="flex w-full min-w-0 flex-col border-r md:w-[360px] md:shrink-0" class:hidden={!!selectedMessage}>
+			<section class="w-full min-w-0 flex-col border-r md:flex md:w-[360px] md:shrink-0" class:flex={!selectedMessage} class:hidden={!!selectedMessage}>
 				<div class="border-b p-3">
 					<div class="relative">
 						<Search class="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
