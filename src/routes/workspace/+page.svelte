@@ -117,6 +117,8 @@
 					selectedProvider = selected.providerId;
 					await loadModels(selected.providerId, selected.modelId);
 				}
+				systemInstruction = selected?.systemInstruction ?? '';
+				generationConfig = { temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, ...(selected?.generationConfig ?? {}) };
 				await loadMessages(nextId);
 			}
 		} catch (error: any) {
@@ -168,7 +170,7 @@
 			return;
 		}
 		try {
-			const row = await post('/ai/conversations', { title: 'Nouvelle discussion', provider_id: selectedProvider, model_id: selectedModel });
+			const row = await post('/ai/conversations', { title: 'Nouvelle discussion', provider_id: selectedProvider, model_id: selectedModel, system_instruction: systemInstruction || null, generation_config: generationConfig });
 			const conversation = mapConversation(row);
 			conversations = [conversation, ...conversations];
 			activeConversationId = conversation.id;
@@ -184,6 +186,8 @@
 			selectedProvider = conversation.providerId;
 			await loadModels(selectedProvider, conversation.modelId);
 		}
+		systemInstruction = conversation?.systemInstruction ?? '';
+		generationConfig = { temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, ...(conversation?.generationConfig ?? {}) };
 		await loadMessages(id);
 	}
 	async function deleteConversation(id: string) {
@@ -216,6 +220,28 @@
 			updateConversation(activeConversation.id, (item) => ({ ...item, providerId: selectedProvider, modelId }));
 		} catch (error: any) { toast.error('Impossible d’enregistrer le modèle', { description: error?.message }); }
 	}
+	async function saveConversationSettings() {
+		if (!activeConversation || savingSettings || sending) return;
+		savingSettings = true;
+		try {
+			const updated = await patch(`/ai/conversations/${activeConversation.id}`, {
+				system_instruction: systemInstruction.trim() ? systemInstruction : null,
+				generation_config: generationConfig
+			});
+			updateConversation(activeConversation.id, (item) => ({ ...item, systemInstruction, generationConfig: { ...generationConfig } }));
+			toast.success('Paramètres de génération enregistrés.');
+		} catch (error: any) {
+			toast.error('Impossible d’enregistrer les paramètres', { description: error?.response?.data?.message ?? error?.message });
+		} finally { savingSettings = false; }
+	}
+	function updateGenerationConfig(key: string, value: any) {
+		generationConfig = { ...generationConfig, [key]: value };
+	}
+	function toggleThoughts(enabled: boolean) {
+		const thinkingConfig = { ...(generationConfig.thinkingConfig ?? {}), includeThoughts: enabled };
+		if (!enabled) delete thinkingConfig.thinkingBudget;
+		generationConfig = { ...generationConfig, thinkingConfig };
+	}
 	async function cancelGeneration() {
 		if (!generatingConversationId || !sending) return;
 		try { await post(`/ai/conversations/${generatingConversationId}/cancel`, {}); await loadMessages(generatingConversationId); toast.info('Annulation demandée.'); }
@@ -233,7 +259,7 @@
 		try {
 			const response = await api.post(`/ai/conversations/${conversationId}/messages/${message.id}/regenerate/stream`, { role: 'user', content: parent.content, provider_id: message.providerId ?? selectedProvider, model_id: message.modelId ?? selectedModel }, { adapter: 'fetch', responseType: 'stream' });
 			let streamedText = '';
-			await consumeAiStream(response, (delta) => { streamedText += delta; updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((entry) => entry.id === temporaryId ? { ...entry, content: streamedText } : entry) })); });
+			await consumeAiStream(response, (event) => applyStreamEvent(conversationId, temporaryId, event));
 			await loadMessages(conversationId);
 		} catch (error: any) { await loadMessages(conversationId); toast.error('La régénération a échoué', { description: error?.response?.data?.message ?? error?.message }); }
 		finally { sending = false; generatingConversationId = null; }
@@ -245,7 +271,7 @@
 		if (!conversation) {
 			if (!selectedProvider || !selectedModel) return;
 			try {
-				const row = await post('/ai/conversations', { title: text.slice(0, 48) || 'Nouvelle discussion', provider_id: selectedProvider, model_id: selectedModel });
+				const row = await post('/ai/conversations', { title: text.slice(0, 48) || 'Nouvelle discussion', provider_id: selectedProvider, model_id: selectedModel, system_instruction: systemInstruction || null, generation_config: generationConfig });
 				conversation = mapConversation(row);
 				conversations = [conversation, ...conversations];
 				activeConversationId = conversation.id;
@@ -267,10 +293,7 @@
 		try {
 			const response = await api.post(`/ai/conversations/${conversationId}/messages/stream`, { role: 'user', content: text, provider_id: providerId, model_id: modelId }, { adapter: 'fetch', responseType: 'stream' });
 			let streamedText = '';
-			await consumeAiStream(response, (delta) => {
-				streamedText += delta;
-				updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => message.id === temporaryId ? { ...message, content: streamedText } : message) }));
-			});
+			await consumeAiStream(response, (event) => applyStreamEvent(conversationId, temporaryId, event));
 			await loadMessages(conversationId);
 			const current = conversations.find((item) => item.id === conversationId);
 			if (current?.title === 'Nouvelle discussion') {
