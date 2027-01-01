@@ -387,6 +387,9 @@
 						</Select.Root>
 					</div>
 				{/if}
+				{#if integrationEnabled}
+					<Button variant="ghost" size="icon-sm" class="size-8" aria-label="Paramètres de génération" title="Paramètres de génération" onclick={() => settingsOpen = !settingsOpen}><Settings2 class="size-4" /></Button>
+				{/if}
 				{#if checkingIntegration}
 					<span class="flex items-center gap-1.5 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> Vérification…</span>
 				{:else if integrationEnabled}
@@ -395,7 +398,39 @@
 					<span class="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"><span class="size-1.5 rounded-full bg-muted-foreground"></span> IA désactivée</span>
 				{/if}
 			</div>
+
 		</header>
+
+		{#if settingsOpen && integrationEnabled}
+			<section class="shrink-0 border-b bg-muted/20 px-4 py-4">
+				<div class="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+					<div class="space-y-2">
+						<div><h2 class="text-sm font-semibold">Instructions système</h2><p class="text-xs text-muted-foreground">Définissez le rôle, le ton et les règles permanentes de cet assistant.</p></div>
+						<textarea bind:value={systemInstruction} rows="4" placeholder="Tu es l’assistant de mon entreprise. Réponds en français…" class="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm outline-none ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"></textarea>
+						{#if activeConversation}<p class="text-[11px] text-muted-foreground">Ces instructions sont enregistrées pour cette conversation.</p>{:else}<p class="text-[11px] text-muted-foreground">Elles seront appliquées à la prochaine conversation.</p>{/if}
+					</div>
+					<div class="space-y-3">
+						<div><h2 class="text-sm font-semibold">Paramètres de génération</h2><p class="text-xs text-muted-foreground">Les paramètres non pris en charge peuvent être ignorés ou refusés par le modèle.</p></div>
+						<div class="grid grid-cols-2 gap-3">
+							<label class="space-y-1 text-xs"><span class="text-muted-foreground">Température · {generationConfig.temperature ?? 0.7}</span><input type="range" min="0" max="2" step="0.1" value={generationConfig.temperature ?? 0.7} oninput={(event) => updateGenerationConfig('temperature', Number(event.currentTarget.value))} class="w-full accent-primary" /></label>
+							<label class="space-y-1 text-xs"><span class="text-muted-foreground">Top P · {generationConfig.topP ?? 0.95}</span><input type="range" min="0" max="1" step="0.05" value={generationConfig.topP ?? 0.95} oninput={(event) => updateGenerationConfig('topP', Number(event.currentTarget.value))} class="w-full accent-primary" /></label>
+							<label class="space-y-1 text-xs"><span class="text-muted-foreground">Top K</span><input type="number" min="1" max="100" value={generationConfig.topK ?? 40} oninput={(event) => updateGenerationConfig('topK', Number(event.currentTarget.value))} class="h-9 w-full rounded-md border bg-background px-2 text-sm" /></label>
+							<label class="space-y-1 text-xs"><span class="text-muted-foreground">Tokens de sortie max.</span><input type="number" min="1" max="65536" value={generationConfig.maxOutputTokens ?? 8192} oninput={(event) => updateGenerationConfig('maxOutputTokens', Number(event.currentTarget.value))} class="h-9 w-full rounded-md border bg-background px-2 text-sm" /></label>
+						</div>
+						<div class="flex flex-wrap items-center gap-3 rounded-md border bg-background px-3 py-2">
+							<label class="flex items-center gap-2 text-xs"><input type="checkbox" checked={generationConfig.thinkingConfig?.includeThoughts === true} onchange={(event) => toggleThoughts(event.currentTarget.checked)} class="size-4 accent-primary" /> Afficher le raisonnement (si disponible)</label>
+							{#if generationConfig.thinkingConfig?.includeThoughts === true}
+								<label class="ml-auto flex items-center gap-2 text-xs text-muted-foreground">Budget réflexion <input type="number" min="-1" max="32768" value={generationConfig.thinkingConfig?.thinkingBudget ?? -1} oninput={(event) => generationConfig = { ...generationConfig, thinkingConfig: { ...generationConfig.thinkingConfig, thinkingBudget: Number(event.currentTarget.value) } } } class="h-8 w-24 rounded-md border bg-background px-2 text-foreground" /></label>
+							{/if}
+						</div>
+						<div class="flex items-center justify-between gap-3">
+							<div class="min-w-0 text-[11px] text-muted-foreground">{#if selectedModel}{availableModels.find((model) => model.id === selectedModel)?.description ?? selectedModel}{:else}Aucun modèle sélectionné{/if}</div>
+							<Button size="sm" class="shrink-0" disabled={savingSettings || sending} onclick={() => void saveConversationSettings()}>{#if savingSettings}<LoaderCircle class="mr-2 size-3.5 animate-spin" />{/if}Enregistrer</Button>
+						</div>
+					</div>
+				</div>
+			</section>
+		{/if}
 
 		{#if checkingIntegration}
 			<div class="flex flex-1 items-center justify-center"><div class="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle class="size-4 animate-spin" /> Vérification des intégrations IA…</div></div>
@@ -426,7 +461,45 @@
 						<div class="flex gap-3 {message.role === 'user' ? 'justify-end' : 'justify-start'}">
 							{#if message.role === 'assistant'}<div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Sparkles class="size-4" /></div>{/if}
 							<div class="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-7 {message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted/60'}">
-								{#if !message.content && message.status === 'pending' && message.role === 'assistant'}<span class="flex items-center gap-2 text-muted-foreground"><LoaderCircle class="size-4 animate-spin" /> Réflexion en cours…</span>{:else if message.role === 'assistant'}<MarkdownContent content={message.content} />{:else}<div class="whitespace-pre-wrap break-words">{message.content}</div>{/if}
+
+								{#if message.role === 'assistant'}
+									{#if message.reasoning}
+										<details class="mb-3 rounded-lg border bg-background/70 px-3 py-2 text-xs">
+										<summary class="cursor-pointer select-none font-medium text-muted-foreground">Raisonnement du modèle</summary>
+										<div class="mt-2 whitespace-pre-wrap leading-relaxed text-muted-foreground">{message.reasoning}</div>
+									</details>
+									{:else if message.status === 'pending'}
+										<div class="mb-3 flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> {#if message.toolCalls?.some((call) => call.status === 'running')}Exécution d’un outil…{:else}Le modèle prépare sa réponse…{/if}</div>
+									{/if}
+									{#if message.toolCalls?.length}
+										<div class="mb-3 space-y-2">
+											{#each message.toolCalls as call}
+												<details class="rounded-lg border bg-background/70 px-3 py-2 text-xs" open={call.status === 'running'}>
+												<summary class="flex cursor-pointer list-none items-center gap-2 font-medium">
+													<span class="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-primary">TOOL</span>
+													<span class="min-w-0 flex-1 truncate">{call.name}</span>
+													{#if call.status === 'running'}<LoaderCircle class="size-3.5 animate-spin text-muted-foreground" />{:else if call.status === 'failed'}<span class="text-destructive">Échec</span>{:else}<span class="text-emerald-600 dark:text-emerald-400">Terminé</span>{/if}
+												</summary>
+												<div class="mt-2 space-y-2">
+													<div><p class="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Arguments</p><pre class="max-h-48 overflow-auto whitespace-pre-wrap break-all rounded bg-muted/70 p-2 font-mono text-[11px] leading-relaxed">{prettyJson(call.arguments)}</pre></div>
+													{#if call.result !== undefined}<div><p class="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Résultat</p><pre class="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded bg-muted/70 p-2 font-mono text-[11px] leading-relaxed">{prettyJson(call.result)}</pre></div>{/if}
+													{#if call.error}<p class="text-destructive">{call.error}</p>{/if}
+												</div>
+											</details>
+										{/each}
+									</div>
+									{/if}
+									{#if message.content}<MarkdownContent content={message.content} />{/if}
+									{#if message.generation}
+										<div class="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-border/60 pt-2 text-[10px] text-muted-foreground">
+											{#if message.generation.model}<span>{message.generation.model}</span>{:else if message.modelId}<span>{message.modelId}</span>{/if}
+											{#if message.generation.duration_ms != null}<span>{(message.generation.duration_ms / 1000).toFixed(1)} s</span>{/if}
+											{#if message.generation.usage?.input_tokens != null}<span>{message.generation.usage.input_tokens.toLocaleString('fr-FR')} tokens entrée</span>{/if}
+											{#if message.generation.usage?.output_tokens != null}<span>{message.generation.usage.output_tokens.toLocaleString('fr-FR')} tokens sortie</span>{/if}
+											{#if message.generation.finish_reason}<span>Fin : {message.generation.finish_reason}</span>{/if}
+										</div>
+									{/if}
+								{:else}<div class="whitespace-pre-wrap break-words">{message.content}</div>{/if}
 							</div>
 							{#if message.role === 'assistant' && message.status === 'completed' && message.parentId}<Button variant="ghost" size="icon-sm" class="mt-1 size-7 shrink-0 text-muted-foreground" disabled={sending} aria-label="Régénérer la réponse" onclick={() => void regenerateMessage(message)}><Sparkles class="size-3.5" /></Button>{/if}
 							{#if message.role === 'user'}<div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><MessageSquare class="size-4" /></div>{/if}
