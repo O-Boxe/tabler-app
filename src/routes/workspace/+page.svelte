@@ -15,7 +15,7 @@
 	type ToolCall = { name: string; arguments: any; result?: any; status: string; error?: string | null };
 	type ToolDefinition = { name: string; description: string; parameters: any };
 	type GenerationInfo = { uuid?: string; provider_id?: string; model_id?: string; model?: string; usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } | null; duration_ms?: number; finish_reason?: string | null };
-	type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; reasoning?: string; toolCalls?: ToolCall[]; generation?: GenerationInfo; createdAt: number; status?: string; providerId?: string | null; modelId?: string | null; parentId?: string | null; sequence?: number };
+	type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; reasoning?: string; phase?: string; toolCalls?: ToolCall[]; generation?: GenerationInfo; createdAt: number; status?: string; providerId?: string | null; modelId?: string | null; parentId?: string | null; sequence?: number };
 	type ChatConversation = { id: string; title: string; updatedAt: number; providerId: string | null; modelId: string | null; systemInstruction?: string | null; generationConfig?: Record<string, any>; messages: ChatMessage[] };
 	let conversations = $state<ChatConversation[]>([]);
 	let activeConversationId = $state<string | null>(null);
@@ -62,7 +62,9 @@
 		return { name: item?.name ?? 'tool', arguments: item?.arguments ?? {}, result: item?.result, status: item?.status ?? 'completed', error: item?.error ?? null };
 	}
 	function applyStreamEvent(conversationId: string, messageId: string, event: any) {
-		if (event.type === 'delta' || event.type === 'thought_delta') {
+		if (event.type === 'status') {
+			updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => message.id === messageId ? { ...message, phase: event.phase } : message) }));
+		} else if (event.type === 'delta' || event.type === 'thought_delta') {
 			updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => message.id === messageId
 				? event.type === 'thought_delta' ? { ...message, reasoning: (message.reasoning ?? '') + (event.text ?? '') } : { ...message, content: message.content + (event.text ?? '') }
 				: message) }));
@@ -504,7 +506,7 @@
 										<div class="mt-2 whitespace-pre-wrap leading-relaxed text-muted-foreground">{message.reasoning}</div>
 									</details>
 									{:else if message.status === 'pending'}
-										<div class="mb-3 flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> {#if message.toolCalls?.some((call) => call.status === 'running')}Exécution d’un outil…{:else}Le modèle prépare sa réponse…{/if}</div>
+										<div class="mb-3 flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> {#if message.toolCalls?.some((call) => call.status === 'running')}Exécution d’un outil…{:else if message.phase === 'thinking'}Analyse du modèle…{:else if message.phase === 'continuing'}Le modèle poursuit après les outils…{:else}Préparation de la génération…{/if}</div>
 									{/if}
 									{#if message.toolCalls?.length}
 										<div class="mb-3 space-y-2">
