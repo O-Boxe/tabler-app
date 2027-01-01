@@ -1,5 +1,4 @@
 import type { Component } from 'svelte';
-import type { CustomTableField } from '../../custom-table-fields/custom-table-field-type';
 import type { CustomTable } from '../custom-table-type';
 import type { CustomTableRecord, ViewLayoutComponent } from './record-view-types';
 import RecordViewDisplay from './record-view-types/record-view-display.svelte';
@@ -77,6 +76,13 @@ export const recordViewTypeRegistry: Record<string, RecordViewTypeDefinition> = 
 };
 
 export async function evaluateRecordViewTabs(context: RecordViewContext): Promise<RecordViewTab[]> {
-  const evaluated = await Promise.all(Object.values(recordViewTypeRegistry).map((definition) => definition.evaluate(context)));
+  const evaluated = await Promise.all(Object.values(recordViewTypeRegistry).map(async (definition) => {
+    try {
+      return await definition.evaluate(context);
+    } catch (error) {
+      console.error(`Impossible d’évaluer le type de vue « ${definition.type} ».`, error);
+      return [];
+    }
+  }));
   return evaluated.flat();
 }
