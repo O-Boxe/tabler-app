@@ -305,7 +305,7 @@
 	<title>Emails · Tabler</title>
 </svelte:head>
 
-<div class="flex h-[calc(100svh-var(--header-height)-1px)] min-h-[560px] min-w-0 flex-col overflow-hidden">
+<div class="flex h-[calc(100svh_-_var(--header-height)_-_1px)] min-h-[560px] min-w-0 flex-col overflow-hidden">
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
 		<div class="flex min-w-0 items-center gap-3">
 			<div class="flex size-9 items-center justify-center rounded-lg bg-muted"><Mail class="size-4" /></div>
