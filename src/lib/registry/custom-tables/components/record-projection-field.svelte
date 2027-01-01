@@ -31,7 +31,7 @@
 	const field = $derived(fields.find((item) => item.uuid === node.fieldUuid));
 	const relation = $derived(field ? isProjectionRelation(field) : false);
 	const childFields = $derived(field ? getProjectionChildFields(field) : []);
-	let expanded = $state(true);
+	let expanded = $state(true);\n\tconst transformationOptions = $derived(field?.transformations ?? []);\n\tconst transformationName = $derived(node.transformation?.split(':', 1)[0] ?? '');\n\tconst transformationArgs = $derived(node.transformation?.includes(':') ? node.transformation.slice(node.transformation.indexOf(':') + 1) : '');\n\n\tfunction setTransformation(name: string) {\n\t\tif (!name) { update({ transformation: undefined }); return; }\n\t\tconst existing = node.transformation?.startsWith(`${name}:`) ? node.transformation : `${name}:`;\n\t\tupdate({ transformation: existing });\n\t}\n\n\tfunction setTransformationArgs(args: string) {\n\t\tif (transformationName) update({ transformation: `${transformationName}:${args}` });\n\t}
 
 	function update(patch: Partial<ProjectionNode>) {
 		onChange({ ...node, ...patch });
