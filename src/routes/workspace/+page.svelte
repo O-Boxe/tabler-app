@@ -7,7 +7,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import * as ScrollArea from '#lib/components/ui/scroll-area/index.js';
-	import { get, post, patch, del } from '#lib/api.js';
+	import { api, get, post, patch, del } from '#lib/api.js';
 	import MarkdownContent from '#lib/components/markdown-content.svelte';
 
 	type ProviderModel = { id: string; name?: string | null; description?: string | null; capabilities?: string[] };
@@ -191,9 +191,36 @@
 		prompt = '';
 		sending = true;
 		const temporaryId = `pending-${Date.now()}`;
-		updateConversation(conversationId, (item) => ({ ...item, title: item.messages.length === 0 ? text.slice(0, 48) + (text.length > 48 ? '…' : '') : item.title, messages: [...item.messages, { id: temporaryId, role: 'assistant', content: '', createdAt: Date.now(), status: 'pending' }] }));
+		const temporaryUserId = `pending-user-${Date.now()}`;
+		updateConversation(conversationId, (item) => ({ ...item, title: item.messages.length === 0 ? text.slice(0, 48) + (text.length > 48 ? '…' : '') : item.title, messages: [...item.messages, { id: temporaryUserId, role: 'user', content: text, createdAt: Date.now(), status: 'completed' }, { id: temporaryId, role: 'assistant', content: '', createdAt: Date.now(), status: 'pending' }] }));
 		try {
-			await post(`/ai/conversations/${conversationId}/messages`, { role: 'user', content: text, provider_id: providerId, model_id: modelId });
+			const response = await api.post(`/ai/conversations/${conversationId}/messages/stream`, { role: 'user', content: text, provider_id: providerId, model_id: modelId }, { adapter: 'fetch', responseType: 'stream' });
+			const reader = response.data.getReader();
+			const decoder = new TextDecoder();
+			let buffer = '';
+			let streamedText = '';
+			let completed = false;
+			while (true) {
+				const { value, done } = await reader.read();
+				if (done) break;
+				buffer += decoder.decode(value, { stream: true });
+				const lines = buffer.split('\\n');
+				buffer = lines.pop() ?? '';
+				for (const line of lines) {
+					if (!line.startsWith('data:')) continue;
+					let event: any;
+					try { event = JSON.parse(line.slice(5).trim()); } catch { continue; }
+					if (event.type === 'delta' && typeof event.text === 'string') {
+						streamedText += event.text;
+						updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => message.id === temporaryId ? { ...message, content: streamedText } : message) }));
+					} else if (event.type === 'error') {
+						throw new Error(event.message || 'La génération a échoué.');
+					} else if (event.type === 'done') {
+						completed = true;
+					}
+				}
+			}
+			if (!completed) throw new Error('Le flux de génération a été interrompu.');
 			await loadMessages(conversationId);
 			const current = conversations.find((item) => item.id === conversationId);
 			if (current?.title === 'Nouvelle discussion') {
