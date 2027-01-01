@@ -355,7 +355,7 @@
 						<div class="flex gap-3 {message.role === 'user' ? 'justify-end' : 'justify-start'}">
 							{#if message.role === 'assistant'}<div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Sparkles class="size-4" /></div>{/if}
 							<div class="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-7 {message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted/60'}">
-								{#if !message.content && sending && message.role === 'assistant'}<span class="flex items-center gap-2 text-muted-foreground"><LoaderCircle class="size-4 animate-spin" /> Réflexion en cours…</span>{:else if message.role === 'assistant'}<MarkdownContent content={message.content} />{:else}<div class="whitespace-pre-wrap break-words">{message.content}</div>{/if}
+								{#if !message.content && message.status === 'pending' && message.role === 'assistant'}<span class="flex items-center gap-2 text-muted-foreground"><LoaderCircle class="size-4 animate-spin" /> Réflexion en cours…</span>{:else if message.role === 'assistant'}<MarkdownContent content={message.content} />{:else}<div class="whitespace-pre-wrap break-words">{message.content}</div>{/if}
 							</div>
 							{#if message.role === 'assistant' && message.status === 'completed' && message.parentId}<Button variant="ghost" size="icon-sm" class="mt-1 size-7 shrink-0 text-muted-foreground" disabled={sending} aria-label="Régénérer la réponse" onclick={() => void regenerateMessage(message)}><Sparkles class="size-3.5" /></Button>{/if}
 							{#if message.role === 'user'}<div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><MessageSquare class="size-4" /></div>{/if}
