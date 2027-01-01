@@ -17,7 +17,7 @@ export interface FieldInsertOption {
 	value: string;
 }
 
-export interface CustomTableField {
+export interface FieldTransformationDefinition {\n\tname: string;\n\tlabel: string;\n\tdescription: string;\n\targuments: { name: string; label: string; required: boolean }[];\n}\n\nexport interface CustomTableField {
 	uuid: string;
 	name: string;
 	normalized_name: string;
