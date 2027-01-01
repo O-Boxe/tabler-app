@@ -148,6 +148,7 @@
 	async function loadModels(providerId: string, preferredModel?: string | null) {
 		if (!providerId) { availableModels = []; selectedModel = ''; return; }
 		loadingModels = true;
+		integrationError = '';
 		try {
 			availableModels = await get(`/ai/providers/${encodeURIComponent(providerId)}/models`) as ProviderModel[];
 			selectedModel = preferredModel && availableModels.some((model) => model.id === preferredModel)
@@ -454,10 +455,12 @@
 						</details>
 						<div class="flex items-center justify-between gap-3">
 							<div class="min-w-0 space-y-1 text-[11px] text-muted-foreground">
+								{#if integrationError}<p class="text-destructive">{integrationError}</p>{/if}
 								{#if selectedModel}
 									<p>{availableModels.find((model) => model.id === selectedModel)?.description ?? selectedModel}</p>
 									<p>Contexte : {availableModels.find((model) => model.id === selectedModel)?.input_token_limit?.toLocaleString('fr-FR') ?? '—'} tokens · Sortie max. : {availableModels.find((model) => model.id === selectedModel)?.output_token_limit?.toLocaleString('fr-FR') ?? '—'} tokens</p>
 								{:else}<p>Aucun modèle sélectionné</p>{/if}
+								{#if integrationError}<button class="text-primary underline underline-offset-2" onclick={() => void loadModels(selectedProvider, selectedModel)}>Réessayer le chargement des modèles</button>{/if}
 							</div>
 							{#if activeConversation}
 								<Button size="sm" class="shrink-0" disabled={savingSettings || sending} onclick={() => void saveConversationSettings()}>{#if savingSettings}<LoaderCircle class="mr-2 size-3.5 animate-spin" />{/if}Enregistrer</Button>
