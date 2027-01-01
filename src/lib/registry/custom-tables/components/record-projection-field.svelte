@@ -45,19 +45,6 @@
 	function setTransformationArgs(args: string) {
 		if (transformationName) update({ transformation: `${transformationName}:${args}` });
 	}
-	const transformationOptions = $derived(field?.transformations ?? []);
-	const transformationName = $derived(node.transformation?.split(':', 1)[0] ?? '');
-	const transformationArgs = $derived(node.transformation?.includes(':') ? node.transformation.slice(node.transformation.indexOf(':') + 1) : '');
-
-	function setTransformation(name: string) {
-		if (!name) { update({ transformation: undefined }); return; }
-		const existing = node.transformation?.startsWith(`${name}:`) ? node.transformation : `${name}:`;
-		update({ transformation: existing });
-	}
-
-	function setTransformationArgs(args: string) {
-		if (transformationName) update({ transformation: `${transformationName}:${args}` });
-	}
 
 	function update(patch: Partial<ProjectionNode>) {
 		onChange({ ...node, ...patch });
