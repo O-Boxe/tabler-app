@@ -550,7 +550,7 @@
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
 									<InputGroup.Button {...props} size="sm" variant="outline" disabled={sending || providers.length === 0} aria-label="Fournisseur : {selectedProvider}">
-										{selectedProvider || 'Fournisseur'} <span class="text-muted-foreground">⌄</span>
+										{selectedProvider || 'Fournisseur'} <ChevronDown class="size-3.5 text-muted-foreground" />
 									</InputGroup.Button>
 								{/snippet}
 							</DropdownMenu.Trigger>
@@ -567,7 +567,7 @@
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
 									<InputGroup.Button {...props} size="sm" variant="outline" disabled={sending || loadingModels || availableModels.length === 0} aria-label="Modèle : {availableModels.find((model) => model.id === selectedModel)?.name ?? selectedModel}">
-										{availableModels.find((model) => model.id === selectedModel)?.name ?? (loadingModels ? 'Chargement…' : 'Modèle')} <span class="text-muted-foreground">⌄</span>
+										{availableModels.find((model) => model.id === selectedModel)?.name ?? (loadingModels ? 'Chargement…' : 'Modèle')} <ChevronDown class="size-3.5 text-muted-foreground" />
 									</InputGroup.Button>
 								{/snippet}
 							</DropdownMenu.Trigger>
@@ -587,7 +587,7 @@
 								{#snippet child({ props })}
 									<InputGroup.Button {...props} size="sm" variant="outline" disabled={sending} aria-label="Budget de réflexion">
 										Réflexion {generationConfig.thinkingConfig?.thinkingBudget === 0 ? 'Désactivée' : generationConfig.thinkingConfig?.thinkingBudget > 0 ? Math.round(generationConfig.thinkingConfig.thinkingBudget / 1000) + 'k' : 'Auto'}
-										<span class="text-muted-foreground">⌄</span>
+										<ChevronDown class="size-3.5 text-muted-foreground" />
 									</InputGroup.Button>
 								{/snippet}
 							</DropdownMenu.Trigger>
@@ -680,7 +680,7 @@
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
 									<InputGroup.Button {...props} size="sm" variant="outline" disabled={sending || providers.length === 0} aria-label="Fournisseur : {selectedProvider}">
-										{selectedProvider || 'Fournisseur'} <span class="text-muted-foreground">⌄</span>
+										{selectedProvider || 'Fournisseur'} <ChevronDown class="size-3.5 text-muted-foreground" />
 									</InputGroup.Button>
 								{/snippet}
 							</DropdownMenu.Trigger>
@@ -697,7 +697,7 @@
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
 									<InputGroup.Button {...props} size="sm" variant="outline" disabled={sending || loadingModels || availableModels.length === 0} aria-label="Modèle : {availableModels.find((model) => model.id === selectedModel)?.name ?? selectedModel}">
-										{availableModels.find((model) => model.id === selectedModel)?.name ?? (loadingModels ? 'Chargement…' : 'Modèle')} <span class="text-muted-foreground">⌄</span>
+										{availableModels.find((model) => model.id === selectedModel)?.name ?? (loadingModels ? 'Chargement…' : 'Modèle')} <ChevronDown class="size-3.5 text-muted-foreground" />
 									</InputGroup.Button>
 								{/snippet}
 							</DropdownMenu.Trigger>
