@@ -5,6 +5,10 @@
 	import { Bot, Plus, MessageSquare, Trash2, Send, Sparkles, LoaderCircle, Settings2, AlertCircle, PanelLeftClose, PanelLeftOpen, ArrowDown } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import * as InputGroup from '#lib/components/ui/input-group/index.js';
+	import * as Message from '#lib/components/ui/message/index.js';
+	import * as Bubble from '#lib/components/ui/bubble/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
@@ -442,21 +446,6 @@
 						</Select.Root>
 					</div>
 				{/if}
-				{#if integrationEnabled && (availableModels.length > 0 || loadingModels)}
-					<div class="flex items-center gap-2">
-						<span class="hidden text-xs text-muted-foreground sm:inline">Modèle</span>
-						<Select.Root type="single" value={selectedModel} onValueChange={(value) => void changeModel(value ?? '')} disabled={loadingModels || sending || availableModels.length === 0}>
-							<Select.Trigger class="h-9 w-48 max-w-[42vw] text-xs" aria-label="Choisir le modèle IA">
-								<Select.Value placeholder={loadingModels ? 'Chargement…' : 'Choisir un modèle'} />
-							</Select.Trigger>
-							<Select.Content>
-								{#each availableModels as model (model.id)}
-									<Select.Item value={model.id}>{model.name || model.id}</Select.Item>
-								{/each}
-							</Select.Content>
-						</Select.Root>
-					</div>
-				{/if}
 				{#if activeConversation && integrationEnabled}
 					<AiContextUsage
 						inputTokens={latestGeneration?.input_tokens ?? 0}
@@ -548,35 +537,105 @@
 				<div class="mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Sparkles class="size-7" /></div>
 				<h1 class="text-2xl font-semibold tracking-tight">Que souhaitez-vous faire ?</h1>
 				<p class="mt-2 text-sm text-muted-foreground">Posez une question ou demandez de l’aide sur votre activité.</p>
-				<div class="mt-8 w-full max-w-2xl"><div class="rounded-2xl border bg-card p-2 shadow-sm">
-					<Textarea bind:value={prompt} onkeydown={handleComposerKeydown} placeholder="Écrivez votre message…" class="max-h-48 min-h-24 resize-none border-0 shadow-none focus-visible:ring-0" />
-					<div class="flex items-center justify-between px-2 pb-1"><span class="text-xs text-muted-foreground">Entrée pour envoyer · Maj + Entrée pour un saut de ligne</span><Button size="icon" class="size-9 rounded-xl" disabled={!canSend} onclick={() => void sendMessage()} aria-label="Envoyer"><Send class="size-4" /></Button></div>
-				</div></div>
+				<div class="mt-8 w-full max-w-2xl"><InputGroup.Root class="min-h-28 rounded-2xl bg-card shadow-sm">
+					<InputGroup.Textarea bind:value={prompt} onkeydown={handleComposerKeydown} placeholder="Écrivez votre message…" rows={2} class="max-h-48 min-h-20 px-3 pt-3" />
+					<InputGroup.Addon align="block-end" class="pb-2">
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>
+								{#snippet child({ props })}
+									<InputGroup.Button {...props} size="sm" variant="outline" disabled={sending || providers.length === 0} aria-label="Fournisseur : {selectedProvider}">
+										{selectedProvider || 'Fournisseur'} <span class="text-muted-foreground">⌄</span>
+									</InputGroup.Button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="w-48">
+								<DropdownMenu.Label>Fournisseur IA</DropdownMenu.Label>
+								<DropdownMenu.RadioGroup value={selectedProvider}>
+									{#each providers as provider (provider)}
+										<DropdownMenu.RadioItem value={provider} closeOnSelect onclick={() => void changeProvider(provider)}>{provider}</DropdownMenu.RadioItem>
+									{/each}
+								</DropdownMenu.RadioGroup>
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>
+								{#snippet child({ props })}
+									<InputGroup.Button {...props} size="sm" variant="outline" disabled={sending || loadingModels || availableModels.length === 0} aria-label="Modèle : {availableModels.find((model) => model.id === selectedModel)?.name ?? selectedModel}">
+										{availableModels.find((model) => model.id === selectedModel)?.name ?? (loadingModels ? 'Chargement…' : 'Modèle')} <span class="text-muted-foreground">⌄</span>
+									</InputGroup.Button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="max-h-80 w-64">
+								<DropdownMenu.Label>Modèles disponibles</DropdownMenu.Label>
+								<DropdownMenu.RadioGroup value={selectedModel}>
+									{#each availableModels as model (model.id)}
+										<DropdownMenu.RadioItem value={model.id} closeOnSelect onclick={() => void changeModel(model.id)}>
+											<div class="flex min-w-0 flex-col"><span class="truncate">{model.name || model.id}</span>{#if model.description}<span class="max-w-52 truncate text-[10px] text-muted-foreground">{model.description}</span>{/if}</div>
+										</DropdownMenu.RadioItem>
+									{/each}
+								</DropdownMenu.RadioGroup>
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+						<div class="ml-auto flex items-center gap-2">
+							{#if sending}<InputGroup.Button size="sm" variant="outline" onclick={() => void cancelGeneration()} aria-label="Arrêter la génération">Arrêter</InputGroup.Button>{/if}
+							<InputGroup.Button size="icon-sm" variant="default" disabled={!canSend} onclick={() => void sendMessage()} aria-label="Envoyer le message"><Send class="size-4" /></InputGroup.Button>
+						</div>
+					</InputGroup.Addon>
+				</InputGroup.Root></div>
 			</div>
 		{:else}
 			<ScrollArea.Root bind:viewportRef={messagesViewport} class="min-h-0 flex-1">
 				<div class="mx-auto flex w-full max-w-3xl flex-col gap-7 px-5 py-8">
 					{#if loadingMessages}<div class="flex items-center justify-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> Chargement des messages…</div>{/if}
-					{#each activeMessages as message (message.id)}
-						<div class="flex gap-3 {message.role === 'user' ? 'justify-end' : 'justify-start'}">
-							{#if message.role === 'assistant'}<div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Sparkles class="size-4" /></div>{/if}
-							<div class="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-7 {message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted/60'}">
-
+					<Message.Group class="gap-6">
+						{#each activeMessages as message (message.id)}
+							<Message.Root align={message.role === 'user' ? 'end' : 'start'} class="items-end">
 								{#if message.role === 'assistant'}
-									{#if message.reasoning || (message.status === 'pending' && message.phase === 'thinking')}
-									<AiReasoning text={message.reasoning ?? ''} running={message.status === 'pending' && message.phase === 'thinking'} />
-								{:else if message.status === 'pending'}
-									<div class="mb-3 flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> {#if message.toolCalls?.some((call) => call.status === 'running')}Exécution d’un outil…{:else if message.phase === 'continuing'}Le modèle poursuit après les outils…{:else}Préparation de la génération…{/if}</div>
+									<Message.Avatar class="mb-1 size-8 rounded-lg bg-primary/10 text-primary"><Sparkles class="size-4" /></Message.Avatar>
 								{/if}
-									{#if message.toolCalls?.length}
-									<div class="mb-3 space-y-2">
-										{#each message.toolCalls as call}
-										{#if call.name.toLowerCase().includes('terminal') || call.name.toLowerCase().includes('command')}
-										<AiTerminalOutput command={call.name} output={typeof call.result === 'string' ? call.result : prettyJson(call.result)} status={call.status} error={call.error ?? ''} />
-									{:else}
-										<AiToolCall name={call.name} arguments={call.arguments} result={call.result} error={call.error} status={call.status} />
+								<Message.Content class="min-w-0">
+									<Bubble.Root variant={message.role === 'user' ? 'default' : 'muted'} align={message.role === 'user' ? 'end' : 'start'} class="max-w-[min(85%,48rem)]">
+										<Bubble.Content class="px-4 py-3">
+											{#if message.role === 'assistant'}
+												{#if message.reasoning || (message.status === 'pending' && message.phase === 'thinking')}
+													<AiReasoning text={message.reasoning ?? ''} running={message.status === 'pending' && message.phase === 'thinking'} />
+												{:else if message.status === 'pending'}
+													<div class="mb-3 flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> {#if message.toolCalls?.some((call) => call.status === 'running')}Exécution d’un outil…{:else if message.phase === 'continuing'}Le modèle poursuit après les outils…{:else}Préparation de la génération…{/if}</div>
+												{/if}
+												{#if message.toolCalls?.length}
+													<div class="mb-3 space-y-2">
+														{#each message.toolCalls as call}
+															{#if call.name.toLowerCase().includes('terminal') || call.name.toLowerCase().includes('command')}
+																<AiTerminalOutput command={call.name} output={typeof call.result === 'string' ? call.result : prettyJson(call.result)} status={call.status} error={call.error ?? ''} />
+															{:else}
+																<AiToolCall name={call.name} arguments={call.arguments} result={call.result} error={call.error} status={call.status} />
+															{/if}
+														{/each}
+													</div>
+												{/if}
+												{#if message.content}<MarkdownContent content={message.content} />{/if}
+											{:else}<div class="whitespace-pre-wrap break-words">{message.content}</div>{/if}
+										</Bubble.Content>
+									</Bubble.Root>
+									{#if message.generation}
+										<Message.Footer class="mt-1 flex flex-wrap gap-2 text-[10px]">
+											{#if message.generation.provider_id}<span>{message.generation.provider_id}</span>{/if}
+											{#if message.generation.model}<span>{message.generation.model}</span>{:else if message.modelId}<span>{message.modelId}</span>{/if}
+											{#if message.generation.duration_ms != null}<span>{(message.generation.duration_ms / 1000).toFixed(1)} s</span>{/if}
+											{#if message.generation.usage?.input_tokens != null}<span>{message.generation.usage.input_tokens.toLocaleString('fr-FR')} tokens entrée</span>{/if}
+											{#if message.generation.usage?.output_tokens != null}<span>{message.generation.usage.output_tokens.toLocaleString('fr-FR')} tokens sortie</span>{/if}
+											{#if message.generation.usage?.total_tokens != null}<span>{message.generation.usage.total_tokens.toLocaleString('fr-FR')} tokens total</span>{/if}
+											{#if message.generation.finish_reason}<span>Fin : {message.generation.finish_reason}</span>{/if}
+										</Message.Footer>
 									{/if}
-									{/each}
+									{#if message.role === 'assistant' && message.status === 'completed' && message.parentId}
+										<Message.Footer><Button variant="ghost" size="icon-sm" class="size-7" disabled={sending} aria-label="Régénérer la réponse" onclick={() => void regenerateMessage(message)}><Sparkles class="size-3.5" /></Button></Message.Footer>
+									{/if}
+								</Message.Content>
+								{#if message.role === 'user'}<Message.Avatar class="mb-1 size-8"><MessageSquare class="size-4" /></Message.Avatar>{/if}
+							</Message.Root>
+						{/each}
+					</Message.Group>
 								</div>
 								{/if}
 									{#if message.content}<MarkdownContent content={message.content} />{/if}
@@ -604,10 +663,51 @@
 					<Button variant="secondary" size="icon" class="pointer-events-auto size-9 rounded-full border shadow-md" aria-label="Revenir en bas de la conversation" title="Revenir en bas" onclick={() => scrollToBottom(true)}><ArrowDown class="size-4" /></Button>
 				</div>
 			{/if}
-			<div class="shrink-0 px-4 pb-5 pt-2"><div class="mx-auto w-full max-w-3xl rounded-2xl border bg-card p-2 shadow-sm">
-				<Textarea bind:value={prompt} onkeydown={handleComposerKeydown} placeholder="Envoyer un message…" class="max-h-48 min-h-16 resize-none border-0 shadow-none focus-visible:ring-0" />
-				<div class="flex items-center justify-between px-2 pb-1"><span class="text-xs text-muted-foreground">L’IA peut faire des erreurs. Vérifiez les informations importantes.</span><div class="flex items-center gap-2">{#if sending}<Button variant="outline" size="sm" class="h-9 gap-2" onclick={() => void cancelGeneration()}><span class="size-2 rounded-sm bg-destructive"></span> Arrêter</Button>{/if}<Button size="icon" class="size-9 rounded-xl" disabled={!canSend} onclick={() => void sendMessage()} aria-label="Envoyer">{#if sending}<LoaderCircle class="size-4 animate-spin" />{:else}<Send class="size-4" />{/if}</Button></div></div>
-			</div></div>
+			<div class="shrink-0 px-4 pb-5 pt-2"><div class="mx-auto w-full max-w-3xl"><InputGroup.Root class="min-h-28 rounded-2xl bg-card shadow-sm">
+					<InputGroup.Textarea bind:value={prompt} onkeydown={handleComposerKeydown} placeholder="Écrivez votre message…" rows={2} class="max-h-48 min-h-20 px-3 pt-3" />
+					<InputGroup.Addon align="block-end" class="pb-2">
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>
+								{#snippet child({ props })}
+									<InputGroup.Button {...props} size="sm" variant="outline" disabled={sending || providers.length === 0} aria-label="Fournisseur : {selectedProvider}">
+										{selectedProvider || 'Fournisseur'} <span class="text-muted-foreground">⌄</span>
+									</InputGroup.Button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="w-48">
+								<DropdownMenu.Label>Fournisseur IA</DropdownMenu.Label>
+								<DropdownMenu.RadioGroup value={selectedProvider}>
+									{#each providers as provider (provider)}
+										<DropdownMenu.RadioItem value={provider} closeOnSelect onclick={() => void changeProvider(provider)}>{provider}</DropdownMenu.RadioItem>
+									{/each}
+								</DropdownMenu.RadioGroup>
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>
+								{#snippet child({ props })}
+									<InputGroup.Button {...props} size="sm" variant="outline" disabled={sending || loadingModels || availableModels.length === 0} aria-label="Modèle : {availableModels.find((model) => model.id === selectedModel)?.name ?? selectedModel}">
+										{availableModels.find((model) => model.id === selectedModel)?.name ?? (loadingModels ? 'Chargement…' : 'Modèle')} <span class="text-muted-foreground">⌄</span>
+									</InputGroup.Button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="max-h-80 w-64">
+								<DropdownMenu.Label>Modèles disponibles</DropdownMenu.Label>
+								<DropdownMenu.RadioGroup value={selectedModel}>
+									{#each availableModels as model (model.id)}
+										<DropdownMenu.RadioItem value={model.id} closeOnSelect onclick={() => void changeModel(model.id)}>
+											<div class="flex min-w-0 flex-col"><span class="truncate">{model.name || model.id}</span>{#if model.description}<span class="max-w-52 truncate text-[10px] text-muted-foreground">{model.description}</span>{/if}</div>
+										</DropdownMenu.RadioItem>
+									{/each}
+								</DropdownMenu.RadioGroup>
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+						<div class="ml-auto flex items-center gap-2">
+							{#if sending}<InputGroup.Button size="sm" variant="outline" onclick={() => void cancelGeneration()} aria-label="Arrêter la génération">Arrêter</InputGroup.Button>{/if}
+							<InputGroup.Button size="icon-sm" variant="default" disabled={!canSend} onclick={() => void sendMessage()} aria-label="Envoyer le message"><Send class="size-4" /></InputGroup.Button>
+						</div>
+					</InputGroup.Addon>
+				</InputGroup.Root><p class="mt-2 px-2 text-center text-[11px] text-muted-foreground">L’IA peut faire des erreurs. Vérifiez les informations importantes.</p></div></div>
 		{/if}
 	</main>
 </div>
