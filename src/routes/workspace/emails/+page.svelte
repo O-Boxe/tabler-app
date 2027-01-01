@@ -429,7 +429,7 @@
 					<div class="flex items-center justify-between gap-2 border-b px-4 py-3">
 						<div class="flex min-w-0 items-center gap-2"><Button size="icon-sm" variant="ghost" class="md:hidden" onclick={() => selectedMessage = null}><ArrowLeft class="size-4" /></Button><div class="min-w-0"><h2 class="truncate text-sm font-semibold">{selectedMessage.subject || '(Sans objet)'}</h2><p class="text-[11px] text-muted-foreground">{formatDate(selectedMessage.received_at)}</p></div></div>
 						<div class="flex shrink-0 items-center gap-1">
-							<Button size="icon-sm" variant="ghost" title={selectedMessage.is_starred ? "Retirer des favoris" : "Ajouter aux favoris"} onclick={() => toggleStar(selectedMessage!)}><Star class="size-4" class:fill-current={selectedMessage.is_starred} class:text-amber-500={selectedMessage.is_starred} /></Button>
+							<Button size="icon-sm" variant="ghost" title={selectedMessage.is_starred ? "Retirer des favoris" : "Ajouter aux favoris"} onclick={() => toggleStar(selectedMessage!)}><Star class={selectedMessage.is_starred ? 'size-4 fill-current text-amber-500' : 'size-4'} /></Button>
 							<Button size="icon-sm" variant="ghost" title="Répondre" onclick={() => openComposer(selectedMessage!)}><Reply class="size-4" /></Button>
 							<Button size="icon-sm" variant="ghost" title="Mettre à la corbeille" onclick={() => trashMessage(selectedMessage!)}><Trash2 class="size-4" /></Button>
 						</div>
