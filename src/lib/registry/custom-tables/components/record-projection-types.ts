@@ -8,6 +8,7 @@ export interface ProjectionNode {
 	fieldUuid: string;
 	outputName: string;
 	forceArray: boolean;
+	transformation?: string;
 	children: ProjectionNode[];
 }
 
@@ -72,13 +73,15 @@ export function parseProjection(
 	const result: ProjectionNode[] = [];
 	for (const [outputName, selector] of Object.entries(configuration)) {
 		if (typeof selector === 'string') {
-			const [fieldPath, transformation] = selector.split('>', 2);\n\t\t\tconst field = fields.find((item) => (mode === 'uuid' ? item.uuid : item.normalized_name) === fieldPath);
+			const [fieldPath, transformation] = selector.split('>', 2);
+			const field = fields.find((item) => (mode === 'uuid' ? item.uuid : item.normalized_name) === fieldPath);
 			if (!field) continue;
 			result.push({
 				id: createProjectionId(),
 				fieldUuid: field.uuid,
 				outputName,
 				forceArray: false,
+				transformation,
 				children: []
 			});
 			continue;
