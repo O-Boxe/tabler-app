@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { localizeHref, path } from '#lib/path.js';
 	import { Bot, Plus, MessageSquare, Trash2, Send, Sparkles, LoaderCircle, Settings2, AlertCircle, PanelLeftClose, PanelLeftOpen } from '@lucide/svelte';
@@ -567,7 +567,7 @@
 					<MessageScroller.Viewport>
 						<MessageScroller.Content class="mx-auto w-full max-w-3xl gap-6 px-5 py-8">
 					{#if loadingMessages}<div class="flex items-center justify-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> Chargement des messages…</div>{/if}
-						{#if loadingMessages}<div class="flex items-center justify-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> Chargement des messages…</div>{/if}
+						
 						{#each activeMessages as message (message.id)}
 							<MessageScroller.Item messageId={message.id} scrollAnchor={message.role === 'user'}>
 							<Message.Root align={message.role === 'user' ? 'end' : 'start'} class="items-end">
