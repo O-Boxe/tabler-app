@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { get as getStore } from 'svelte/store';
+	import { geminiConfig } from './gemini-api-state';
 	import { toast } from 'svelte-sonner';
 	import { Eye, EyeOff, KeyRound, LoaderCircle, Save, ShieldCheck, Sparkles, Zap } from '@lucide/svelte';
 	import { get, post, put } from '#lib/api.js';
@@ -7,12 +9,6 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-
-	type GeminiConfig = {
-		api_key_configured?: boolean;
-		masked_api_key?: string | null;
-		model?: string | null;
-	};
 
 	const models = [
 		{ value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', description: 'Rapide et polyvalent, idéal pour la plupart des usages.' },
@@ -35,22 +31,14 @@
 		return error?.response?.data?.error ?? error?.response?.data?.message ?? 'Une erreur est survenue.';
 	}
 
-	async function loadConfiguration() {
-		loading = true;
-		try {
-			const config = await get('/integrations/gemini-api') as GeminiConfig;
-			configured = Boolean(config?.api_key_configured);
-			maskedApiKey = config?.masked_api_key ?? '';
-			model = config?.model ?? 'gemini-2.5-flash';
-			initialModel = model;
-		} catch (error) {
-			toast.error('Impossible de charger la configuration', { description: errorMessage(error) });
-		} finally {
-			loading = false;
-		}
-	}
-
-	onMount(loadConfiguration);
+	onMount(() => {
+		const config = getStore(geminiConfig);
+		configured = Boolean(config?.api_key_configured);
+		maskedApiKey = config?.masked_api_key ?? '';
+		model = config?.model ?? 'gemini-2.5-flash';
+		initialModel = model;
+		loading = false;
+	});
 
 	async function saveConfiguration() {
 		if (!apiKey.trim() && !configured) {
