@@ -10,6 +10,7 @@
 	import Settings2Icon from '@lucide/svelte/icons/settings-2';
 	import SquareTerminalIcon from '@lucide/svelte/icons/square-terminal';
 	import { localizeHref, path } from '../path';
+	import { DoorOpen, GraphHub, IdCardLanyard, PanelLeft, Sheet, Package, FileTextSparkles, Cable, Mail } from '@lucide/svelte';
 
 	const data = {
 		navMain: [
@@ -107,7 +108,7 @@
 	import NavUser from './nav-user.svelte';
 	import type { ComponentProps } from 'svelte';
 	import LogoWithText from './logo-with-text.svelte';
-	import { DoorOpen, GraphHub, IdCardLanyard, PanelLeft, Sheet, Package, Plug, FileTextSparkles, Cable, Mail } from '@lucide/svelte';
+
 
 	let { ref = $bindable(null), ...restProps }: ComponentProps<typeof Sidebar.Root> = $props();
 </script>
