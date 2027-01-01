@@ -21,6 +21,7 @@
 	type ToolCall = { name: string; arguments: any; result?: any; status: string; error?: string | null };
 	type ToolDefinition = { name: string; description: string; parameters: any };
 	type GenerationInfo = { uuid?: string; provider_id?: string; model_id?: string; model?: string; usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } | null; duration_ms?: number; finish_reason?: string | null };
+	type GenerationRecord = { uuid: string; status: string; input_tokens?: number | null; output_tokens?: number | null; total_tokens?: number | null; created_at?: string; model_id?: string };
 	type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; reasoning?: string; phase?: string; toolCalls?: ToolCall[]; generation?: GenerationInfo; createdAt: number; status?: string; providerId?: string | null; modelId?: string | null; parentId?: string | null; sequence?: number };
 	type ChatConversation = { id: string; title: string; updatedAt: number; providerId: string | null; modelId: string | null; systemInstruction?: string | null; generationConfig?: Record<string, any>; messages: ChatMessage[] };
 	let conversations = $state<ChatConversation[]>([]);
@@ -39,6 +40,8 @@
 	let loadingModels = $state(false);
 	let loadingConversations = $state(false);
 	let loadingMessages = $state(false);
+	let generationHistory = $state<GenerationRecord[]>([]);
+	let loadingGenerationHistory = $state(false);
 	let sidebarOpen = $state(true);
 	let settingsOpen = $state(false);
 	let savingSettings = $state(false);
@@ -48,6 +51,9 @@
 	let generationConfig = $state<Record<string, any>>({ temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, toolsEnabled: true, thinkingConfig: { includeThoughts: true } });
 	let activeConversation = $derived(conversations.find((item) => item.id === activeConversationId) ?? null);
 	let activeMessages = $derived(activeConversation?.messages ?? []);
+	let latestGeneration = $derived(generationHistory[0] ?? null);
+	let cumulativeInputTokens = $derived(generationHistory.reduce((sum, item) => sum + (item.input_tokens ?? 0), 0));
+	let cumulativeOutputTokens = $derived(generationHistory.reduce((sum, item) => sum + (item.output_tokens ?? 0), 0));
 	let canSend = $derived(integrationEnabled && !sending && !loadingConversations && prompt.trim().length > 0);
 
 	function contentParts(content: any): any[] {
@@ -144,10 +150,22 @@
 			toast.error('Impossible de charger les discussions', { description: error?.response?.data?.message ?? error?.message });
 		} finally { loadingConversations = false; }
 	}
+	async function loadGenerations(id: string) {
+		loadingGenerationHistory = true;
+		try {
+			generationHistory = await get(`/ai/conversations/${id}/generations?limit=100`) as GenerationRecord[];
+		} catch (error: any) {
+			generationHistory = [];
+			toast.error('Impossible de charger l’historique des générations', { description: error?.response?.data?.message ?? error?.message });
+		} finally { loadingGenerationHistory = false; }
+	}
 	async function loadMessages(id: string) {
 		loadingMessages = true;
 		try {
-			const rows = await get(`/ai/conversations/${id}/messages?limit=100`) as any[];
+			const [rows] = await Promise.all([
+				get(`/ai/conversations/${id}/messages?limit=100`) as Promise<any[]>,
+				loadGenerations(id)
+			]);
 			updateConversation(id, (conversation) => ({ ...conversation, messages: rows.map(mapMessage) }));
 		} catch (error: any) {
 			toast.error('Impossible de charger les messages', { description: error?.response?.data?.message ?? error?.message });
@@ -439,6 +457,17 @@
 						</Select.Root>
 					</div>
 				{/if}
+				{#if activeConversation && integrationEnabled}
+					<AiContextUsage
+						inputTokens={latestGeneration?.input_tokens ?? 0}
+						outputTokens={latestGeneration?.output_tokens ?? 0}
+						limit={availableModels.find((model) => model.id === (latestGeneration?.model_id ?? activeConversation.modelId ?? selectedModel))?.input_token_limit ?? 0}
+						cumulativeInputTokens={cumulativeInputTokens}
+						cumulativeOutputTokens={cumulativeOutputTokens}
+						generationCount={generationHistory.length}
+						loading={loadingGenerationHistory}
+					/>
+				{/if}
 				{#if integrationEnabled}
 					<Button variant="ghost" size="icon-sm" class="size-8" aria-label="Paramètres de génération" title="Paramètres de génération" onclick={() => settingsOpen = !settingsOpen}><Settings2 class="size-4" /></Button>
 				{/if}
@@ -553,7 +582,6 @@
 									{#if message.content}<MarkdownContent content={message.content} />{/if}
 									{#if message.generation}
 										<div class="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2 text-[10px] text-muted-foreground">
-											<AiContextUsage inputTokens={message.generation.usage?.input_tokens ?? 0} outputTokens={message.generation.usage?.output_tokens ?? 0} limit={availableModels.find((model) => model.id === (message.modelId ?? selectedModel))?.input_token_limit ?? 0} />
 											{#if message.generation.provider_id}<span>{message.generation.provider_id}</span>{/if}
 												{#if message.generation.model}<span>{message.generation.model}</span>{:else if message.modelId}<span>{message.modelId}</span>{/if}
 											{#if message.generation.duration_ms != null}<span>{(message.generation.duration_ms / 1000).toFixed(1)} s</span>{/if}
