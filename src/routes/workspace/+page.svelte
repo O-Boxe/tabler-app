@@ -11,7 +11,7 @@
 	import MarkdownContent from '#lib/components/markdown-content.svelte';
 
 	type ProviderModel = { id: string; name?: string | null; description?: string | null; capabilities?: string[] };
-	type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; createdAt: number; status?: string; providerId?: string | null; modelId?: string | null };
+	type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; createdAt: number; status?: string; providerId?: string | null; modelId?: string | null; parentId?: string | null; sequence?: number };
 	type ChatConversation = { id: string; title: string; updatedAt: number; providerId: string | null; modelId: string | null; messages: ChatMessage[] };
 	let conversations = $state<ChatConversation[]>([]);
 	let activeConversationId = $state<string | null>(null);
@@ -44,7 +44,7 @@
 		return { id: item.uuid, title: item.title || 'Nouvelle discussion', updatedAt: item.updated_at ? new Date(item.updated_at).getTime() : Date.now(), providerId: item.provider_id ?? null, modelId: item.model_id ?? null, messages: [] };
 	}
 	function mapMessage(item: any): ChatMessage {
-		return { id: item.uuid, role: item.role === 'assistant' ? 'assistant' : 'user', content: messageText(item.content), createdAt: item.created_at ? new Date(item.created_at).getTime() : Date.now(), status: item.status, providerId: item.provider_id, modelId: item.model_id };
+		return { id: item.uuid, role: item.role === 'assistant' ? 'assistant' : 'user', content: messageText(item.content), createdAt: item.created_at ? new Date(item.created_at).getTime() : Date.now(), status: item.status, providerId: item.provider_id, modelId: item.model_id, parentId: item.parent_message_uuid ?? null, sequence: item.sequence };
 	}
 	function updateConversation(id: string, updater: (conversation: ChatConversation) => ChatConversation) {
 		conversations = conversations.map((item) => item.id === id ? updater(item) : item);
@@ -153,6 +153,20 @@
 			await patch(`/ai/conversations/${activeConversation.id}`, { provider_id: selectedProvider, model_id: modelId });
 			updateConversation(activeConversation.id, (item) => ({ ...item, providerId: selectedProvider, modelId }));
 		} catch (error: any) { toast.error('Impossible d’enregistrer le modèle', { description: error?.message }); }
+	}
+	async function cancelGeneration() {
+		if (!activeConversationId || !sending) return;
+		try { await post(`/ai/conversations/${activeConversationId}/cancel`, {}); await loadMessages(activeConversationId); toast.info('Annulation demandée.'); }
+		catch (error: any) { toast.error('Impossible d’annuler la génération', { description: error?.response?.data?.message ?? error?.message }); }
+	}
+	async function regenerateMessage(message: ChatMessage) {
+		if (!activeConversation || sending || !message.parentId) return;
+		const parent = activeMessages.find((item) => item.id === message.parentId);
+		if (!parent) { toast.error('Message utilisateur d’origine introuvable.'); return; }
+		sending = true;
+		try { await post(`/ai/conversations/${activeConversation.id}/messages/${message.id}/regenerate`, { role: 'user', content: parent.content, provider_id: selectedProvider, model_id: selectedModel }); await loadMessages(activeConversation.id); }
+		catch (error: any) { await loadMessages(activeConversation.id); toast.error('La régénération a échoué', { description: error?.response?.data?.message ?? error?.message }); }
+		finally { sending = false; }
 	}
 	async function sendMessage() {
 		const text = prompt.trim();
@@ -295,6 +309,7 @@
 							<div class="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-7 {message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted/60'}">
 								{#if !message.content && sending && message.role === 'assistant'}<span class="flex items-center gap-2 text-muted-foreground"><LoaderCircle class="size-4 animate-spin" /> Réflexion en cours…</span>{:else if message.role === 'assistant'}<MarkdownContent content={message.content} />{:else}<div class="whitespace-pre-wrap break-words">{message.content}</div>{/if}
 							</div>
+							{#if message.role === 'assistant' && message.status === 'completed' && message.parentId}<Button variant="ghost" size="icon-sm" class="mt-1 size-7 shrink-0 text-muted-foreground" disabled={sending} aria-label="Régénérer la réponse" onclick={() => void regenerateMessage(message)}><Sparkles class="size-3.5" /></Button>{/if}
 							{#if message.role === 'user'}<div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><MessageSquare class="size-4" /></div>{/if}
 						</div>
 					{/each}
@@ -302,7 +317,7 @@
 			</ScrollArea.Root>
 			<div class="shrink-0 px-4 pb-5 pt-2"><div class="mx-auto w-full max-w-3xl rounded-2xl border bg-card p-2 shadow-sm">
 				<Textarea bind:value={prompt} onkeydown={handleComposerKeydown} placeholder="Envoyer un message…" class="max-h-48 min-h-16 resize-none border-0 shadow-none focus-visible:ring-0" />
-				<div class="flex items-center justify-between px-2 pb-1"><span class="text-xs text-muted-foreground">L’IA peut faire des erreurs. Vérifiez les informations importantes.</span><Button size="icon" class="size-9 rounded-xl" disabled={!canSend} onclick={sendMessage} aria-label="Envoyer">{#if sending}<LoaderCircle class="size-4 animate-spin" />{:else}<Send class="size-4" />{/if}</Button></div>
+				<div class="flex items-center justify-between px-2 pb-1"><span class="text-xs text-muted-foreground">L’IA peut faire des erreurs. Vérifiez les informations importantes.</span><div class="flex items-center gap-2">{#if sending}<Button variant="outline" size="sm" class="h-9 gap-2" onclick={() => void cancelGeneration()}><span class="size-2 rounded-sm bg-destructive"></span> Arrêter</Button>{/if}<Button size="icon" class="size-9 rounded-xl" disabled={!canSend} onclick={() => void sendMessage()} aria-label="Envoyer">{#if sending}<LoaderCircle class="size-4 animate-spin" />{:else}<Send class="size-4" />{/if}</Button></div></div>
 			</div></div>
 		{/if}
 	</main>
