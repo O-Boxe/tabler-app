@@ -89,7 +89,7 @@
 		if (!selectedAccountId) { folders = []; return; }
 		try {
 			folders = await get(`/mail/accounts/${selectedAccountId}/folders`);
-			if (!folders.some((folder) => folder.id === selectedFolderId)) {
+			if (selectedFolderId && !folders.some((folder) => folder.id === selectedFolderId)) {
 				selectedFolderId = folders.find((folder) => folder.id === 'INBOX')?.id ?? folders[0]?.id ?? '';
 			}
 		} catch (cause) {
