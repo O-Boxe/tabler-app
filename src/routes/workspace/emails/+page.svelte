@@ -6,7 +6,7 @@
 	import {
 		ArrowLeft, Check, CircleAlert, File as FileIcon,
 		Inbox, LoaderCircle, Mail, MailOpen, Paperclip, PenLine, Plus, RefreshCw,
-		Reply, Search, Send, Trash2, X
+		Reply, Search, Send, Star, Trash2, X
 	} from '@lucide/svelte';
 
 	interface MailAccount {
@@ -20,7 +20,7 @@
 	interface MailSummary {
 		id: string; thread_id: string | null; folder_id: string | null; subject: string | null;
 		from: MailAddress | null; to: MailAddress[]; received_at: string | null;
-		snippet: string | null; is_read: boolean; has_attachments: boolean;
+		snippet: string | null; is_read: boolean; is_starred: boolean; has_attachments: boolean;
 	}
 	interface MailAttachment {
 		id: string; filename: string; content_type: string | null; size: number | null;
@@ -271,6 +271,18 @@
 		}
 	}
 
+	async function toggleStar(message: MailSummary) {
+		if (!selectedAccountId) return;
+		const value = !message.is_starred;
+		try {
+			await put(`/mail/accounts/${selectedAccountId}/messages/${encodeURIComponent(message.id)}/starred`, { value });
+			messages = messages.map((item) => item.id === message.id ? { ...item, is_starred: value } : item);
+			if (selectedMessage?.id === message.id) selectedMessage = { ...selectedMessage, is_starred: value };
+		} catch (cause) {
+			error = errorMessage(cause);
+		}
+	}
+
 	async function trashMessage(message: MailSummary) {
 		if (!selectedAccountId) return;
 		try {
@@ -417,6 +429,7 @@
 					<div class="flex items-center justify-between gap-2 border-b px-4 py-3">
 						<div class="flex min-w-0 items-center gap-2"><Button size="icon-sm" variant="ghost" class="md:hidden" onclick={() => selectedMessage = null}><ArrowLeft class="size-4" /></Button><div class="min-w-0"><h2 class="truncate text-sm font-semibold">{selectedMessage.subject || '(Sans objet)'}</h2><p class="text-[11px] text-muted-foreground">{formatDate(selectedMessage.received_at)}</p></div></div>
 						<div class="flex shrink-0 items-center gap-1">
+							<Button size="icon-sm" variant="ghost" title={selectedMessage.is_starred ? "Retirer des favoris" : "Ajouter aux favoris"} onclick={() => toggleStar(selectedMessage!)}><Star class="size-4" class:fill-current={selectedMessage.is_starred} class:text-amber-500={selectedMessage.is_starred} /></Button>
 							<Button size="icon-sm" variant="ghost" title="Répondre" onclick={() => openComposer(selectedMessage!)}><Reply class="size-4" /></Button>
 							<Button size="icon-sm" variant="ghost" title="Mettre à la corbeille" onclick={() => trashMessage(selectedMessage!)}><Trash2 class="size-4" /></Button>
 						</div>
