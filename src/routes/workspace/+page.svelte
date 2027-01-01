@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { get as getStore } from 'svelte/store';
 	import { goto } from '$app/navigation';
+	import { localizeHref, path } from '#lib/path.js';
 	import { Bot, Plus, MessageSquare, Trash2, Send, Sparkles, LoaderCircle, Settings2, AlertCircle, PanelLeftClose, PanelLeftOpen } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -146,7 +147,7 @@
 					{/if}
 				</div>
 			</ScrollArea.Root>
-			<div class="border-t p-3"><a href="/workspace/integrations" class="flex items-center gap-2 rounded-md px-2 py-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"><Settings2 class="size-3.5" /> Gérer les intégrations IA</a></div>
+			<div class="border-t p-3"><a href={localizeHref(`${path.home}/integrations`)} class="flex items-center gap-2 rounded-md px-2 py-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"><Settings2 class="size-3.5" /> Gérer les intégrations IA</a></div>
 		</aside>
 	{/if}
 
@@ -176,7 +177,7 @@
 					<h1 class="text-xl font-semibold tracking-tight">Assistant IA désactivé</h1>
 					<p class="mt-2 text-sm leading-relaxed text-muted-foreground">Pour utiliser le chat, vous devez activer et configurer au moins une intégration IA. Rendez-vous dans les intégrations pour ajouter votre clé API Google Gemini.</p>
 					{#if integrationError}<p class="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground"><AlertCircle class="size-3.5" /> {integrationError}</p>{/if}
-					<Button class="mt-6 gap-2" onclick={() => goto('/workspace/integrations')}><Settings2 class="size-4" /> Configurer une intégration IA</Button>
+					<Button class="mt-6 gap-2" onclick={() => goto(localizeHref(`${path.home}/integrations`))}><Settings2 class="size-4" /> Configurer une intégration IA</Button>
 				</div>
 			</div>
 		{:else if !activeConversation}
