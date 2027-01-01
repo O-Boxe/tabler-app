@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { mount, unmount } from 'svelte';
 	import InlineCitation from '#lib/components/ai/inline-citation.svelte';
 	let { content = '', openTable = (_id: string) => {}, openRecord = (_tableId: string, _recordId: string) => {} }: { content: string; openTable?: (id: string) => void; openRecord?: (tableId: string, recordId: string) => void } = $props();
 
@@ -31,7 +32,7 @@
 				recordId: kind === 'record' ? parts[1] : undefined,
 				label
 			}) - 1;
-			return `@@TABLER_CITATION_${index}@@`;
+			return `<span data-tabler-citation-index="${index}"></span>`;
 		});
 		return html.replace(/@@INLINE_CODE_(\d+)@@/g, (_match, index: string) => `<code>${code[Number(index)]}</code>`);
 	}
@@ -137,27 +138,34 @@
 		const citations: CitationData[] = [];
 		return { html: renderMarkdown(content, citations), citations };
 	});
-	let parts = $derived(parsed.html.split(/(@@TABLER_CITATION_\d+@@)/g));
+	let markdownRoot: HTMLDivElement;
 
 	function openCitation(citation: CitationData) {
 		if (citation.kind === 'record' && citation.recordId) openRecord(citation.tableId, citation.recordId);
 		else if (citation.kind === 'table') openTable(citation.tableId);
 	}
+
+	$effect(() => {
+		const root = markdownRoot;
+		const citations = parsed.citations;
+		if (!root) return;
+
+		const instances = Array.from(root.querySelectorAll<HTMLElement>('[data-tabler-citation-index]'))
+			.map((element) => {
+				const citation = citations[Number(element.dataset.tablerCitationIndex)];
+				if (!citation) return null;
+				return mount(InlineCitation, {
+					target: element,
+					props: { ...citation, onOpen: () => openCitation(citation) }
+				});
+			})
+			.filter((instance): instance is NonNullable<typeof instance> => instance !== null);
+
+		return () => instances.forEach((instance) => unmount(instance));
+	});
 </script>
 
-<div class="markdown-content">
-	{#each parts as part, index (index)}
-		{#if part.startsWith('@@TABLER_CITATION_') && part.endsWith('@@')}
-			{@const citationIndex = Number(part.slice('@@TABLER_CITATION_'.length, -2))}
-			{@const citation = parsed.citations[citationIndex]}
-			{#if citation}
-				<InlineCitation {...citation} onOpen={() => openCitation(citation)} />
-			{/if}
-		{:else}
-			{@html part}
-		{/if}
-	{/each}
-</div>
+<div class="markdown-content" bind:this={markdownRoot}>{@html parsed.html}</div>
 
 <style>
 	.markdown-content { min-width: 0; overflow-wrap: anywhere; line-height: 1.75; }
