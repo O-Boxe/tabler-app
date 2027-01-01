@@ -11,9 +11,11 @@
 	import { api, get, post, patch, del } from '#lib/api.js';
 	import MarkdownContent from '#lib/components/markdown-content.svelte';
 
-	type ProviderModel = { id: string; name?: string | null; description?: string | null; capabilities?: string[] };
-	type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; createdAt: number; status?: string; providerId?: string | null; modelId?: string | null; parentId?: string | null; sequence?: number };
-	type ChatConversation = { id: string; title: string; updatedAt: number; providerId: string | null; modelId: string | null; messages: ChatMessage[] };
+	type ProviderModel = { id: string; name?: string | null; description?: string | null; capabilities?: string[]; input_token_limit?: number | null; output_token_limit?: number | null };
+	type ToolCall = { name: string; arguments: any; result?: any; status: string; error?: string | null };
+	type GenerationInfo = { uuid?: string; provider_id?: string; model_id?: string; model?: string; usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } | null; duration_ms?: number; finish_reason?: string | null };
+	type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; reasoning?: string; toolCalls?: ToolCall[]; generation?: GenerationInfo; createdAt: number; status?: string; providerId?: string | null; modelId?: string | null; parentId?: string | null; sequence?: number };
+	type ChatConversation = { id: string; title: string; updatedAt: number; providerId: string | null; modelId: string | null; systemInstruction?: string | null; generationConfig?: Record<string, any>; messages: ChatMessage[] };
 	let conversations = $state<ChatConversation[]>([]);
 	let activeConversationId = $state<string | null>(null);
 	let prompt = $state('');
@@ -30,19 +32,45 @@
 	let loadingConversations = $state(false);
 	let loadingMessages = $state(false);
 	let sidebarOpen = $state(true);
+	let settingsOpen = $state(false);
+	let savingSettings = $state(false);
+	let systemInstruction = $state('');
+	let generationConfig = $state<Record<string, any>>({ temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, thinkingConfig: { includeThoughts: true } });
 	let activeConversation = $derived(conversations.find((item) => item.id === activeConversationId) ?? null);
 	let activeMessages = $derived(activeConversation?.messages ?? []);
 	let canSend = $derived(integrationEnabled && !sending && !loadingConversations && prompt.trim().length > 0);
 
+	function contentParts(content: any): any[] {
+		return Array.isArray(content) ? content : Array.isArray(content?.parts) ? content.parts : [];
+	}
 	function messageText(content: any): string {
 		if (typeof content === 'string') return content;
 		if (!content || typeof content !== 'object') return '';
 		if (typeof content.error === 'string') return `Impossible de générer une réponse : ${content.error}`;
 		if (typeof content.text === 'string') return content.text;
-		const parts = Array.isArray(content) ? content : Array.isArray(content.parts) ? content.parts : [];
-		return parts.map((part: any) => typeof part === 'string' ? part : part?.text ?? '').join('');
+		return contentParts(content).filter((part: any) => !part?.thought).map((part: any) => typeof part === 'string' ? part : part?.text ?? '').join('');
 	}
-	async function consumeAiStream(response: any, onDelta: (text: string) => void) {
+	function messageReasoning(content: any): string {
+		return contentParts(content).filter((part: any) => part?.thought === true).map((part: any) => part?.text ?? '').join('');
+	}
+	function prettyJson(value: any): string {
+		try { return JSON.stringify(value ?? {}, null, 2); } catch { return String(value); }
+	}
+	function mapToolCall(item: any): ToolCall {
+		return { name: item?.name ?? 'tool', arguments: item?.arguments ?? {}, result: item?.result, status: item?.status ?? 'completed', error: item?.error ?? null };
+	}
+	function applyStreamEvent(conversationId: string, messageId: string, event: any) {
+		if (event.type === 'delta' || event.type === 'thought_delta') {
+			updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => message.id === messageId
+				? event.type === 'thought_delta' ? { ...message, reasoning: (message.reasoning ?? '') + (event.text ?? '') } : { ...message, content: message.content + (event.text ?? '') }
+				: message) }));
+		} else if (event.type === 'tool_call') {
+			updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => message.id === messageId ? { ...message, toolCalls: [...(message.toolCalls ?? []), mapToolCall(event)] } : message) }));
+		} else if (event.type === 'tool_result') {
+			updateConversation(conversationId, (item) => ({ ...item, messages: item.messages.map((message) => message.id === messageId ? { ...message, toolCalls: (message.toolCalls ?? []).map((call) => call.name === event.name && call.status === 'running' ? mapToolCall(event) : call) } : message) }));
+		}
+	}
+	async function consumeAiStream(response: any, onEvent: (event: any) => void) {
 		const reader = response.data.getReader();
 		const decoder = new TextDecoder();
 		let buffer = '';
@@ -51,9 +79,9 @@
 			if (!line.startsWith('data:')) return;
 			let event: any;
 			try { event = JSON.parse(line.slice(5).trim()); } catch { return; }
-			if (event.type === 'delta' && typeof event.text === 'string') onDelta(event.text);
-			else if (event.type === 'error') throw new Error(event.message || 'La génération a échoué.');
-			else if (event.type === 'done') completed = true;
+			if (event.type === 'error') throw new Error(event.message || 'La génération a échoué.');
+			if (event.type === 'done') completed = true;
+			onEvent(event);
 		};
 		while (true) {
 			const { value, done } = await reader.read();
@@ -68,10 +96,10 @@
 		if (!completed) throw new Error('Le flux de génération a été interrompu.');
 	}
 	function mapConversation(item: any): ChatConversation {
-		return { id: item.uuid, title: item.title || 'Nouvelle discussion', updatedAt: item.updated_at ? new Date(item.updated_at).getTime() : Date.now(), providerId: item.provider_id ?? null, modelId: item.model_id ?? null, messages: [] };
+		return { id: item.uuid, title: item.title || 'Nouvelle discussion', updatedAt: item.updated_at ? new Date(item.updated_at).getTime() : Date.now(), providerId: item.provider_id ?? null, modelId: item.model_id ?? null, systemInstruction: typeof item.system_instruction === 'string' ? item.system_instruction : item.system_instruction?.parts?.map((part: any) => part.text ?? '').join('') ?? '', generationConfig: item.generation_config ?? {}, messages: [] };
 	}
 	function mapMessage(item: any): ChatMessage {
-		return { id: item.uuid, role: item.role === 'assistant' ? 'assistant' : 'user', content: messageText(item.content), createdAt: item.created_at ? new Date(item.created_at).getTime() : Date.now(), status: item.status, providerId: item.provider_id, modelId: item.model_id, parentId: item.parent_message_uuid ?? null, sequence: item.sequence };
+		return { id: item.uuid, role: item.role === 'assistant' ? 'assistant' : 'user', content: messageText(item.content), reasoning: messageReasoning(item.content), toolCalls: (item.metadata?.tool_calls ?? []).map(mapToolCall), generation: item.metadata?.generation ?? undefined, createdAt: item.created_at ? new Date(item.created_at).getTime() : Date.now(), status: item.status, providerId: item.provider_id, modelId: item.model_id, parentId: item.parent_message_uuid ?? null, sequence: item.sequence };
 	}
 	function updateConversation(id: string, updater: (conversation: ChatConversation) => ChatConversation) {
 		conversations = conversations.map((item) => item.id === id ? updater(item) : item);
