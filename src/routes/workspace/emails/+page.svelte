@@ -183,8 +183,9 @@
 			}
 			if (!popup.closed) popup.close();
 			await loadAccounts();
-			if (accounts.length && !initialIds.has(accounts[0].uuid)) {
-				selectedAccountId = accounts[0].uuid;
+			const newlyConnected = accounts.find((account) => !initialIds.has(account.uuid));
+			if (newlyConnected) {
+				selectedAccountId = newlyConnected.uuid;
 				await loadFolders();
 				await syncMailbox();
 			} else {
