@@ -11,8 +11,6 @@
 	import * as Bubble from '#lib/components/ui/bubble/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
-	import * as Select from '#lib/components/ui/select/index.js';
 	import * as ScrollArea from '#lib/components/ui/scroll-area/index.js';
 	import { api, get, post, patch, del } from '#lib/api.js';
 	import MarkdownContent from '#lib/components/markdown-content.svelte';
