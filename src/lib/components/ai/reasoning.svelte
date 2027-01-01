@@ -1,19 +1,27 @@
 <script lang="ts">
-	import { Brain, Check, LoaderCircle } from '@lucide/svelte';
-	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
+	import BrainIcon from '@lucide/svelte/icons/brain';
+	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import * as Trace from '#lib/components/ui/trace/index.js';
 
 	let { text = '', running = false }: { text?: string; running?: boolean } = $props();
 	let open = $state(running);
 	$effect(() => { if (running) open = true; });
 </script>
 
-<Collapsible.Root bind:open class="mb-3 rounded-lg border bg-background/70 px-3 py-2 text-xs">
-	<Collapsible.Trigger class="flex w-full items-center gap-2 text-left font-medium text-muted-foreground">
-		{#if running}<LoaderCircle class="size-3.5 animate-spin" />{:else}<Brain class="size-3.5" />{/if}
-		<span class="flex-1">{running ? 'Réflexion en cours' : 'Raisonnement'}</span>
-		{#if !running && text}<Check class="size-3.5 text-emerald-600" />{/if}
-	</Collapsible.Trigger>
-	<Collapsible.Content>
-		<div class="mt-2 whitespace-pre-wrap border-t pt-2 leading-relaxed text-muted-foreground">{text || 'Le modèle prépare son raisonnement…'}</div>
-	</Collapsible.Content>
-</Collapsible.Root>
+<Trace.Root class="mb-3">
+	<Trace.Collapsible bind:open>
+		<Trace.CollapsibleTrigger>
+			<Trace.Line status={running ? 'running' : undefined}>
+				<Trace.Icon>
+					{#if running}<LoaderCircleIcon class="animate-spin" />{:else if text}<BrainIcon />{:else}<CheckIcon />{/if}
+				</Trace.Icon>
+				<Trace.Title>{running ? 'Réflexion en cours' : 'Raisonnement'}</Trace.Title>
+				{#if !running && text}<Trace.Description>Terminé</Trace.Description>{/if}
+			</Trace.Line>
+		</Trace.CollapsibleTrigger>
+		<Trace.CollapsibleContent>
+			<p class="whitespace-pre-wrap text-xs leading-relaxed">{text || 'Le modèle prépare son raisonnement…'}</p>
+		</Trace.CollapsibleContent>
+	</Trace.Collapsible>
+</Trace.Root>
