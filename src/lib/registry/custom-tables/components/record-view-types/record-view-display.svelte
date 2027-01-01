@@ -1,6 +1,6 @@
 <script lang="ts">
   import RecordViewLayoutRenderer from '../record-view-layout-renderer.svelte';
-  import type { RecordViewTypeProps } from '../record-view-type-registry';
+  import type { RecordViewTabProps } from '../record-view-type-registry';
 
   let { fields, record, layout }: RecordViewTypeProps = $props();
 </script>
