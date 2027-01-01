@@ -81,7 +81,14 @@
 			conversations = rows.map(mapConversation);
 			const nextId = preferredId && conversations.some((item) => item.id === preferredId) ? preferredId : conversations[0]?.id ?? null;
 			activeConversationId = nextId;
-			if (nextId) await loadMessages(nextId);
+			if (nextId) {
+				const selected = conversations.find((item) => item.id === nextId);
+				if (selected?.providerId) {
+					selectedProvider = selected.providerId;
+					await loadModels(selected.providerId, selected.modelId);
+				}
+				await loadMessages(nextId);
+			}
 		} catch (error: any) {
 			toast.error('Impossible de charger les discussions', { description: error?.response?.data?.message ?? error?.message });
 		} finally { loadingConversations = false; }
