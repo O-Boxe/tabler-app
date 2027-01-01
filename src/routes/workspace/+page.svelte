@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { localizeHref, path } from '#lib/path.js';
-	import { Bot, Plus, MessageSquare, Trash2, Send, Sparkles, LoaderCircle, Settings2, AlertCircle, PanelLeftClose, PanelLeftOpen } from '@lucide/svelte';
+	import { Bot, Plus, MessageSquare, Trash2, Send, Sparkles, LoaderCircle, Settings2, AlertCircle, PanelLeftClose, PanelLeftOpen, RotateCcw } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -610,7 +610,7 @@
 										</Message.Footer>
 									{/if}
 									{#if message.role === 'assistant' && message.status === 'completed' && message.parentId}
-										<Message.Footer><Button variant="ghost" size="icon-sm" class="size-7" disabled={sending} aria-label="Régénérer la réponse" onclick={() => void regenerateMessage(message)}><Sparkles class="size-3.5" /></Button></Message.Footer>
+										<Message.Footer><Button variant="ghost" size="icon-sm" class="size-7" disabled={sending} aria-label="Régénérer la réponse" onclick={() => void regenerateMessage(message)}><RotateCcw class="size-3.5" /></Button></Message.Footer>
 									{/if}
 								</Message.Content>
 								{#if message.role === 'user'}<Message.Avatar class="mb-1 size-8"><MessageSquare class="size-4" /></Message.Avatar>{/if}
