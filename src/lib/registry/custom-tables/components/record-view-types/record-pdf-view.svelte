@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { onMount, onDestroy } from 'svelte';
   import { api, get, post } from '#lib/api.js';
   import { Button } from '#lib/components/ui/button/index.js';
-  import { FileText, LoaderCircle, Printer } from '@lucide/svelte';
+  import { Download, LoaderCircle, Minus, Plus, ChevronLeft, ChevronRight, FileText, RefreshCw } from '@lucide/svelte';
   import { toast } from 'svelte-sonner';
-  import { onDestroy } from 'svelte';
   import { createPdfEditorRepository } from '../../../pdf-editor/pdf-editor-repository.svelte';
   import type { RecordViewTabProps } from '../record-view-type-registry';
 
@@ -23,8 +23,17 @@
   };
 
   let { tableUuid, recordId, mapping, pdfUuid, pdfName }: RecordViewTabProps = $props();
-  let generating = $state(false);
+  let generating = $state(true);
   let pdfUrl = $state<string | null>(null);
+  let pdfDocument = $state<any>(null);
+  let pageNumber = $state(1);
+  let pageCount = $state(0);
+  let zoom = $state(1);
+  let canvasElement: HTMLCanvasElement;
+  let viewerElement: HTMLDivElement;
+  let rendering = false;
+  let renderTask: any = null;
+  let resizeObserver: ResizeObserver | undefined;
   const selectedMapping = $derived(mapping as ProjectionMapping | undefined);
 
   function getErrorMessage(error: unknown): string {
@@ -32,24 +41,49 @@
     return value?.response?.data?.error ?? value?.response?.data?.message ?? value?.message ?? 'Une erreur est survenue.';
   }
 
-  onDestroy(() => {
-    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-  });
+  async function loadPdfJs() {
+    const moduleUrl = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
+    const pdfjs = await import(/* @vite-ignore */ moduleUrl) as any;
+    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+    return pdfjs;
+  }
 
-  function downloadPdf() {
-    if (!pdfUrl) return;
-    const anchor = document.createElement('a');
-    anchor.href = pdfUrl;
-    const safeName = (pdfName ?? 'document').replace(/[\\/:*?\"<>|]+/g, '-').trim() || 'document';
-    anchor.download = `${safeName}.pdf`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
+  async function renderPage() {
+    if (!pdfDocument || !canvasElement || !viewerElement || rendering) return;
+    rendering = true;
+    try {
+      if (renderTask) {
+        try { renderTask.cancel(); } catch { /* previous render already finished */ }
+      }
+      const page = await pdfDocument.getPage(pageNumber);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const availableWidth = Math.max(240, viewerElement.clientWidth - 32);
+      const fitScale = availableWidth / baseViewport.width;
+      const viewport = page.getViewport({ scale: Math.min(2.5, Math.max(0.5, fitScale * zoom)) });
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const canvas = canvasElement;
+      canvas.width = Math.floor(viewport.width * pixelRatio);
+      canvas.height = Math.floor(viewport.height * pixelRatio);
+      canvas.style.width = `${viewport.width}px`;
+      canvas.style.height = `${viewport.height}px`;
+      const context = canvas.getContext('2d');
+      if (!context) return;
+      renderTask = page.render({ canvasContext: context, viewport, transform: pixelRatio === 1 ? null : [pixelRatio, 0, 0, pixelRatio, 0, 0] });
+      await renderTask.promise;
+    } catch (error) {
+      if ((error as Error)?.name !== 'RenderingCancelledException') {
+        toast.error('Impossible d’afficher cette page PDF.', { description: getErrorMessage(error) });
+      }
+    } finally {
+      rendering = false;
+      renderTask = null;
+    }
   }
 
   async function generatePdf() {
     if (!selectedMapping || !pdfUuid || generating) return;
     generating = true;
+    pdfDocument = null;
     try {
       const document = await get(`/pdf/documents/${encodeURIComponent(pdfUuid)}`) as PdfDocument;
       if (!document?.content) throw new Error('Le modèle PDF associé est vide ou introuvable.');
@@ -65,48 +99,97 @@
       const nextUrl = URL.createObjectURL(blob);
       if (pdfUrl) URL.revokeObjectURL(pdfUrl);
       pdfUrl = nextUrl;
+      const pdfjs = await loadPdfJs();
+      pdfDocument = await pdfjs.getDocument({ url: nextUrl }).promise;
+      pageCount = pdfDocument.numPages;
+      pageNumber = 1;
+      await renderPage();
     } catch (error) {
       toast.error('Impossible de générer le PDF.', { description: getErrorMessage(error) });
-    } finally { generating = false; }
+    } finally {
+      generating = false;
+    }
   }
+
+  function downloadPdf() {
+    if (!pdfUrl) return;
+    const anchor = document.createElement('a');
+    anchor.href = pdfUrl;
+    const safeName = (pdfName ?? 'document').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'document';
+    anchor.download = `${safeName}.pdf`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  }
+
+  function changePage(next: number) {
+    if (next < 1 || next > pageCount) return;
+    pageNumber = next;
+    void renderPage();
+  }
+
+  function changeZoom(delta: number) {
+    zoom = Math.min(2.5, Math.max(0.6, Number((zoom + delta).toFixed(2))));
+    void renderPage();
+  }
+
+  onMount(() => {
+    if (viewerElement) {
+      resizeObserver = new ResizeObserver(() => void renderPage());
+      resizeObserver.observe(viewerElement);
+    }
+    void generatePdf();
+  });
+
+  onDestroy(() => {
+    resizeObserver?.disconnect();
+    try { renderTask?.cancel(); } catch { /* no active render */ }
+    pdfDocument?.destroy?.();
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+  });
 </script>
 
-<div class="space-y-4">
-  <div class="flex items-start gap-3 rounded-lg border bg-card p-4">
-    <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><FileText class="size-5" /></div>
-    <div class="min-w-0">
-      <p class="text-sm font-medium">Générer un document PDF</p>
-      <p class="mt-1 text-xs text-muted-foreground">Le modèle et son profil de mapping sont associés à cet onglet.</p>
+<div class="flex h-full min-h-0 flex-col gap-3">
+  <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3">
+    <div class="flex min-w-0 items-center gap-2">
+      <div class="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><FileText class="size-4" /></div>
+      <div class="min-w-0">
+        <p class="truncate text-sm font-medium">{pdfName ?? 'Document PDF'}</p>
+        <p class="text-xs text-muted-foreground">{generating ? 'Génération du document…' : pageCount ? `Page ${pageNumber} sur ${pageCount}` : 'Aperçu du document'}</p>
+      </div>
+    </div>
+    <div class="flex shrink-0 items-center gap-1">
+      <Button variant="outline" size="icon-sm" aria-label="Diminuer le zoom" disabled={!pdfDocument || zoom <= 0.6} onclick={() => changeZoom(-0.2)}><Minus class="size-4" /></Button>
+      <span class="w-12 text-center text-xs tabular-nums text-muted-foreground">{Math.round(zoom * 100)}%</span>
+      <Button variant="outline" size="icon-sm" aria-label="Augmenter le zoom" disabled={!pdfDocument || zoom >= 2.5} onclick={() => changeZoom(0.2)}><Plus class="size-4" /></Button>
+      <Button variant="outline" size="icon-sm" aria-label="Télécharger le PDF" disabled={!pdfUrl} onclick={downloadPdf}><Download class="size-4" /></Button>
+      <Button variant="outline" size="icon-sm" aria-label="Régénérer le PDF" disabled={generating} onclick={generatePdf}><RefreshCw class:animate-spin={generating} class="size-4" /></Button>
     </div>
   </div>
-  {#if !selectedMapping || !pdfUuid}
-    <div class="rounded-lg border border-dashed p-8 text-center">
-      <FileText class="mx-auto mb-2 size-7 text-muted-foreground" />
-      <p class="text-sm font-medium">Profil PDF indisponible</p>
-      <p class="mt-1 text-xs text-muted-foreground">Le mapping ou le modèle associé n’est plus disponible.</p>
-    </div>
-  {:else}
-    <div class="flex items-center justify-between gap-3 rounded-lg border p-3">
-      <div class="min-w-0"><p class="text-sm font-medium">{pdfName ?? 'Document PDF'}</p><p class="text-xs text-muted-foreground">Profil de mapping associé à cet onglet</p></div>
-      <div class="flex shrink-0 items-center gap-2">
-        {#if pdfUrl}
-          <Button variant="outline" onclick={downloadPdf}><FileText class="mr-2 size-4" />Télécharger</Button>
-        {/if}
-        <Button onclick={generatePdf} disabled={generating}>
-          {#if generating}<LoaderCircle class="mr-2 size-4 animate-spin" />Génération…{:else}<Printer class="mr-2 size-4" />{pdfUrl ? 'Régénérer' : 'Générer le PDF'}{/if}
-        </Button>
+
+  <div bind:this={viewerElement} class="min-h-0 flex-1 overflow-auto rounded-lg border bg-muted/50 p-3 sm:p-5">
+    {#if generating && !pdfDocument}
+      <div class="flex min-h-64 flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
+        <LoaderCircle class="size-6 animate-spin" />
+        Préparation de l’aperçu PDF…
       </div>
-    </div>
-    {#if pdfUrl}
-      <div class="min-h-[32rem] flex-1 overflow-hidden rounded-lg border bg-muted/30">
-        <iframe src={pdfUrl} title={`Aperçu PDF — ${pdfName ?? 'Document'}`} class="h-[min(75vh,60rem)] min-h-[32rem] w-full" />
+    {:else if pdfDocument}
+      <div class="mx-auto flex w-full justify-center">
+        <canvas bind:this={canvasElement} class="max-w-full rounded-sm bg-white shadow-md" />
       </div>
     {:else}
-      <div class="flex min-h-64 flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center">
-        <FileText class="mb-2 size-8 text-muted-foreground" />
-        <p class="text-sm font-medium">Aucun aperçu disponible</p>
-        <p class="mt-1 text-xs text-muted-foreground">Générez le document pour afficher son aperçu ici.</p>
+      <div class="flex min-h-64 flex-col items-center justify-center gap-2 text-center">
+        <FileText class="size-8 text-muted-foreground" />
+        <p class="text-sm font-medium">Aperçu indisponible</p>
+        <p class="text-xs text-muted-foreground">Le document n’a pas pu être généré.</p>
+        <Button size="sm" variant="outline" onclick={generatePdf} disabled={generating}>Réessayer</Button>
       </div>
     {/if}
-  {/if}
+  </div>
+
+  <div class="flex items-center justify-center gap-3">
+    <Button variant="outline" size="sm" disabled={!pdfDocument || pageNumber <= 1} onclick={() => changePage(pageNumber - 1)}><ChevronLeft class="mr-1 size-4" />Précédente</Button>
+    <span class="min-w-16 text-center text-xs tabular-nums text-muted-foreground">{pageCount ? `${pageNumber} / ${pageCount}` : '—'}</span>
+    <Button variant="outline" size="sm" disabled={!pdfDocument || pageNumber >= pageCount} onclick={() => changePage(pageNumber + 1)}>Suivante<ChevronRight class="ml-1 size-4" /></Button>
+  </div>
 </div>
