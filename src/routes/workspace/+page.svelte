@@ -1,10 +1,12 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { localizeHref, path } from '#lib/path.js';
-	import { Bot, Plus, MessageSquare, Trash2, Send, Sparkles, LoaderCircle, Settings2, AlertCircle, PanelLeftClose, PanelLeftOpen } from '@lucide/svelte';
+	import { Bot, Plus, MessageSquare, Trash2, Send, Sparkles, LoaderCircle, Settings2, AlertCircle, PanelLeftClose, PanelLeftOpen, ArrowDown } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import * as ScrollArea from '#lib/components/ui/scroll-area/index.js';
@@ -36,6 +38,8 @@
 	let sidebarOpen = $state(true);
 	let settingsOpen = $state(false);
 	let savingSettings = $state(false);
+	let messagesViewport = $state<HTMLElement | null>(null);
+	let isAtBottom = $state(true);
 	let systemInstruction = $state('');
 	let generationConfig = $state<Record<string, any>>({ temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, toolsEnabled: true, thinkingConfig: { includeThoughts: true } });
 	let activeConversation = $derived(conversations.find((item) => item.id === activeConversationId) ?? null);
@@ -325,6 +329,29 @@
 			toast.error('La réponse IA a échoué', { description: message });
 		} finally { sending = false; generatingConversationId = null; }
 	}
+	function handleMessagesScroll() {
+		if (!messagesViewport) return;
+		isAtBottom = messagesViewport.scrollHeight - messagesViewport.scrollTop - messagesViewport.clientHeight < 96;
+	}
+	function scrollToBottom(smooth = true) {
+		if (!messagesViewport) return;
+		messagesViewport.scrollTo({ top: messagesViewport.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+		isAtBottom = true;
+	}
+	$effect(() => {
+		const viewport = messagesViewport;
+		if (!viewport) return;
+		viewport.addEventListener('scroll', handleMessagesScroll, { passive: true });
+		return () => viewport.removeEventListener('scroll', handleMessagesScroll);
+	});
+	$effect(() => {
+		const messages = activeMessages;
+		const lastMessage = messages[messages.length - 1];
+		const content = lastMessage?.content;
+		const reasoning = lastMessage?.reasoning;
+		const toolCalls = lastMessage?.toolCalls?.length;
+		if (lastMessage && isAtBottom) void tick().then(() => scrollToBottom(false));
+	});
 	function handleComposerKeydown(event: KeyboardEvent) {
 		if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendMessage(); }
 	}
@@ -433,16 +460,16 @@
 					<div class="space-y-3">
 						<div><h2 class="text-sm font-semibold">Paramètres de génération</h2><p class="text-xs text-muted-foreground">Les paramètres non pris en charge peuvent être ignorés ou refusés par le modèle.</p></div>
 						<div class="grid grid-cols-2 gap-3">
-							<label class="space-y-1 text-xs"><span class="text-muted-foreground">Température · {generationConfig.temperature ?? 0.7}</span><input type="range" min="0" max="2" step="0.1" value={generationConfig.temperature ?? 0.7} oninput={(event) => updateGenerationConfig('temperature', Number(event.currentTarget.value))} class="w-full accent-primary" /></label>
-							<label class="space-y-1 text-xs"><span class="text-muted-foreground">Top P · {generationConfig.topP ?? 0.95}</span><input type="range" min="0" max="1" step="0.05" value={generationConfig.topP ?? 0.95} oninput={(event) => updateGenerationConfig('topP', Number(event.currentTarget.value))} class="w-full accent-primary" /></label>
-							<label class="space-y-1 text-xs"><span class="text-muted-foreground">Top K</span><input type="number" min="1" max="100" value={generationConfig.topK ?? 40} oninput={(event) => updateGenerationConfig('topK', Number(event.currentTarget.value))} class="h-9 w-full rounded-md border bg-background px-2 text-sm" /></label>
-							<label class="space-y-1 text-xs"><span class="text-muted-foreground">Tokens de sortie max.</span><input type="number" min="1" max="65536" value={generationConfig.maxOutputTokens ?? 8192} oninput={(event) => updateGenerationConfig('maxOutputTokens', Number(event.currentTarget.value))} class="h-9 w-full rounded-md border bg-background px-2 text-sm" /></label>
+							<label class="space-y-1.5 text-xs"><span class="text-muted-foreground">Température</span><div class="flex items-center gap-2"><Input type="number" min="0" max="2" step="0.1" value={generationConfig.temperature ?? 0.7} oninput={(event) => updateGenerationConfig('temperature', Number(event.currentTarget.value))} class="h-8" /><span class="w-8 shrink-0 text-right tabular-nums text-muted-foreground">{generationConfig.temperature ?? 0.7}</span></div></label>
+							<label class="space-y-1.5 text-xs"><span class="text-muted-foreground">Top P</span><div class="flex items-center gap-2"><Input type="number" min="0" max="1" step="0.05" value={generationConfig.topP ?? 0.95} oninput={(event) => updateGenerationConfig('topP', Number(event.currentTarget.value))} class="h-8" /><span class="w-8 shrink-0 text-right tabular-nums text-muted-foreground">{generationConfig.topP ?? 0.95}</span></div></label>
+							<label class="space-y-1.5 text-xs"><span class="text-muted-foreground">Top K</span><Input type="number" min="1" max="100" value={generationConfig.topK ?? 40} oninput={(event) => updateGenerationConfig('topK', Number(event.currentTarget.value))} class="h-8" /></label>
+							<label class="space-y-1.5 text-xs"><span class="text-muted-foreground">Tokens de sortie max.</span><Input type="number" min="1" max="65536" value={generationConfig.maxOutputTokens ?? 8192} oninput={(event) => updateGenerationConfig('maxOutputTokens', Number(event.currentTarget.value))} class="h-8" /></label>
 						</div>
-						<div class="flex flex-wrap items-center gap-3 rounded-md border bg-background px-3 py-2">
-							<label class="flex items-center gap-2 text-xs"><input type="checkbox" checked={generationConfig.toolsEnabled !== false} onchange={(event) => updateGenerationConfig('toolsEnabled', event.currentTarget.checked)} class="size-4 accent-primary" /> Autoriser les tools Tabler</label>
-							<label class="flex items-center gap-2 text-xs"><input type="checkbox" checked={generationConfig.thinkingConfig?.includeThoughts === true} onchange={(event) => toggleThoughts(event.currentTarget.checked)} class="size-4 accent-primary" /> Afficher le raisonnement (si disponible)</label>
+						<div class="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-md border bg-background px-3 py-3">
+							<label class="flex cursor-pointer items-center gap-2 text-xs"><Checkbox checked={generationConfig.toolsEnabled !== false} onCheckedChange={(checked) => updateGenerationConfig('toolsEnabled', checked === true)} /> Autoriser les tools Tabler</label>
+							<label class="flex cursor-pointer items-center gap-2 text-xs"><Checkbox checked={generationConfig.thinkingConfig?.includeThoughts === true} onCheckedChange={(checked) => toggleThoughts(checked === true)} /> Afficher le raisonnement (si disponible)</label>
 							{#if generationConfig.thinkingConfig?.includeThoughts === true}
-								<label class="ml-auto flex items-center gap-2 text-xs text-muted-foreground">Budget réflexion <input type="number" min="-1" max="32768" value={generationConfig.thinkingConfig?.thinkingBudget ?? -1} oninput={(event) => generationConfig = { ...generationConfig, thinkingConfig: { ...generationConfig.thinkingConfig, thinkingBudget: Number(event.currentTarget.value) } } } class="h-8 w-24 rounded-md border bg-background px-2 text-foreground" /></label>
+								<label class="flex items-center gap-2 text-xs text-muted-foreground">Budget réflexion <Input type="number" min="-1" max="32768" value={generationConfig.thinkingConfig?.thinkingBudget ?? -1} oninput={(event) => generationConfig = { ...generationConfig, thinkingConfig: { ...generationConfig.thinkingConfig, thinkingBudget: Number(event.currentTarget.value) } } } class="h-8 w-24" /></label>
 							{/if}
 						</div>
 						<details class="rounded-md border bg-background px-3 py-2 text-xs">
@@ -494,7 +521,7 @@
 				</div></div>
 			</div>
 		{:else}
-			<ScrollArea.Root class="min-h-0 flex-1">
+			<ScrollArea.Root bind:viewportRef={messagesViewport} class="min-h-0 flex-1">
 				<div class="mx-auto flex w-full max-w-3xl flex-col gap-7 px-5 py-8">
 					{#if loadingMessages}<div class="flex items-center justify-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> Chargement des messages…</div>{/if}
 					{#each activeMessages as message (message.id)}
@@ -549,6 +576,11 @@
 					{/each}
 				</div>
 			</ScrollArea.Root>
+			{#if !isAtBottom}
+				<div class="pointer-events-none absolute bottom-28 left-0 right-0 z-10 flex justify-center">
+					<Button variant="secondary" size="icon" class="pointer-events-auto size-9 rounded-full border shadow-md" aria-label="Revenir en bas de la conversation" title="Revenir en bas" onclick={() => scrollToBottom(true)}><ArrowDown class="size-4" /></Button>
+				</div>
+			{/if}
 			<div class="shrink-0 px-4 pb-5 pt-2"><div class="mx-auto w-full max-w-3xl rounded-2xl border bg-card p-2 shadow-sm">
 				<Textarea bind:value={prompt} onkeydown={handleComposerKeydown} placeholder="Envoyer un message…" class="max-h-48 min-h-16 resize-none border-0 shadow-none focus-visible:ring-0" />
 				<div class="flex items-center justify-between px-2 pb-1"><span class="text-xs text-muted-foreground">L’IA peut faire des erreurs. Vérifiez les informations importantes.</span><div class="flex items-center gap-2">{#if sending}<Button variant="outline" size="sm" class="h-9 gap-2" onclick={() => void cancelGeneration()}><span class="size-2 rounded-sm bg-destructive"></span> Arrêter</Button>{/if}<Button size="icon" class="size-9 rounded-xl" disabled={!canSend} onclick={() => void sendMessage()} aria-label="Envoyer">{#if sending}<LoaderCircle class="size-4 animate-spin" />{:else}<Send class="size-4" />{/if}</Button></div></div>
