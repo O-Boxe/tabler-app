@@ -18,7 +18,7 @@
 		}
 
 		try {
-			await integration.onLoad?.();
+			await integration.onLoad();
 		} catch (error) {
 			console.error(`Erreur lors du chargement de l'intégration ${integration.type} :`, error);
 			loadError = "Impossible de charger les données de cette intégration.";
