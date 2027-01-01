@@ -31,7 +31,33 @@
 	const field = $derived(fields.find((item) => item.uuid === node.fieldUuid));
 	const relation = $derived(field ? isProjectionRelation(field) : false);
 	const childFields = $derived(field ? getProjectionChildFields(field) : []);
-	let expanded = $state(true);\n\tconst transformationOptions = $derived(field?.transformations ?? []);\n\tconst transformationName = $derived(node.transformation?.split(':', 1)[0] ?? '');\n\tconst transformationArgs = $derived(node.transformation?.includes(':') ? node.transformation.slice(node.transformation.indexOf(':') + 1) : '');\n\n\tfunction setTransformation(name: string) {\n\t\tif (!name) { update({ transformation: undefined }); return; }\n\t\tconst existing = node.transformation?.startsWith(`${name}:`) ? node.transformation : `${name}:`;\n\t\tupdate({ transformation: existing });\n\t}\n\n\tfunction setTransformationArgs(args: string) {\n\t\tif (transformationName) update({ transformation: `${transformationName}:${args}` });\n\t}
+	let expanded = $state(true);
+	const transformationOptions = $derived(field?.transformations ?? []);
+	const transformationName = $derived(node.transformation?.split(':', 1)[0] ?? '');
+	const transformationArgs = $derived(node.transformation?.includes(':') ? node.transformation.slice(node.transformation.indexOf(':') + 1) : '');
+
+	function setTransformation(name: string) {
+		if (!name) { update({ transformation: undefined }); return; }
+		const existing = node.transformation?.startsWith(`${name}:`) ? node.transformation : `${name}:`;
+		update({ transformation: existing });
+	}
+
+	function setTransformationArgs(args: string) {
+		if (transformationName) update({ transformation: `${transformationName}:${args}` });
+	}
+	const transformationOptions = $derived(field?.transformations ?? []);
+	const transformationName = $derived(node.transformation?.split(':', 1)[0] ?? '');
+	const transformationArgs = $derived(node.transformation?.includes(':') ? node.transformation.slice(node.transformation.indexOf(':') + 1) : '');
+
+	function setTransformation(name: string) {
+		if (!name) { update({ transformation: undefined }); return; }
+		const existing = node.transformation?.startsWith(`${name}:`) ? node.transformation : `${name}:`;
+		update({ transformation: existing });
+	}
+
+	function setTransformationArgs(args: string) {
+		if (transformationName) update({ transformation: `${transformationName}:${args}` });
+	}
 
 	function update(patch: Partial<ProjectionNode>) {
 		onChange({ ...node, ...patch });
@@ -110,6 +136,25 @@
 			<Trash2 class="size-4" />
 		</Button>
 	</div>
+
+	{#if !relation && transformationOptions.length > 0}
+		<div class="ms-10 grid gap-2 rounded-lg border border-dashed bg-muted/20 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+			<div class="space-y-1">
+				<label class="text-[11px] font-medium text-muted-foreground">Transformation</label>
+				<select class="h-8 w-full rounded-md border bg-background px-2 text-xs" value={transformationName} onchange={(event) => setTransformation(event.currentTarget.value)}>
+					<option value="">Aucune transformation</option>
+					{#each transformationOptions as option (option.name)}<option value={option.name}>{option.label}</option>{/each}
+				</select>
+			</div>
+			{#if transformationName}
+				<div class="space-y-1">
+					<label class="text-[11px] font-medium text-muted-foreground">Paramètres (séparés par |)</label>
+					<Input value={transformationArgs} class="h-8 text-xs" placeholder={transformationName === 'date-format' ? 'dd/mm/yyyy' : transformationName === 'bool-to-text' ? '"Payé"|"Non payé"' : '2'} oninput={(event) => setTransformationArgs(event.currentTarget.value)} />
+				</div>
+				<p class="sm:col-span-2 text-[11px] text-muted-foreground">{transformationOptions.find((option) => option.name === transformationName)?.description}</p>
+			{/if}
+		</div>
+	{/if}
 
 	{#if relation && expanded}
 		<div class="ms-4 space-y-2 border-s-2 border-dashed border-border ps-3">
