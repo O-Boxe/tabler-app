@@ -19,7 +19,7 @@
 			.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
 			.replace(/(^|_)_([^_\n]+)_(?=$|_)/g, '$1<em>$2</em>')
 			.replace(/  \n/g, '<br>');
-		html = html.replace(/\\[\\[tabler:(table|record):([^|\\]]+)\\|([^\\]]+)\\]\\]/g, (_match, kind: string, ids: string, label: string) => {
+		html = html.replace(/\[\[tabler:(table|record):([^|\]]+)\|([^\]]+)\]\]/g, (_match, kind: string, ids: string, label: string) => {
 			const parts = kind === 'record' ? ids.split(':') : [ids];
 			if (!parts[0] || (kind === 'record' && !parts[1])) return _match;
 			const tableId = escapeHtml(parts[0]);
