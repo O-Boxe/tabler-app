@@ -224,15 +224,18 @@
 			updateConversation(activeConversation.id, (item) => ({ ...item, providerId: selectedProvider, modelId }));
 		} catch (error: any) { toast.error('Impossible d’enregistrer le modèle', { description: error?.message }); }
 	}
+	async function persistConversationSettings(conversationId: string) {
+		await patch(`/ai/conversations/${conversationId}`, {
+			system_instruction: systemInstruction.trim() ? { parts: [{ text: systemInstruction }] } : null,
+			generation_config: generationConfig
+		});
+		updateConversation(conversationId, (item) => ({ ...item, systemInstruction, generationConfig: { ...generationConfig } }));
+	}
 	async function saveConversationSettings() {
 		if (!activeConversation || savingSettings || sending) return;
 		savingSettings = true;
 		try {
-			await patch(`/ai/conversations/${activeConversation.id}`, {
-				system_instruction: systemInstruction.trim() ? { parts: [{ text: systemInstruction }] } : null,
-				generation_config: generationConfig
-			});
-			updateConversation(activeConversation.id, (item) => ({ ...item, systemInstruction, generationConfig: { ...generationConfig } }));
+			await persistConversationSettings(activeConversation.id);
 			toast.success('Paramètres de génération enregistrés.');
 		} catch (error: any) {
 			toast.error('Impossible d’enregistrer les paramètres', { description: error?.response?.data?.message ?? error?.message });
@@ -254,6 +257,8 @@
 	async function regenerateMessage(message: ChatMessage) {
 		if (!activeConversation || sending || !message.parentId) return;
 		const conversationId = activeConversation.id;
+		try { await persistConversationSettings(conversationId); }
+		catch (error: any) { toast.error('Impossible d’enregistrer les paramètres', { description: error?.response?.data?.message ?? error?.message }); return; }
 		const parent = activeMessages.find((item) => item.id === message.parentId);
 		if (!parent) { toast.error('Message utilisateur d’origine introuvable.'); return; }
 		sending = true;
@@ -284,6 +289,8 @@
 			}
 		}
 		const conversationId = conversation.id;
+		try { await persistConversationSettings(conversationId); }
+		catch (error: any) { toast.error('Impossible d’enregistrer les paramètres', { description: error?.response?.data?.message ?? error?.message }); return; }
 		const providerId = conversation.providerId ?? selectedProvider;
 		const modelId = conversation.modelId ?? selectedModel;
 		if (!providerId || !modelId) { toast.error('Sélectionnez un modèle IA.'); return; }
