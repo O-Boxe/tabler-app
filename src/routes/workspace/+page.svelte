@@ -10,8 +10,9 @@
 	import * as ScrollArea from '#lib/components/ui/scroll-area/index.js';
 	import { integrations } from '#lib/registry/integrations/integrations-registry';
 	import { geminiConfig, type GeminiConfig } from '#lib/registry/integrations/gemini-api/gemini-api-state';
-	import { post } from '#lib/api.js';
+	import { get, post } from '#lib/api.js';
 
+	type GeminiModel = { name: string; display_name?: string | null; description?: string | null; input_token_limit?: number | null; output_token_limit?: number | null };
 	type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; createdAt: number };
 	type ChatConversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
 	const STORAGE_KEY = 'tabler-ai-conversations-v1';
@@ -22,6 +23,9 @@
 	let checkingIntegration = $state(true);
 	let integrationEnabled = $state(false);
 	let integrationError = $state('');
+	let availableModels = $state<GeminiModel[]>([]);
+	let selectedModel = $state('');
+	let loadingModels = $state(false);
 	let sidebarOpen = $state(true);
 	let activeConversation = $derived(conversations.find((item) => item.id === activeConversationId) ?? null);
 	let activeMessages = $derived(activeConversation?.messages ?? []);
@@ -62,11 +66,20 @@
 			await integration.onLoad();
 			const config = getStore(geminiConfig) as GeminiConfig | null;
 			integrationEnabled = Boolean(config?.api_key_configured);
-			if (!integrationEnabled) integrationError = 'Aucune clé API Gemini n’est configurée.';
+			if (!integrationEnabled) {
+				integrationError = 'Aucune clé API Gemini n’est configurée.';
+			} else {
+				loadingModels = true;
+				availableModels = await get('/integrations/gemini-api/models') as GeminiModel[];
+				selectedModel = availableModels.some((model) => model.name === config?.model)
+					? (config?.model ?? '')
+					: (availableModels[0]?.name ?? '');
+				if (!selectedModel) integrationError = 'Aucun modèle compatible n’est disponible pour cette clé API.';
+			}
 		} catch (error: any) {
 			integrationEnabled = false;
 			integrationError = error?.response?.data?.error ?? error?.response?.data?.message ?? 'Impossible de vérifier la configuration Gemini.';
-		} finally { checkingIntegration = false; }
+		} finally { checkingIntegration = false; loadingModels = false; }
 	}
 	async function sendMessage() {
 		const text = prompt.trim();
@@ -89,7 +102,7 @@
 			const contents = (conversation?.messages ?? [])
 				.filter((message) => message.content.trim().length > 0 && message.id !== assistantMessage.id)
 				.map((message) => ({ role: message.role === 'assistant' ? 'model' : 'user', parts: [{ text: message.content }] }));
-			const response = await post('/integrations/gemini-api/generate', { contents });
+			const response = await post('/integrations/gemini-api/generate', { contents, model: selectedModel });
 			const answer = response?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text ?? '').join('') ?? '';
 			if (!answer) throw new Error('Gemini n’a retourné aucune réponse.');
 			updateConversation(conversationId, (current) => ({
@@ -157,11 +170,21 @@
 				{#if !sidebarOpen}<Button variant="ghost" size="icon-sm" class="size-8" aria-label="Afficher l’historique" onclick={() => sidebarOpen = true}><PanelLeftOpen class="size-4" /></Button>{/if}
 				<div class="flex items-center gap-2"><div class="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Bot class="size-4" /></div><div><p class="text-sm font-semibold leading-tight">Assistant IA</p><p class="text-xs text-muted-foreground">Votre assistant dans Tabler</p></div></div>
 			</div>
-			<div>
+			<div class="flex items-center gap-3">
+				{#if integrationEnabled && availableModels.length > 0}
+					<label class="flex items-center gap-2 text-xs text-muted-foreground">
+						<span class="hidden sm:inline">Modèle</span>
+						<select bind:value={selectedModel} disabled={loadingModels || sending} aria-label="Choisir le modèle IA" class="h-9 max-w-52 rounded-md border bg-background px-2.5 text-xs font-medium text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
+							{#each availableModels as model (model.name)}
+								<option value={model.name}>{model.display_name || model.name}</option>
+							{/each}
+						</select>
+					</label>
+				{/if}
 				{#if checkingIntegration}
 					<span class="flex items-center gap-1.5 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> Vérification…</span>
 				{:else if integrationEnabled}
-					<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400"><span class="size-1.5 rounded-full bg-emerald-500"></span> Gemini activé</span>
+					<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400"><span class="size-1.5 rounded-full bg-emerald-500"></span> Gemini</span>
 				{:else}
 					<span class="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"><span class="size-1.5 rounded-full bg-muted-foreground"></span> IA désactivée</span>
 				{/if}
