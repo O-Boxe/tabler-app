@@ -23,7 +23,7 @@
   };
 
   let { tableUuid, recordId, mapping, pdfUuid, pdfName }: RecordViewTabProps = $props();
-  let generating = $state(true);
+  let generating = $state(false);
   let pdfUrl = $state<string | null>(null);
   let pdfDocument = $state<any>(null);
   let pageNumber = $state(1);
