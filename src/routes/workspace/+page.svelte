@@ -656,8 +656,12 @@
 											{#if message.generation.finish_reason}<span>Fin : {message.generation.finish_reason}</span>{/if}
 										</Message.Footer>
 									{/if}
-									{#if message.role === 'assistant' && message.status === 'completed' && message.parentId}
-										<Message.Footer><Button variant="ghost" size="icon-sm" class="size-7" disabled={sending} aria-label="Régénérer la réponse" onclick={() => void regenerateMessage(message)}><RotateCcw class="size-3.5" /></Button></Message.Footer>
+									{#if message.role === 'assistant' && (message.status === 'completed' || message.status === 'failed') && message.parentId}
+										<Message.Footer class="mt-1">
+											<Button variant="ghost" size="sm" class="h-7 gap-1.5 px-2 text-xs text-muted-foreground" disabled={sending} aria-label="Régénérer la réponse" onclick={() => void regenerateMessage(message)}>
+												<RotateCcw class="size-3.5" /> {message.status === 'failed' ? 'Réessayer' : 'Régénérer'}
+											</Button>
+										</Message.Footer>
 									{/if}
 								</Message.Content>
 								{#if message.role === 'user'}<Message.Avatar class="mb-1 size-8"><MessageSquare class="size-4" /></Message.Avatar>{/if}
