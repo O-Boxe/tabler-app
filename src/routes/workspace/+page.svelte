@@ -2,7 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { localizeHref, path } from '#lib/path.js';
-	import { Bot, Plus, MessageSquare, Trash2, Send, Sparkles, LoaderCircle, Settings2, AlertCircle, PanelLeftClose, PanelLeftOpen, ArrowDown } from '@lucide/svelte';
+	import { Bot, Plus, MessageSquare, Trash2, Send, Sparkles, LoaderCircle, Settings2, AlertCircle, PanelLeftClose, PanelLeftOpen } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -12,6 +12,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as ScrollArea from '#lib/components/ui/scroll-area/index.js';
+	import * as MessageScroller from '#lib/components/ui/message-scroller/index.js';
 	import { api, get, post, patch, del } from '#lib/api.js';
 	import MarkdownContent from '#lib/components/markdown-content.svelte';
 	import AiReasoning from '#lib/components/ai/reasoning.svelte';
@@ -47,8 +48,6 @@
 	let sidebarOpen = $state(true);
 	let settingsOpen = $state(false);
 	let savingSettings = $state(false);
-	let messagesViewport = $state<HTMLElement | null>(null);
-	let isAtBottom = $state(true);
 	let systemInstruction = $state('');
 	let generationConfig = $state<Record<string, any>>({ temperature: 0.7, topP: 0.95, topK: 40, maxOutputTokens: 8192, toolsEnabled: true, thinkingConfig: { includeThoughts: true } });
 	let activeConversation = $derived(conversations.find((item) => item.id === activeConversationId) ?? null);
@@ -353,29 +352,6 @@
 			toast.error('La réponse IA a échoué', { description: message });
 		} finally { sending = false; generatingConversationId = null; }
 	}
-	function handleMessagesScroll() {
-		if (!messagesViewport) return;
-		isAtBottom = messagesViewport.scrollHeight - messagesViewport.scrollTop - messagesViewport.clientHeight < 96;
-	}
-	function scrollToBottom(smooth = true) {
-		if (!messagesViewport) return;
-		messagesViewport.scrollTo({ top: messagesViewport.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
-		isAtBottom = true;
-	}
-	$effect(() => {
-		const viewport = messagesViewport;
-		if (!viewport) return;
-		viewport.addEventListener('scroll', handleMessagesScroll, { passive: true });
-		return () => viewport.removeEventListener('scroll', handleMessagesScroll);
-	});
-	$effect(() => {
-		const messages = activeMessages;
-		const lastMessage = messages[messages.length - 1];
-		const content = lastMessage?.content;
-		const reasoning = lastMessage?.reasoning;
-		const toolCalls = lastMessage?.toolCalls?.length;
-		if (lastMessage && isAtBottom) void tick().then(() => scrollToBottom(false));
-	});
 	function handleComposerKeydown(event: KeyboardEvent) {
 		if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendMessage(); }
 	}
@@ -586,11 +562,14 @@
 				</InputGroup.Root></div>
 			</div>
 		{:else}
-			<ScrollArea.Root bind:viewportRef={messagesViewport} class="min-h-0 flex-1">
-				<div class="mx-auto flex w-full max-w-3xl flex-col gap-7 px-5 py-8">
+			<MessageScroller.Provider>
+				<MessageScroller.Root class="min-h-0 flex-1">
+					<MessageScroller.Viewport>
+						<MessageScroller.Content class="mx-auto w-full max-w-3xl gap-6 px-5 py-8">
 					{#if loadingMessages}<div class="flex items-center justify-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> Chargement des messages…</div>{/if}
-					<Message.Group class="gap-6">
+						{#if loadingMessages}<div class="flex items-center justify-center gap-2 text-xs text-muted-foreground"><LoaderCircle class="size-3.5 animate-spin" /> Chargement des messages…</div>{/if}
 						{#each activeMessages as message (message.id)}
+							<MessageScroller.Item messageId={message.id} scrollAnchor={message.role === 'user'}>
 							<Message.Root align={message.role === 'user' ? 'end' : 'start'} class="items-end">
 								{#if message.role === 'assistant'}
 									<Message.Avatar class="mb-1 size-8 rounded-lg bg-primary/10 text-primary"><Sparkles class="size-4" /></Message.Avatar>
@@ -636,15 +615,13 @@
 								</Message.Content>
 								{#if message.role === 'user'}<Message.Avatar class="mb-1 size-8"><MessageSquare class="size-4" /></Message.Avatar>{/if}
 							</Message.Root>
+							</MessageScroller.Item>
 						{/each}
-					</Message.Group>
-				</div>
-			</ScrollArea.Root>
-			{#if !isAtBottom}
-				<div class="pointer-events-none absolute bottom-28 left-0 right-0 z-10 flex justify-center">
-					<Button variant="secondary" size="icon" class="pointer-events-auto size-9 rounded-full border shadow-md" aria-label="Revenir en bas de la conversation" title="Revenir en bas" onclick={() => scrollToBottom(true)}><ArrowDown class="size-4" /></Button>
-				</div>
-			{/if}
+						</MessageScroller.Content>
+					</MessageScroller.Viewport>
+					<MessageScroller.Button aria-label="Revenir en bas de la conversation" title="Revenir en bas" />
+				</MessageScroller.Root>
+			</MessageScroller.Provider>
 			<div class="shrink-0 px-4 pb-5 pt-2"><div class="mx-auto w-full max-w-3xl"><InputGroup.Root class="min-h-28 rounded-2xl bg-card shadow-sm">
 					<InputGroup.Textarea bind:value={prompt} onkeydown={handleComposerKeydown} placeholder="Écrivez votre message…" rows={2} class="max-h-48 min-h-20 px-3 pt-3" />
 					<InputGroup.Addon align="block-end" class="pb-2">
