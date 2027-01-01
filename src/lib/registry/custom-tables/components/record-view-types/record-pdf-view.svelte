@@ -59,7 +59,7 @@
       const baseViewport = page.getViewport({ scale: 1 });
       const availableWidth = Math.max(240, viewerElement.clientWidth - 32);
       const fitScale = availableWidth / baseViewport.width;
-      const viewport = page.getViewport({ scale: Math.min(2.5, Math.max(0.5, fitScale * zoom)) });
+      const viewport = page.getViewport({ scale: Math.min(4, Math.max(0.1, fitScale * zoom)) });
       const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
       const canvas = canvasElement;
       canvas.width = Math.floor(viewport.width * pixelRatio);
@@ -150,7 +150,7 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col gap-3">
-  <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3">
+  <div class="sticky top-0 z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3 shadow-sm">
     <div class="flex min-w-0 items-center gap-2">
       <div class="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><FileText class="size-4" /></div>
       <div class="min-w-0">
@@ -158,7 +158,11 @@
         <p class="text-xs text-muted-foreground">{generating ? 'Génération du document…' : pageCount ? `Page ${pageNumber} sur ${pageCount}` : 'Aperçu du document'}</p>
       </div>
     </div>
-    <div class="flex shrink-0 items-center gap-1">
+    <div class="flex shrink-0 flex-wrap items-center justify-end gap-1">
+      <Button variant="outline" size="icon-sm" aria-label="Page précédente" disabled={!pdfDocument || pageNumber <= 1} onclick={() => changePage(pageNumber - 1)}><ChevronLeft class="size-4" /></Button>
+      <span class="min-w-14 text-center text-xs tabular-nums text-muted-foreground">{pageCount ? `${pageNumber} / ${pageCount}` : '—'}</span>
+      <Button variant="outline" size="icon-sm" aria-label="Page suivante" disabled={!pdfDocument || pageNumber >= pageCount} onclick={() => changePage(pageNumber + 1)}><ChevronRight class="size-4" /></Button>
+      <div class="mx-1 h-6 w-px bg-border"></div>
       <Button variant="outline" size="icon-sm" aria-label="Diminuer le zoom" disabled={!pdfDocument || zoom <= 0.6} onclick={() => changeZoom(-0.2)}><Minus class="size-4" /></Button>
       <span class="w-12 text-center text-xs tabular-nums text-muted-foreground">{Math.round(zoom * 100)}%</span>
       <Button variant="outline" size="icon-sm" aria-label="Augmenter le zoom" disabled={!pdfDocument || zoom >= 2.5} onclick={() => changeZoom(0.2)}><Plus class="size-4" /></Button>
@@ -174,8 +178,8 @@
         Préparation de l’aperçu PDF…
       </div>
     {:else if pdfDocument}
-      <div class="mx-auto flex w-full justify-center">
-        <canvas bind:this={canvasElement} class="max-w-full rounded-sm bg-white shadow-md" />
+      <div class="flex min-w-full w-max justify-center">
+        <canvas bind:this={canvasElement} class="block max-w-none shrink-0 rounded-sm bg-white shadow-md" />
       </div>
     {:else}
       <div class="flex min-h-64 flex-col items-center justify-center gap-2 text-center">
@@ -187,9 +191,4 @@
     {/if}
   </div>
 
-  <div class="flex items-center justify-center gap-3">
-    <Button variant="outline" size="sm" disabled={!pdfDocument || pageNumber <= 1} onclick={() => changePage(pageNumber - 1)}><ChevronLeft class="mr-1 size-4" />Précédente</Button>
-    <span class="min-w-16 text-center text-xs tabular-nums text-muted-foreground">{pageCount ? `${pageNumber} / ${pageCount}` : '—'}</span>
-    <Button variant="outline" size="sm" disabled={!pdfDocument || pageNumber >= pageCount} onclick={() => changePage(pageNumber + 1)}>Suivante<ChevronRight class="ml-1 size-4" /></Button>
-  </div>
 </div>
