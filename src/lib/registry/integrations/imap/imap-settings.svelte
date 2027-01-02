@@ -51,7 +51,7 @@
 				},
 				config: {}
 			}) as MailAccount;
-			await post(`/mail/accounts/${account.uuid}/sync`);
+			await post(`/mail/accounts/${account.uuid}/sync`, {});
 			password = '';
 			await refreshAccounts();
 			toast.success('Boîte IMAP connectée. Synchronisation démarrée.');
