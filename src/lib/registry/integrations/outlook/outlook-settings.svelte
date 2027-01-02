@@ -18,12 +18,12 @@
 
 	async function refreshAccounts() {
 		const result = await get('/mail/accounts') as MailAccount[];
-		accounts = result;
+		accounts = result.filter((account) => account.provider_id === 'outlook');
 		registerMailAccounts(result);
 	}
 
 	onMount(() => {
-		accounts = $mailAccounts;
+		accounts = $mailAccounts.filter((account) => account.provider_id === 'outlook');
 		void refreshAccounts().catch((error) => toast.error('Impossible de charger les comptes Outlook', { description: message(error) })).finally(() => loading = false);
 	});
 
