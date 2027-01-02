@@ -38,3 +38,10 @@ export function registerIntegrations() {
 		}
 	});
 }
+
+/** Charge les données d'une intégration sans ouvrir son écran de configuration. */
+export async function loadIntegration(type: string) {
+	const integration = integrations.get(type);
+	if (!integration) throw new Error(`Integration "${type}" is not registered.`);
+	await integration.onLoad();
+}
