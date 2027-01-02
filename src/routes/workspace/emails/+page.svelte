@@ -502,7 +502,7 @@
 							<p class="mt-1 text-xs text-muted-foreground">À : {selectedMessage.to.map((address) => address.email).join(', ')}</p>
 						</div>
 						{#if selectedMessage.body_html}
-							<iframe title="Contenu de l'email" sandbox="" srcdoc={selectedMessage.body_html} class="min-h-64 w-full border-0"></iframe>
+							<iframe title="Contenu de l'email" sandbox="" srcdoc={selectedMessage.body_html} class="min-h-64 h-full w-full border-0"></iframe>
 						{:else}
 						<pre class="whitespace-pre-wrap break-words font-sans text-sm leading-6">{selectedMessage.body_text || selectedMessage.snippet || ''}</pre>
 						{/if}
