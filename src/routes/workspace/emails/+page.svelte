@@ -289,6 +289,12 @@
 		finally { draftSaving = false; }
 	}
 
+	function closeComposer() {
+		if (draftSaveTimer) clearTimeout(draftSaveTimer);
+		if (showComposer) void saveDraft();
+		showComposer = false;
+	}
+
 	async function openDraft(draftId: string) {
 		if (!selectedAccountId || !draftId) return;
 		try {
@@ -585,9 +591,9 @@
 </div>
 
 {#if showComposer}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="presentation" onclick={(event) => event.target === event.currentTarget && (showComposer = false)}>
+	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="presentation" onclick={(event) => event.target === event.currentTarget && closeComposer()}>
 		<div class="flex max-h-[min(760px,90svh)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border bg-background shadow-xl" role="dialog" aria-modal="true" aria-label="Nouveau message">
-			<div class="flex items-center justify-between border-b px-4 py-3"><div><h2 class="text-sm font-semibold">{replyMessageId ? 'Répondre' : 'Nouveau message'}</h2><p class="text-[11px] text-muted-foreground">{draftSaving ? 'Enregistrement…' : draftSavedAt ? 'Brouillon enregistré' : 'Brouillon automatique'}</p></div><div class="flex items-center gap-2">{#if drafts.length}<select class="h-8 max-w-40 rounded-md border bg-background px-2 text-xs" value={currentDraftId ?? ''} onchange={(event) => openDraft(event.currentTarget.value)}><option value="">Brouillons…</option>{#each drafts as draft (draft.uuid)}<option value={draft.uuid}>{draft.payload.subject || 'Sans objet'}</option>{/each}</select>{/if}<Button size="icon-sm" variant="ghost" onclick={() => showComposer = false}><X class="size-4" /></Button></div></div>
+			<div class="flex items-center justify-between border-b px-4 py-3"><div><h2 class="text-sm font-semibold">{replyMessageId ? 'Répondre' : 'Nouveau message'}</h2><p class="text-[11px] text-muted-foreground">{draftSaving ? 'Enregistrement…' : draftSavedAt ? 'Brouillon enregistré' : 'Brouillon automatique'}</p></div><div class="flex items-center gap-2">{#if drafts.length}<select class="h-8 max-w-40 rounded-md border bg-background px-2 text-xs" value={currentDraftId ?? ''} onchange={(event) => openDraft(event.currentTarget.value)}><option value="">Brouillons…</option>{#each drafts as draft (draft.uuid)}<option value={draft.uuid}>{draft.payload.subject || 'Sans objet'}</option>{/each}</select>{/if}<Button size="icon-sm" variant="ghost" onclick={closeComposer}><X class="size-4" /></Button></div></div>
 			<div class="flex flex-col gap-3 overflow-y-auto p-4">
 				<label class="flex items-center gap-3 text-xs"><span class="w-16 shrink-0 text-muted-foreground">À</span><input class="h-8 min-w-0 flex-1 border-b bg-transparent text-sm outline-none focus:border-primary" bind:value={composeTo} oninput={scheduleDraftSave} placeholder="adresse@exemple.com" /></label>
 				<label class="flex items-center gap-3 text-xs"><span class="w-16 shrink-0 text-muted-foreground">Objet</span><input class="h-8 min-w-0 flex-1 border-b bg-transparent text-sm outline-none focus:border-primary" bind:value={composeSubject} oninput={scheduleDraftSave} placeholder="Objet du message" /></label>
@@ -597,7 +603,7 @@
 				{/if}
 				<input bind:this={fileInput} type="file" multiple class="hidden" onchange={addComposeFiles} />
 			</div>
-			<div class="flex items-center justify-between border-t px-4 py-3"><Button size="sm" variant="outline" onclick={() => fileInput?.click()}><Paperclip class="mr-1.5 size-3.5" />Joindre un fichier</Button><div class="flex gap-2"><Button size="sm" variant="ghost" onclick={() => { if (draftSaveTimer) clearTimeout(draftSaveTimer); void saveDraft(); showComposer = false; }}>Fermer</Button><Button size="sm" onclick={sendMail} disabled={sending}>{#if sending}<LoaderCircle class="mr-1.5 size-3.5 animate-spin" />{:else}<Send class="mr-1.5 size-3.5" />{/if}Envoyer</Button></div></div>
+			<div class="flex items-center justify-between border-t px-4 py-3"><Button size="sm" variant="outline" onclick={() => fileInput?.click()}><Paperclip class="mr-1.5 size-3.5" />Joindre un fichier</Button><div class="flex gap-2"><Button size="sm" variant="ghost" onclick={closeComposer}>Fermer</Button><Button size="sm" onclick={sendMail} disabled={sending}>{#if sending}<LoaderCircle class="mr-1.5 size-3.5 animate-spin" />{:else}<Send class="mr-1.5 size-3.5" />{/if}Envoyer</Button></div></div>
 		</div>
 	</div>
 {/if}
