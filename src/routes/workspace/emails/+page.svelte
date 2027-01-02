@@ -160,12 +160,22 @@
 		}
 	}
 
+	async function loadSyncStatus(accountId = selectedAccountId) {
+		if (!accountId) { syncProgress = null; return; }
+		try {
+			syncProgress = await get(`/mail/accounts/${accountId}/sync`);
+		} catch {
+			// The mailbox remains usable if progress history is unavailable.
+		}
+	}
+
 	async function selectAccount(uuid: string) {
 		selectedAccountId = uuid;
 		selectedMessage = null;
 		selectedFolderId = 'INBOX';
-		await loadFolders();
-		await loadMessages();
+		syncProgress = null;
+		await Promise.all([loadFolders(), loadMessages(), loadSyncStatus(uuid)]);
+		if (syncProgress?.status === 'syncing' && !nativeSearchProvider) void syncMailbox(false);
 	}
 
 	async function selectMessage(message: MailSummary) {
@@ -304,10 +314,8 @@
 			if (selectedAccountId) {
 				await loadFolders();
 				await loadMessages();
-				try {
-					const status = await get(`/mail/accounts/${selectedAccountId}/sync`);
-					if (status.status === 'syncing' && !nativeSearchProvider) void syncMailbox(false);
-				} catch { /* The initial account load remains usable if status polling fails. */ }
+				await loadSyncStatus();
+				if (syncProgress?.status === 'syncing' && !nativeSearchProvider) void syncMailbox(false);
 			}
 		})();
 		const interval = window.setInterval(() => {
