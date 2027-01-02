@@ -318,6 +318,10 @@
 			if (selectedAccountId) {
 				await loadFolders();
 				await loadMessages();
+				try {
+					const status = await get(`/mail/accounts/${selectedAccountId}/sync`);
+					if (status.status === 'syncing') void syncMailbox(false);
+				} catch { /* The initial account load remains usable if status polling fails. */ }
 			}
 		})();
 		const interval = window.setInterval(() => {
