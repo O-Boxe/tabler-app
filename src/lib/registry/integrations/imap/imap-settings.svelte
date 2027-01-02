@@ -17,6 +17,11 @@
 	let port = $state('993');
 	let username = $state('');
 	let password = $state('');
+	let smtpHost = $state('');
+	let smtpPort = $state('587');
+	let smtpSecurity = $state('starttls');
+	let smtpUsername = $state('');
+	let smtpPassword = $state('');
 
 	function message(error: any) {
 		return error?.response?.data?.error ?? error?.response?.data?.message ?? error?.message ?? 'Une erreur est survenue.';
