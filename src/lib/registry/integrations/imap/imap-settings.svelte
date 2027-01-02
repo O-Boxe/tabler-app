@@ -53,9 +53,13 @@
 					imap_host: host.trim(),
 					imap_port: Number(port) || 993,
 					username: username.trim(),
-					password
-				},
-				config: {}
+					password,
+					smtp_host: smtpHost.trim(),
+					smtp_port: Number(smtpPort) || 587,
+					smtp_security: smtpSecurity,
+					smtp_username: smtpUsername.trim() || username.trim(),
+					smtp_password: smtpPassword || password
+				},				config: {}
 			}) as MailAccount;
 			await post(`/mail/accounts/${account.uuid}/sync`, {});
 			password = '';
@@ -99,8 +103,17 @@
 			<label class="grid gap-1 text-xs">Adresse email<input class="h-9 rounded-md border bg-background px-3 text-sm" type="email" bind:value={email} placeholder="contact@exemple.com" /></label>
 			<label class="grid gap-1 text-xs">Serveur IMAP<input class="h-9 rounded-md border bg-background px-3 text-sm" bind:value={host} placeholder="imap.exemple.com" /></label>
 			<label class="grid gap-1 text-xs">Port TLS<input class="h-9 rounded-md border bg-background px-3 text-sm" type="number" bind:value={port} /></label>
-			<label class="grid gap-1 text-xs">Identifiant<input class="h-9 rounded-md border bg-background px-3 text-sm" bind:value={username} autocomplete="username" /></label>
-			<label class="grid gap-1 text-xs">Mot de passe<input class="h-9 rounded-md border bg-background px-3 text-sm" type="password" bind:value={password} autocomplete="new-password" /></label>
+			<label class="grid gap-1 text-xs">Identifiant IMAP<input class="h-9 rounded-md border bg-background px-3 text-sm" bind:value={username} autocomplete="username" /></label>
+			<label class="grid gap-1 text-xs">Mot de passe IMAP<input class="h-9 rounded-md border bg-background px-3 text-sm" type="password" bind:value={password} autocomplete="new-password" /></label>
+			<div class="sm:col-span-2 mt-2 border-t pt-3">
+				<h3 class="text-sm font-medium">Envoi SMTP</h3>
+				<p class="mt-1 text-xs text-muted-foreground">Les identifiants IMAP sont réutilisés par défaut si tu ne renseignes pas d’identifiants SMTP spécifiques.</p>
+			</div>
+			<label class="grid gap-1 text-xs">Serveur SMTP<input class="h-9 rounded-md border bg-background px-3 text-sm" bind:value={smtpHost} placeholder="smtp.exemple.com" /></label>
+			<label class="grid gap-1 text-xs">Port SMTP<input class="h-9 rounded-md border bg-background px-3 text-sm" type="number" bind:value={smtpPort} /></label>
+			<label class="grid gap-1 text-xs">Sécurité SMTP<select class="h-9 rounded-md border bg-background px-3 text-sm" bind:value={smtpSecurity}><option value="starttls">STARTTLS (587)</option><option value="tls">TLS direct (465)</option><option value="none">Aucun chiffrement</option></select></label>
+			<label class="grid gap-1 text-xs">Identifiant SMTP (facultatif)<input class="h-9 rounded-md border bg-background px-3 text-sm" bind:value={smtpUsername} autocomplete="username" placeholder="Identifiant IMAP par défaut" /></label>
+			<label class="grid gap-1 text-xs">Mot de passe SMTP (facultatif)<input class="h-9 rounded-md border bg-background px-3 text-sm" type="password" bind:value={smtpPassword} autocomplete="new-password" placeholder="Mot de passe IMAP par défaut" /></label>
 			<div class="sm:col-span-2 flex justify-end">
 				<Button type="submit" size="sm" disabled={saving}>
 					{#if saving}<LoaderCircle class="mr-1.5 size-3.5 animate-spin" />{:else}<Plus class="mr-1.5 size-3.5" />{/if}
