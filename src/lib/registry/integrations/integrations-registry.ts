@@ -2,6 +2,9 @@ import { createTypeRegistry } from '../registry';
 import type { Integration } from './integration-type';
 import GeminiApiSettings from './gemini-api/gemini-api-settings.svelte';
 import { loadGeminiConfig } from './gemini-api/gemini-api-state';
+import GmailSettings from './gmail/gmail-settings.svelte';
+import { get } from '#lib/api';
+import { registerMailAccounts, type MailAccount } from '#lib/registry/mail/mail-accounts-registry';
 
 export const integrations = createTypeRegistry<Integration>();
 
@@ -10,8 +13,7 @@ export function registerIntegration(integration: Integration) {
 }
 
 /**
- * Point d'entrée pour enregistrer les intégrations natives de Tabler.
- * Les modules peuvent également appeler registerIntegration() directement.
+ * Enregistre les intégrations natives et charge les connexions email disponibles.
  */
 export function registerIntegrations() {
 	registerIntegration({
@@ -22,6 +24,17 @@ export function registerIntegrations() {
 		component: GeminiApiSettings,
 		async onLoad() {
 			await loadGeminiConfig();
+		}
+	});
+	registerIntegration({
+		type: 'gmail',
+		name: 'Gmail',
+		logo: '/integrations/gmail.webp',
+		description: 'Connectez vos comptes Gmail pour envoyer, recevoir et rechercher vos emails depuis Tabler.',
+		component: GmailSettings,
+		async onLoad() {
+			const accounts = await get('/mail/accounts') as MailAccount[];
+			registerMailAccounts(accounts);
 		}
 	});
 }
