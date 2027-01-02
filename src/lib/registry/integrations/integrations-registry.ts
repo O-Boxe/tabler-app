@@ -31,7 +31,7 @@ export function registerIntegrations() {
 	registerIntegration({
 		type: 'outlook',
 		name: 'Outlook',
-		logo: '/integrations/outlook.svg',
+		logo: '/integrations/outlook.jpg',
 		description: 'Connectez vos comptes Outlook et Microsoft 365 pour envoyer, recevoir et rechercher vos emails depuis Tabler.',
 		component: OutlookSettings,
 		async onLoad() {
@@ -53,7 +53,7 @@ export function registerIntegrations() {
 	registerIntegration({
 		type: 'gmail',
 		name: 'Gmail',
-		logo: '/integrations/gmail.webp',
+		logo: '/integrations/gmail.svg',
 		description: 'Connectez vos comptes Gmail pour envoyer, recevoir et rechercher vos emails depuis Tabler.',
 		component: GmailSettings,
 		async onLoad() {
