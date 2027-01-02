@@ -250,7 +250,8 @@
 			showComposer = false;
 			composeFiles = [];
 			composeBody = '';
-			await syncMailbox(false);
+			if (nativeSearchProvider) await loadMessages();
+			else await syncMailbox(false);
 			notice = 'Email envoyé.';
 		} catch (cause) {
 			error = errorMessage(cause);
@@ -449,7 +450,7 @@
 					{#if loadingMessages}
 						<div class="flex justify-center p-8"><LoaderCircle class="size-4 animate-spin text-muted-foreground" /></div>
 					{:else if !messages.length}
-						<div class="p-8 text-center text-xs text-muted-foreground">Aucun email dans ce dossier. Lancez une synchronisation si nécessaire.</div>
+						<div class="p-8 text-center text-xs text-muted-foreground">Aucun email dans ce dossier.</div>
 					{:else}
 						{#each messages as message (message.id)}
 							<button class="flex w-full flex-col gap-1 border-b px-3 py-3 text-left transition-colors hover:bg-muted/50 {selectedMessage?.id === message.id ? 'bg-muted' : ''} {message.is_read ? 'text-muted-foreground' : ''}" onclick={() => selectMessage(message)}>
