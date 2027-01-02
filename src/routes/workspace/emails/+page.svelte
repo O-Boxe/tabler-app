@@ -189,7 +189,7 @@
 		selectedFolderId = 'INBOX';
 		syncProgress = null;
 		await Promise.all([loadFolders(), loadMessages(), loadSyncStatus(uuid), loadDrafts(uuid)]);
-		if (syncProgress?.status === 'syncing' && !nativeSearchProvider) void syncMailbox(false);
+		void syncMailbox(false);
 	}
 
 	async function selectMessage(message: MailSummary) {
@@ -218,7 +218,7 @@
 
 
 	async function syncMailbox(showNotice = true) {
-		if (!selectedAccountId || syncing || nativeSearchProvider) return;
+		if (!selectedAccountId || syncing) return;
 		syncing = true;
 		error = '';
 		notice = '';
@@ -232,6 +232,9 @@
 				await new Promise((resolve) => setTimeout(resolve, 2000));
 				status = await get(endpoint);
 				syncProgress = status;
+				// The first metadata pages are already searchable locally; show them
+				// while the remaining mailbox is still being synchronized.
+				if (accountId === selectedAccountId) await loadMessages();
 			}
 			if (status.status === 'error') throw new Error(status.last_error || 'La synchronisation a échoué.');
 			await loadFolders();
@@ -344,8 +347,7 @@
 			composeAttachments = [];
 			currentDraftId = null;
 			composeBody = '';
-			if (nativeSearchProvider) await loadMessages();
-			else await syncMailbox(false);
+			await syncMailbox(false);
 			notice = sent.saved_to_sent === false
 				? 'Email envoyé, mais la copie dans le dossier Envoyés du serveur IMAP a échoué.'
 				: 'Email envoyé.';
@@ -401,7 +403,7 @@
 				await loadFolders();
 				await loadMessages();
 				await loadSyncStatus();
-				if (syncProgress?.status === 'syncing' && !nativeSearchProvider) void syncMailbox(false);
+				void syncMailbox(false);
 			}
 		})();
 		// Refresh the visible list frequently so newly arrived messages appear
@@ -416,7 +418,7 @@
 		// IMAP incremental sync is less frequent; Gmail and Outlook list directly
 		// from their providers and only need the lightweight refresh above.
 		const syncInterval = window.setInterval(() => {
-			if (document.visibilityState === 'visible' && selectedAccountId && !nativeSearchProvider && !syncing) {
+			if (document.visibilityState === 'visible' && selectedAccountId && !syncing) {
 				void syncMailbox(false);
 			}
 		}, 60 * 1000);
@@ -436,7 +438,7 @@
 				<h1 class="text-base font-semibold">Messagerie</h1>
 				<p class="text-xs text-muted-foreground">
 				{#if selectedAccount}
-					{selectedAccount.email} · {#if nativeSearchProvider}Recherche et synchronisation gérées par le fournisseur{:else if syncing}Synchronisation en cours · {syncProgress?.processed_count ?? 0} email(s) traité(s){:else if selectedAccount.status === 'connected'}Connecté{:else if selectedAccount.status === 'error'}Erreur de connexion{:else}En attente de synchronisation{/if}
+					{selectedAccount.email} · {#if syncing}Synchronisation des métadonnées · {syncProgress?.processed_count ?? 0} email(s) traité(s){:else if syncProgress?.status === 'completed'}Boîte synchronisée{:else if selectedAccount.status === 'connected'}Connecté{:else if selectedAccount.status === 'error'}Erreur de connexion{:else}En attente de synchronisation{/if}
 				{:else}
 					Connectez un compte email pour commencer
 				{/if}
@@ -455,7 +457,6 @@
 						{/each}
 					</Select.Content>
 				</Select.Root>
-				{#if !nativeSearchProvider}
 				<HoverCard.Root openDelay={150} closeDelay={100}>
 					<HoverCard.Trigger>
 						<Button size="icon" variant="outline" aria-label="Synchroniser" title="Synchroniser" onclick={() => void syncMailbox()} disabled={syncing || loadingMessages}>
@@ -507,7 +508,6 @@
 						</div>
 					</HoverCard.Content>
 				</HoverCard.Root>
-				{/if}
 			{/if}
 			{#if drafts.length}<Button size="sm" variant="outline" onclick={() => openDraft(drafts[0].uuid)} disabled={!selectedAccountId}>Brouillons ({drafts.length})</Button>{/if}
 			<Button size="icon" variant="default" onclick={() => openComposer()} disabled={!selectedAccountId} aria-label="Nouveau message" title="Nouveau message"><PenLine class="size-4" /></Button>
