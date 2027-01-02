@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { get, post } from '#lib/api';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button';
@@ -55,6 +56,7 @@
 			password = '';
 			await refreshAccounts();
 			toast.success('Boîte IMAP connectée. Synchronisation démarrée.');
+			await goto('/workspace/emails');
 		} catch (error) {
 			toast.error('Connexion IMAP impossible', { description: message(error) });
 		} finally {
