@@ -262,7 +262,7 @@
 
 	function draftPayload() {
 		return {
-			to: composeTo.split(/[;,\\n]/).map((email) => email.trim()).filter(Boolean).map((email) => ({ email, name: null })),
+			to: composeTo.split(/[;,\n]/).map((email) => email.trim()).filter(Boolean).map((email) => ({ email, name: null })),
 			cc: [], bcc: [], subject: composeSubject, body_text: composeBody, body_html: null,
 			reply_to_message_id: replyMessageId, thread_id: replyThreadId, attachments: composeAttachments
 		};
@@ -317,7 +317,8 @@
 			if (draftSaveTimer) clearTimeout(draftSaveTimer);
 			await post(`/mail/accounts/${selectedAccountId}/messages/send`, draftPayload());
 			if (currentDraftId) {
-				await api.delete(`/mail/accounts/${selectedAccountId}/drafts/${currentDraftId}`);
+				try { await api.delete(`/mail/accounts/${selectedAccountId}/drafts/${currentDraftId}`); }
+				catch { /* The email was sent; a failed draft cleanup must not report a send failure. */ }
 				drafts = drafts.filter((draft) => draft.uuid !== currentDraftId);
 			}
 			showComposer = false;
