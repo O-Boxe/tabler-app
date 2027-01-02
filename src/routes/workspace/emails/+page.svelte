@@ -298,7 +298,7 @@
 			await loadIntegration('gmail');
 			await loadAccounts();
 			if (!accounts.length) {
-				await goto('/workspace/integrations/gmail');
+				await goto('/workspace/integrations');
 				return;
 			}
 			if (selectedAccountId) {
