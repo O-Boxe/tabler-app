@@ -3,6 +3,7 @@
 	import { api, get, post, put } from '#lib/api';
 	import { uploadFile, type UploadedFile } from '#lib/services/files';
 	import * as HoverCard from '#lib/components/ui/hover-card';
+	import * as Select from '#lib/components/ui/select';
 	import { loadIntegration } from '#lib/registry/integrations/integrations-registry';
 	import { mailAccounts } from '#lib/registry/mail/mail-accounts-registry';
 	import { goto } from '$app/navigation';
@@ -63,6 +64,7 @@
 	let fileInput: HTMLInputElement;
 
 	const selectedAccount = $derived(accounts.find((account) => account.uuid === selectedAccountId) ?? null);
+	const nativeSearchProvider = $derived(['gmail', 'outlook', 'microsoft', 'microsoft_graph', 'office365'].includes((selectedAccount?.provider_id ?? '').toLowerCase()));
 	const unreadCount = $derived(messages.filter((message) => !message.is_read).length);
 
 	function formatDuration(seconds: number) {
@@ -181,7 +183,7 @@
 
 
 	async function syncMailbox(showNotice = true) {
-		if (!selectedAccountId || syncing) return;
+		if (!selectedAccountId || syncing || nativeSearchProvider) return;
 		syncing = true;
 		error = '';
 		notice = '';
@@ -303,7 +305,7 @@
 				await loadMessages();
 				try {
 					const status = await get(`/mail/accounts/${selectedAccountId}/sync`);
-					if (status.status === 'syncing') void syncMailbox(false);
+					if (status.status === 'syncing' && !nativeSearchProvider) void syncMailbox(false);
 				} catch { /* The initial account load remains usable if status polling fails. */ }
 			}
 		})();
@@ -326,7 +328,7 @@
 				<h1 class="text-base font-semibold">Messagerie</h1>
 				<p class="text-xs text-muted-foreground">
 				{#if selectedAccount}
-					{selectedAccount.email} · {syncing ? `Synchronisation en cours · ${syncProgress?.processed_count ?? 0} email(s) traité(s)` : selectedAccount.status === 'connected' ? 'Connecté' : selectedAccount.status === 'error' ? 'Erreur de connexion' : 'En attente de synchronisation'}
+					{selectedAccount.email} · {#if nativeSearchProvider}Recherche et synchronisation gérées par le fournisseur{:else if syncing}Synchronisation en cours · {syncProgress?.processed_count ?? 0} email(s) traité(s){:else if selectedAccount.status === 'connected'}Connecté{:else if selectedAccount.status === 'error'}Erreur de connexion{:else}En attente de synchronisation{/if}
 				{:else}
 					Connectez un compte email pour commencer
 				{/if}
@@ -335,11 +337,17 @@
 		</div>
 		<div class="flex items-center gap-2">
 			{#if accounts.length}
-				<select class="h-8 max-w-56 rounded-md border bg-background px-2 text-xs" value={selectedAccountId} onchange={(event) => selectAccount(event.currentTarget.value)}>
-					{#each accounts as account (account.uuid)}
-						<option value={account.uuid}>{account.email}</option>
-					{/each}
-				</select>
+				<Select.Root type="single" value={selectedAccountId} onValueChange={(value) => { if (value) void selectAccount(value); }}>
+					<Select.Trigger class="h-8 w-56 max-w-[42vw] text-xs">
+						<Select.Value placeholder="Choisir un compte" />
+					</Select.Trigger>
+					<Select.Content align="end">
+						{#each accounts as account (account.uuid)}
+							<Select.Item value={account.uuid} label={account.email}>{account.email}</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
+				{#if !nativeSearchProvider}
 				<HoverCard.Root openDelay={150} closeDelay={100}>
 					<HoverCard.Trigger>
 						<Button size="icon" variant="outline" aria-label="Synchroniser" title="Synchroniser" onclick={() => void syncMailbox()} disabled={syncing || loadingMessages}>
@@ -391,6 +399,7 @@
 						</div>
 					</HoverCard.Content>
 				</HoverCard.Root>
+				{/if}
 			{/if}
 			<Button size="icon" variant="default" onclick={() => openComposer()} disabled={!selectedAccountId} aria-label="Nouveau message" title="Nouveau message"><PenLine class="size-4" /></Button>
 		</div>
