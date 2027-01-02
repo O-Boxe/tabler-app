@@ -49,7 +49,7 @@
 	let loadingAccounts = $state(true);
 	let loadingMessages = $state(false);
 	let syncing = $state(false);
-	let syncProgress = $state<{ status: string; processed_count: number; page_count: number; estimated_total: number | null; current_phase: string; last_started_at: string | null; last_ping_at: string | null; last_error: string | null } | null>(null);
+	let syncProgress = $state<{ status: string; processed_count: number; metadata_processed_count: number; content_processed_count: number; page_count: number; estimated_total: number | null; current_phase: string; last_started_at: string | null; last_ping_at: string | null; last_error: string | null } | null>(null);
 	let sending = $state(false);
 	let error = $state('');
 	let notice = $state('');
@@ -354,13 +354,31 @@
 								{#if syncing}<LoaderCircle class="size-3.5 animate-spin text-primary" />{/if}
 							</div>
 							{#if syncProgress}
-								<p class="text-xs text-muted-foreground">{syncProgress.processed_count.toLocaleString()} {#if syncProgress.estimated_total}/ {syncProgress.estimated_total.toLocaleString()}{:else}email(s) traité(s){/if}</p>
-								<div class="h-1.5 overflow-hidden rounded-full bg-muted">
-									{#if syncProgress.estimated_total}
-										<div class="h-full rounded-full bg-primary transition-all" style="width: {estimate?.percent ?? 0}%"></div>
-									{:else}
-										<div class="h-full w-1/3 animate-pulse rounded-full bg-primary"></div>
-									{/if}
+								{@const metadataCount = syncProgress.metadata_processed_count ?? syncProgress.processed_count}
+								{@const contentCount = syncProgress.content_processed_count ?? 0}
+								{@const metadataPercent = syncProgress.estimated_total ? Math.min(100, Math.round(metadataCount / syncProgress.estimated_total * 100)) : 0}
+								{@const contentPercent = metadataCount ? Math.min(100, Math.round(contentCount / metadataCount * 100)) : 0}
+								<div class="space-y-3">
+									<div class="space-y-1.5">
+										<div class="flex items-center justify-between text-xs">
+											<span class="font-medium">Métadonnées</span>
+											<span class="tabular-nums text-muted-foreground">{metadataCount.toLocaleString()}{#if syncProgress.estimated_total} / {syncProgress.estimated_total.toLocaleString()}{/if}</span>
+										</div>
+										<div class="h-1.5 overflow-hidden rounded-full bg-muted">
+											<div class="h-full rounded-full bg-primary transition-all" style="width: {metadataPercent}%"></div>
+										</div>
+										<p class="text-[10px] text-muted-foreground">{syncProgress.current_phase === 'metadata' ? 'Récupération des expéditeurs, sujets, dates et dossiers…' : metadataCount ? 'Métadonnées disponibles pour la recherche.' : 'En attente'}</p>
+									</div>
+									<div class="space-y-1.5">
+										<div class="flex items-center justify-between text-xs">
+											<span class="font-medium">Contenu des emails</span>
+											<span class="tabular-nums text-muted-foreground">{contentCount.toLocaleString()} / {metadataCount.toLocaleString()}</span>
+										</div>
+										<div class="h-1.5 overflow-hidden rounded-full bg-muted">
+											<div class="h-full rounded-full bg-emerald-500 transition-all" style="width: {contentPercent}%"></div>
+										</div>
+										<p class="text-[10px] text-muted-foreground">{syncProgress.current_phase === 'content' ? 'Téléchargement progressif des corps et pièces jointes…' : contentCount ? 'Contenus récupérés.' : 'En attente après les métadonnées'}</p>
+									</div>
 								</div>
 								<div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
 									{#if estimate}<span>{estimate.rate.toFixed(1)} email(s)/s</span><span>Environ {formatDuration(estimate.remaining)} restantes</span>{:else if syncing}<span>Estimation en cours…</span>{/if}
