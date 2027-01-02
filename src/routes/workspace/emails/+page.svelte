@@ -373,7 +373,7 @@
 							{#if syncProgress}
 								{@const metadataCount = syncProgress.metadata_processed_count ?? syncProgress.processed_count}
 								{@const contentCount = syncProgress.content_processed_count ?? 0}
-								{@const metadataPercent = syncProgress.estimated_total ? Math.min(100, Math.round(metadataCount / syncProgress.estimated_total * 100)) : 0}
+								{@const metadataPercent = syncProgress.status === 'completed' ? 100 : syncProgress.estimated_total ? Math.min(100, Math.round(metadataCount / syncProgress.estimated_total * 100)) : 0}
 								{@const contentPercent = metadataCount ? Math.min(100, Math.round(contentCount / metadataCount * 100)) : 0}
 								<div class="space-y-3">
 									<div class="space-y-1.5">
