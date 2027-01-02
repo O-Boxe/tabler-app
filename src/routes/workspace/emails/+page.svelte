@@ -37,6 +37,7 @@
 		attachments: MailAttachment[];
 	}
 	interface MessagePage { items: MailSummary[]; next_page_token: string | null; total_estimate: number | null; }
+	interface DraftRow { uuid: string; account_uuid: string; payload: { to: MailAddress[]; cc: MailAddress[]; bcc: MailAddress[]; subject: string; body_text: string | null; body_html: string | null; reply_to_message_id: string | null; thread_id: string | null; attachments: { file_uuid: string | null; filename: string; content_type: string | null; content_base64: string }[] }; updated_at: string; }
 
 	let accounts = $state<MailAccount[]>([]);
 	let selectedAccountId = $state('');
@@ -59,6 +60,12 @@
 	let composeSubject = $state('');
 	let composeBody = $state('');
 	let composeFiles = $state<File[]>([]);
+	let composeAttachments = $state<{ file_uuid: string | null; filename: string; content_type: string | null; content_base64: string }[]>([]);
+	let drafts = $state<DraftRow[]>([]);
+	let currentDraftId = $state<string | null>(null);
+	let draftSaving = $state(false);
+	let draftSavedAt = $state<string | null>(null);
+	let draftSaveTimer: ReturnType<typeof setTimeout> | undefined;
 	let replyMessageId = $state<string | null>(null);
 	let replyThreadId = $state<string | null>(null);
 	let fileInput: HTMLInputElement;
@@ -107,6 +114,12 @@
 		} finally {
 			loadingAccounts = false;
 		}
+	}
+
+	async function loadDrafts(accountId = selectedAccountId) {
+		if (!accountId) { drafts = []; return; }
+		try { drafts = await get(`/mail/accounts/${accountId}/drafts`); }
+		catch (cause) { error = errorMessage(cause); }
 	}
 
 	async function loadFolders() {
@@ -174,7 +187,7 @@
 		selectedMessage = null;
 		selectedFolderId = 'INBOX';
 		syncProgress = null;
-		await Promise.all([loadFolders(), loadMessages(), loadSyncStatus(uuid)]);
+		await Promise.all([loadFolders(), loadMessages(), loadSyncStatus(uuid), loadDrafts(uuid)]);
 		if (syncProgress?.status === 'syncing' && !nativeSearchProvider) void syncMailbox(false);
 	}
 
@@ -223,7 +236,10 @@
 
 	function openComposer(message?: MailMessage) {
 		showComposer = true;
+		currentDraftId = null;
+		draftSavedAt = null;
 		composeFiles = [];
+		composeAttachments = [];
 		replyMessageId = message?.id ?? null;
 		replyThreadId = message?.thread_id ?? null;
 		composeTo = message?.reply_to?.[0]?.email ?? message?.from?.email ?? '';
@@ -231,10 +247,63 @@
 		composeBody = message ? '\n\n' + (message.body_text ?? '') : '';
 	}
 
-	function addComposeFiles(event: Event) {
+	async function addComposeFiles(event: Event) {
 		const selected = Array.from((event.currentTarget as HTMLInputElement).files ?? []);
 		composeFiles = [...composeFiles, ...selected];
 		(event.currentTarget as HTMLInputElement).value = '';
+		try {
+			for (const file of selected) {
+				const uploaded: UploadedFile = await uploadFile(file);
+				composeAttachments = [...composeAttachments, { file_uuid: uploaded.uuid, filename: uploaded.filename, content_type: uploaded.mime_type, content_base64: '' }];
+			}
+			scheduleDraftSave();
+		} catch (cause) { error = errorMessage(cause); }
+	}
+
+	function draftPayload() {
+		return {
+			to: composeTo.split(/[;,\\n]/).map((email) => email.trim()).filter(Boolean).map((email) => ({ email, name: null })),
+			cc: [], bcc: [], subject: composeSubject, body_text: composeBody, body_html: null,
+			reply_to_message_id: replyMessageId, thread_id: replyThreadId, attachments: composeAttachments
+		};
+	}
+
+	function scheduleDraftSave() {
+		if (draftSaveTimer) clearTimeout(draftSaveTimer);
+		draftSaveTimer = setTimeout(() => { void saveDraft(); }, 900);
+	}
+
+	async function saveDraft() {
+		if (!selectedAccountId || !showComposer || draftSaving) return;
+		const payload = draftPayload();
+		if (!payload.to.length && !payload.subject.trim() && !composeBody.trim() && !payload.attachments.length) return;
+		draftSaving = true;
+		try {
+			const saved: DraftRow = currentDraftId
+				? await put(`/mail/accounts/${selectedAccountId}/drafts/${currentDraftId}`, payload)
+				: await post(`/mail/accounts/${selectedAccountId}/drafts`, payload);
+			currentDraftId = saved.uuid;
+			draftSavedAt = saved.updated_at;
+			drafts = [saved, ...drafts.filter((draft) => draft.uuid !== saved.uuid)];
+		} catch (cause) { error = errorMessage(cause); }
+		finally { draftSaving = false; }
+	}
+
+	async function openDraft(draftId: string) {
+		if (!selectedAccountId || !draftId) return;
+		try {
+			const draft: DraftRow = await get(`/mail/accounts/${selectedAccountId}/drafts/${draftId}`);
+			currentDraftId = draft.uuid;
+			composeTo = (draft.payload.to ?? []).map((item) => item.email).join(', ');
+			composeSubject = draft.payload.subject ?? '';
+			composeBody = draft.payload.body_text ?? '';
+			composeAttachments = draft.payload.attachments ?? [];
+			composeFiles = [];
+			replyMessageId = draft.payload.reply_to_message_id ?? null;
+			replyThreadId = draft.payload.thread_id ?? null;
+			draftSavedAt = draft.updated_at;
+			showComposer = true;
+		} catch (cause) { error = errorMessage(cause); }
 	}
 
 	async function sendMail() {
@@ -245,20 +314,16 @@
 		sending = true;
 		error = '';
 		try {
-			const attachments = [];
-			for (const file of composeFiles) {
-				const uploaded: UploadedFile = await uploadFile(file);
-				attachments.push({ file_uuid: uploaded.uuid, filename: uploaded.filename, content_type: uploaded.mime_type, content_base64: '' });
+			if (draftSaveTimer) clearTimeout(draftSaveTimer);
+			await post(`/mail/accounts/${selectedAccountId}/messages/send`, draftPayload());
+			if (currentDraftId) {
+				await api.delete(`/mail/accounts/${selectedAccountId}/drafts/${currentDraftId}`);
+				drafts = drafts.filter((draft) => draft.uuid !== currentDraftId);
 			}
-			await post(`/mail/accounts/${selectedAccountId}/messages/send`, {
-				to: recipients.map((email) => ({ email, name: null })),
-				cc: [], bcc: [], subject: composeSubject,
-				body_text: composeBody, body_html: null,
-				reply_to_message_id: replyMessageId, thread_id: replyThreadId,
-				attachments
-			});
 			showComposer = false;
 			composeFiles = [];
+			composeAttachments = [];
+			currentDraftId = null;
 			composeBody = '';
 			if (nativeSearchProvider) await loadMessages();
 			else await syncMailbox(false);
@@ -410,6 +475,7 @@
 				</HoverCard.Root>
 				{/if}
 			{/if}
+			{#if drafts.length}<Button size="sm" variant="outline" onclick={() => openDraft(drafts[0].uuid)} disabled={!selectedAccountId}>Brouillons ({drafts.length})</Button>{/if}
 			<Button size="icon" variant="default" onclick={() => openComposer()} disabled={!selectedAccountId} aria-label="Nouveau message" title="Nouveau message"><PenLine class="size-4" /></Button>
 		</div>
 	</div>
@@ -520,17 +586,17 @@
 {#if showComposer}
 	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="presentation" onclick={(event) => event.target === event.currentTarget && (showComposer = false)}>
 		<div class="flex max-h-[min(760px,90svh)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border bg-background shadow-xl" role="dialog" aria-modal="true" aria-label="Nouveau message">
-			<div class="flex items-center justify-between border-b px-4 py-3"><h2 class="text-sm font-semibold">{replyMessageId ? 'Répondre' : 'Nouveau message'}</h2><Button size="icon-sm" variant="ghost" onclick={() => showComposer = false}><X class="size-4" /></Button></div>
+			<div class="flex items-center justify-between border-b px-4 py-3"><div><h2 class="text-sm font-semibold">{replyMessageId ? 'Répondre' : 'Nouveau message'}</h2><p class="text-[11px] text-muted-foreground">{draftSaving ? 'Enregistrement…' : draftSavedAt ? 'Brouillon enregistré' : 'Brouillon automatique'}</p></div><div class="flex items-center gap-2">{#if drafts.length}<select class="h-8 max-w-40 rounded-md border bg-background px-2 text-xs" value={currentDraftId ?? ''} onchange={(event) => openDraft(event.currentTarget.value)}><option value="">Brouillons…</option>{#each drafts as draft (draft.uuid)}<option value={draft.uuid}>{draft.payload.subject || 'Sans objet'}</option>{/each}</select>{/if}<Button size="icon-sm" variant="ghost" onclick={() => showComposer = false}><X class="size-4" /></Button></div></div>
 			<div class="flex flex-col gap-3 overflow-y-auto p-4">
-				<label class="flex items-center gap-3 text-xs"><span class="w-16 shrink-0 text-muted-foreground">À</span><input class="h-8 min-w-0 flex-1 border-b bg-transparent text-sm outline-none focus:border-primary" bind:value={composeTo} placeholder="adresse@exemple.com" /></label>
-				<label class="flex items-center gap-3 text-xs"><span class="w-16 shrink-0 text-muted-foreground">Objet</span><input class="h-8 min-w-0 flex-1 border-b bg-transparent text-sm outline-none focus:border-primary" bind:value={composeSubject} placeholder="Objet du message" /></label>
-				<textarea class="min-h-56 resize-y rounded-md border bg-background p-3 text-sm leading-6 outline-none focus:ring-1 focus:ring-ring" bind:value={composeBody} placeholder="Écrivez votre message…"></textarea>
-				{#if composeFiles.length}
-					<div class="flex flex-wrap gap-2">{#each composeFiles as file, index (file.name + index)}<span class="flex max-w-full items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs"><Paperclip class="size-3" /><span class="max-w-48 truncate">{file.name}</span><button onclick={() => composeFiles = composeFiles.filter((_, i) => i !== index)}><X class="size-3" /></button></span>{/each}</div>
+				<label class="flex items-center gap-3 text-xs"><span class="w-16 shrink-0 text-muted-foreground">À</span><input class="h-8 min-w-0 flex-1 border-b bg-transparent text-sm outline-none focus:border-primary" bind:value={composeTo} oninput={scheduleDraftSave} placeholder="adresse@exemple.com" /></label>
+				<label class="flex items-center gap-3 text-xs"><span class="w-16 shrink-0 text-muted-foreground">Objet</span><input class="h-8 min-w-0 flex-1 border-b bg-transparent text-sm outline-none focus:border-primary" bind:value={composeSubject} oninput={scheduleDraftSave} placeholder="Objet du message" /></label>
+				<textarea class="min-h-56 resize-y rounded-md border bg-background p-3 text-sm leading-6 outline-none focus:ring-1 focus:ring-ring" bind:value={composeBody} oninput={scheduleDraftSave} placeholder="Écrivez votre message…"></textarea>
+				{#if composeAttachments.length}
+					<div class="flex flex-wrap gap-2">{#each composeAttachments as file, index (file.file_uuid ?? file.filename + index)}<span class="flex max-w-full items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs"><Paperclip class="size-3" /><span class="max-w-48 truncate">{file.filename}</span><button onclick={() => { composeAttachments = composeAttachments.filter((_, i) => i !== index); composeFiles = composeFiles.filter((item) => item.name !== file.filename); scheduleDraftSave(); }}><X class="size-3" /></button></span>{/each}</div>
 				{/if}
 				<input bind:this={fileInput} type="file" multiple class="hidden" onchange={addComposeFiles} />
 			</div>
-			<div class="flex items-center justify-between border-t px-4 py-3"><Button size="sm" variant="outline" onclick={() => fileInput?.click()}><Paperclip class="mr-1.5 size-3.5" />Joindre un fichier</Button><div class="flex gap-2"><Button size="sm" variant="ghost" onclick={() => showComposer = false}>Annuler</Button><Button size="sm" onclick={sendMail} disabled={sending}>{#if sending}<LoaderCircle class="mr-1.5 size-3.5 animate-spin" />{:else}<Send class="mr-1.5 size-3.5" />{/if}Envoyer</Button></div></div>
+			<div class="flex items-center justify-between border-t px-4 py-3"><Button size="sm" variant="outline" onclick={() => fileInput?.click()}><Paperclip class="mr-1.5 size-3.5" />Joindre un fichier</Button><div class="flex gap-2"><Button size="sm" variant="ghost" onclick={() => { if (draftSaveTimer) clearTimeout(draftSaveTimer); void saveDraft(); showComposer = false; }}>Fermer</Button><Button size="sm" onclick={sendMail} disabled={sending}>{#if sending}<LoaderCircle class="mr-1.5 size-3.5 animate-spin" />{:else}<Send class="mr-1.5 size-3.5" />{/if}Envoyer</Button></div></div>
 		</div>
 	</div>
 {/if}
