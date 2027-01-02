@@ -47,6 +47,7 @@
 	let nextPageToken = $state<string | null>(null);
 	let loadingMore = $state(false);
 	let selectedMessage = $state<MailMessage | null>(null);
+	let threadMessages = $state<MailMessage[]>([]);
 	let search = $state('');
 	let loadingAccounts = $state(true);
 	let loadingMessages = $state(false);
@@ -135,7 +136,7 @@
 	}
 
 	async function loadMessages() {
-		if (!selectedAccountId) { messages = []; selectedMessage = null; return; }
+		if (!selectedAccountId) { messages = []; selectedMessage = null; threadMessages = []; return; }
 		loadingMessages = true;
 		error = '';
 		try {
@@ -147,7 +148,7 @@
 			const page: MessagePage = await get(`/mail/accounts/${selectedAccountId}/messages?${params.toString()}`);
 			messages = page.items ?? [];
 			nextPageToken = page.next_page_token ?? null;
-			if (selectedMessage && !messages.some((message) => message.id === selectedMessage?.id)) selectedMessage = null;
+			if (selectedMessage && !messages.some((message) => message.id === selectedMessage?.id)) { selectedMessage = null; threadMessages = []; }
 		} catch (cause) {
 			error = errorMessage(cause);
 		} finally {
@@ -193,8 +194,19 @@
 
 	async function selectMessage(message: MailSummary) {
 		if (!selectedAccountId) return;
+		threadMessages = [];
 		try {
-			selectedMessage = await get(`/mail/accounts/${selectedAccountId}/messages/${encodeURIComponent(message.id)}`);
+			const detail: MailMessage = await get(`/mail/accounts/${selectedAccountId}/messages/${encodeURIComponent(message.id)}`);
+			selectedMessage = detail;
+			threadMessages = [detail];
+			if (detail.thread_id && nativeSearchProvider) {
+				try {
+					const thread: MailMessage[] = await get(`/mail/accounts/${selectedAccountId}/threads/${encodeURIComponent(detail.thread_id)}`);
+					if (thread.length) threadMessages = thread;
+				} catch {
+					// Keep the selected message readable if the provider cannot load its conversation.
+				}
+			}
 			if (!message.is_read) {
 				await put(`/mail/accounts/${selectedAccountId}/messages/${encodeURIComponent(message.id)}/read`, { value: true });
 				messages = messages.map((item) => item.id === message.id ? { ...item, is_read: true } : item);
@@ -578,24 +590,38 @@
 							<Button size="icon-sm" variant="ghost" title="Mettre à la corbeille" onclick={() => trashMessage(selectedMessage!)}><Trash2 class="size-4" /></Button>
 						</div>
 					</div>
-					<div class="flex min-h-0 flex-1 flex-col overflow-y-auto p-5">
-						<div class="mb-4 border-b pb-4">
-							<p class="text-sm font-medium">{senderLabel(selectedMessage.from)}</p>
-							<p class="text-xs text-muted-foreground">{selectedMessage.from?.email}</p>
-							<p class="mt-1 text-xs text-muted-foreground">À : {selectedMessage.to.map((address) => address.email).join(', ')}</p>
-						</div>
-						{#if selectedMessage.body_html}
-							<iframe title="Contenu de l'email" sandbox="" srcdoc={selectedMessage.body_html} class="min-h-64 h-full w-full border-0"></iframe>
-						{:else}
-						<pre class="whitespace-pre-wrap break-words font-sans text-sm leading-6">{selectedMessage.body_text || selectedMessage.snippet || ''}</pre>
-						{/if}
-						{#if selectedMessage.attachments.length}
-							<div class="mt-6 border-t pt-4"><p class="mb-2 text-xs font-semibold">Pièces jointes</p>
-								{#each selectedMessage.attachments as attachment (attachment.id)}
-									<a class="mb-1 flex items-center gap-2 rounded-md border px-3 py-2 text-xs hover:bg-muted" href={`${api.defaults.baseURL}/mail/accounts/${selectedAccountId}/messages/${encodeURIComponent(selectedMessage.id)}/attachments/${encodeURIComponent(attachment.id)}`} target="_blank" rel="noreferrer"><FileIcon class="size-4" /><span class="min-w-0 flex-1 truncate">{attachment.filename}</span><span class="text-muted-foreground">{attachment.size ? `${Math.round(attachment.size / 1024)} Ko` : ''}</span></a>
-								{/each}
+					<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-5">
+						{#if threadMessages.length > 1}
+							<div class="mb-1 flex items-center justify-between text-xs text-muted-foreground">
+								<span>{threadMessages.length} messages dans cette discussion</span>
+								<span>Du plus ancien au plus récent</span>
 							</div>
 						{/if}
+						{#each threadMessages as threadMessage (threadMessage.id)}
+							<article class="rounded-lg border bg-card p-4">
+								<div class="mb-3 border-b pb-3">
+									<div class="flex flex-wrap items-center justify-between gap-2">
+										<p class="text-sm font-medium">{senderLabel(threadMessage.from)}</p>
+										<p class="text-xs text-muted-foreground">{formatDate(threadMessage.received_at)}</p>
+									</div>
+									<p class="text-xs text-muted-foreground">{threadMessage.from?.email}</p>
+									<p class="mt-1 text-xs text-muted-foreground">À : {threadMessage.to.map((address) => address.email).join(', ')}</p>
+									{#if threadMessage.cc.length}<p class="mt-1 text-xs text-muted-foreground">Cc : {threadMessage.cc.map((address) => address.email).join(', ')}</p>{/if}
+								</div>
+								{#if threadMessage.body_html}
+									<iframe title="Contenu de l'email" sandbox="" srcdoc={threadMessage.body_html} class="min-h-64 w-full border-0"></iframe>
+								{:else}
+									<pre class="whitespace-pre-wrap break-words font-sans text-sm leading-6">{threadMessage.body_text || threadMessage.snippet || ''}</pre>
+								{/if}
+								{#if threadMessage.attachments.length}
+									<div class="mt-4 border-t pt-3"><p class="mb-2 text-xs font-semibold">Pièces jointes</p>
+										{#each threadMessage.attachments as attachment (attachment.id)}
+											<a class="mb-1 flex items-center gap-2 rounded-md border px-3 py-2 text-xs hover:bg-muted" href={`${api.defaults.baseURL}/mail/accounts/${selectedAccountId}/messages/${encodeURIComponent(threadMessage.id)}/attachments/${encodeURIComponent(attachment.id)}`} target="_blank" rel="noreferrer"><FileIcon class="size-4" /><span class="min-w-0 flex-1 truncate">{attachment.filename}</span><span class="text-muted-foreground">{attachment.size ? `${Math.round(attachment.size / 1024)} Ko` : ''}</span></a>
+										{/each}
+									</div>
+								{/if}
+							</article>
+						{/each}
 					</div>
 				{:else}
 					<div class="flex flex-1 flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground"><MailOpen class="size-8 opacity-40" /><p>Sélectionnez un email pour le lire</p></div>
