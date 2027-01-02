@@ -2,7 +2,7 @@ import { createTypeRegistry } from '../registry';
 import type { Integration } from './integration-type';
 import GeminiApiSettings from './gemini-api/gemini-api-settings.svelte';
 import { loadGeminiConfig } from './gemini-api/gemini-api-state';
-import GmailSettings from './gmail/gmail-settings.svelte';
+import GmailSettings from './gmail/gmail-settings.svelte';\nimport OutlookSettings from './outlook/outlook-settings.svelte';
 import { get } from '#lib/api';
 import { registerMailAccounts, type MailAccount } from '#lib/registry/mail/mail-accounts-registry';
 
