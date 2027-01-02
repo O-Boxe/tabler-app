@@ -45,6 +45,7 @@
 	let loadingAccounts = $state(true);
 	let loadingMessages = $state(false);
 	let syncing = $state(false);
+	let syncProgress = $state<{ status: string; processed_count: number; page_count: number; last_error: string | null } | null>(null);
 	let connecting = $state(false);
 	let sending = $state(false);
 	let error = $state('');
@@ -204,22 +205,29 @@
 		if (!selectedAccountId || syncing) return;
 		syncing = true;
 		error = '';
+		notice = '';
+		const accountId = selectedAccountId;
+		const endpoint = `/mail/accounts/${accountId}/sync`;
 		try {
-			let report = await post(`/mail/accounts/${selectedAccountId}/sync`, {});
-			let totalIndexed = report.indexed ?? 0;
-			while (report.has_more) {
-				report = await post(`/mail/accounts/${selectedAccountId}/sync`, {});
-				totalIndexed += report.indexed ?? 0;
+			let status = await get(endpoint);
+			if (status.status !== 'syncing') status = await post(endpoint, {});
+			syncProgress = status;
+			while (status.status === 'syncing') {
+				await new Promise((resolve) => setTimeout(resolve, 2000));
+				status = await get(endpoint);
+				syncProgress = status;
 			}
+			if (status.status === 'error') throw new Error(status.last_error || 'La synchronisation a échoué.');
 			await loadFolders();
 			await loadMessages();
-			const account = accounts.find((item) => item.uuid === selectedAccountId);
+			const account = accounts.find((item) => item.uuid === accountId);
 			if (account) { account.last_synced_at = new Date().toISOString(); account.status = 'connected'; account.last_error = null; }
-			if (showNotice) notice = `Synchronisation terminée : ${totalIndexed} email(s) indexé(s).`;
+			if (showNotice) notice = `Synchronisation terminée : ${status.processed_count ?? 0} email(s) traité(s).`;
 		} catch (cause) {
 			error = errorMessage(cause);
 		} finally {
 			syncing = false;
+			syncProgress = null;
 		}
 	}
 
@@ -331,7 +339,7 @@
 				<h1 class="text-base font-semibold">Messagerie</h1>
 				<p class="text-xs text-muted-foreground">
 				{#if selectedAccount}
-					{selectedAccount.email} · {selectedAccount.status === 'connected' ? 'Connecté' : selectedAccount.status === 'error' ? 'Erreur de connexion' : 'En attente de synchronisation'}
+					{selectedAccount.email} · {syncing ? `Synchronisation en cours · ${syncProgress?.processed_count ?? 0} email(s) traité(s)` : selectedAccount.status === 'connected' ? 'Connecté' : selectedAccount.status === 'error' ? 'Erreur de connexion' : 'En attente de synchronisation'}
 				{:else}
 					Connectez un compte email pour commencer
 				{/if}
