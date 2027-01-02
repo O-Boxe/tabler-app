@@ -392,10 +392,23 @@
 				if (syncProgress?.status === 'syncing' && !nativeSearchProvider) void syncMailbox(false);
 			}
 		})();
-		const interval = window.setInterval(() => {
-			if (document.visibilityState === 'visible' && selectedAccountId) void syncMailbox(false);
-		}, 5 * 60 * 1000);
-		return () => window.clearInterval(interval);
+		// Refresh the visible list frequently so newly arrived messages appear
+		// without requiring a full mailbox synchronization each time.
+		const refreshInterval = window.setInterval(() => {
+			if (document.visibilityState === 'visible' && selectedAccountId && !loadingMessages) {
+				void loadMessages();
+				void loadFolders();
+				void loadSyncStatus();
+			}
+		}, 30 * 1000);
+		// IMAP incremental sync is less frequent; Gmail and Outlook list directly
+		// from their providers and only need the lightweight refresh above.
+		const syncInterval = window.setInterval(() => {
+			if (document.visibilityState === 'visible' && selectedAccountId && !nativeSearchProvider && !syncing) {
+				void syncMailbox(false);
+			}
+		}, 60 * 1000);
+		return () => { window.clearInterval(refreshInterval); window.clearInterval(syncInterval); };
 	});
 </script>
 
