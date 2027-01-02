@@ -321,7 +321,7 @@
 		error = '';
 		try {
 			if (draftSaveTimer) clearTimeout(draftSaveTimer);
-			await post(`/mail/accounts/${selectedAccountId}/messages/send`, draftPayload());
+			const sent: { saved_to_sent?: boolean } = await post(`/mail/accounts/${selectedAccountId}/messages/send`, draftPayload());
 			if (currentDraftId) {
 				try { await api.delete(`/mail/accounts/${selectedAccountId}/drafts/${currentDraftId}`); }
 				catch { /* The email was sent; a failed draft cleanup must not report a send failure. */ }
@@ -334,7 +334,9 @@
 			composeBody = '';
 			if (nativeSearchProvider) await loadMessages();
 			else await syncMailbox(false);
-			notice = 'Email envoyé.';
+			notice = sent.saved_to_sent === false
+				? 'Email envoyé, mais la copie dans le dossier Envoyés du serveur IMAP a échoué.'
+				: 'Email envoyé.';
 		} catch (cause) {
 			error = errorMessage(cause);
 		} finally {
