@@ -2,7 +2,8 @@ import { createTypeRegistry } from '../registry';
 import type { Integration } from './integration-type';
 import GeminiApiSettings from './gemini-api/gemini-api-settings.svelte';
 import { loadGeminiConfig } from './gemini-api/gemini-api-state';
-import GmailSettings from './gmail/gmail-settings.svelte';\nimport OutlookSettings from './outlook/outlook-settings.svelte';
+import GmailSettings from './gmail/gmail-settings.svelte';
+import OutlookSettings from './outlook/outlook-settings.svelte';
 import { get } from '#lib/api';
 import { registerMailAccounts, type MailAccount } from '#lib/registry/mail/mail-accounts-registry';
 
@@ -24,6 +25,17 @@ export function registerIntegrations() {
 		component: GeminiApiSettings,
 		async onLoad() {
 			await loadGeminiConfig();
+		}
+	});
+	registerIntegration({
+		type: 'outlook',
+		name: 'Outlook',
+		logo: '/integrations/outlook.svg',
+		description: 'Connectez vos comptes Outlook et Microsoft 365 pour envoyer, recevoir et rechercher vos emails depuis Tabler.',
+		component: OutlookSettings,
+		async onLoad() {
+			const accounts = await get('/mail/accounts') as MailAccount[];
+			registerMailAccounts(accounts);
 		}
 	});
 	registerIntegration({
