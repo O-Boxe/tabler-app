@@ -33,13 +33,13 @@
 		try {
 			if (!popup) throw new Error('Autorisez les fenêtres popup pour connecter Outlook.');
 			const before = new Map(accounts.map((account) => [account.uuid, account.updated_at]));
-			const response = await get('/mail/oauth/google/start');
+			const response = await get('/mail/oauth/outlook/start');
 			popup.location.href = response.authorization_url;
 			const startedAt = Date.now();
 			while (!popup.closed && Date.now() - startedAt < 180000) {
 				await new Promise((resolve) => setTimeout(resolve, 1500));
 				const refreshed = await get('/mail/accounts') as MailAccount[];
-				const changed = refreshed.find((account) => !before.has(account.uuid) || before.get(account.uuid) !== account.updated_at);
+				const changed = refreshed.find((account) => account.provider_id === 'outlook' && (!before.has(account.uuid) || before.get(account.uuid) !== account.updated_at));
 				if (changed) {
 					accounts = refreshed;
 					registerMailAccounts(refreshed);
