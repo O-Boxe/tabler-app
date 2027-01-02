@@ -45,7 +45,7 @@
 	let loadingAccounts = $state(true);
 	let loadingMessages = $state(false);
 	let syncing = $state(false);
-	let syncProgress = $state<{ status: string; processed_count: number; page_count: number; last_error: string | null } | null>(null);
+	let syncProgress = $state<{ status: string; processed_count: number; page_count: number; estimated_total: number | null; current_phase: string; last_started_at: string | null; last_ping_at: string | null; last_error: string | null } | null>(null);
 	let connecting = $state(false);
 	let sending = $state(false);
 	let error = $state('');
@@ -61,6 +61,24 @@
 
 	const selectedAccount = $derived(accounts.find((account) => account.uuid === selectedAccountId) ?? null);
 	const unreadCount = $derived(messages.filter((message) => !message.is_read).length);
+
+	function formatDuration(seconds: number) {
+		if (!Number.isFinite(seconds) || seconds < 0) return 'Calcul en cours…';
+		const value = Math.ceil(seconds);
+		if (value < 60) return `${value} s`;
+		const minutes = Math.floor(value / 60);
+		const remaining = value % 60;
+		return remaining ? `${minutes} min ${remaining} s` : `${minutes} min`;
+	}
+
+	function syncEstimate() {
+		if (!syncProgress?.estimated_total || !syncProgress.last_started_at || syncProgress.processed_count < 2) return null;
+		const elapsed = (Date.now() - new Date(syncProgress.last_started_at).getTime()) / 1000;
+		if (elapsed <= 0) return null;
+		const rate = syncProgress.processed_count / elapsed;
+		const remaining = Math.max(0, syncProgress.estimated_total - syncProgress.processed_count);
+		return { rate, remaining: remaining / rate, percent: Math.min(100, Math.round(syncProgress.processed_count / syncProgress.estimated_total * 100)) };
+	}
 
 	function errorMessage(cause: unknown) {
 		if (cause && typeof cause === 'object' && 'response' in cause) {
@@ -227,7 +245,6 @@
 			error = errorMessage(cause);
 		} finally {
 			syncing = false;
-			syncProgress = null;
 		}
 	}
 
@@ -374,6 +391,34 @@
 		<div class="mx-4 mt-3 flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"><CircleAlert class="size-4 shrink-0" />{error}<button class="ml-auto" onclick={() => error = ''}><X class="size-4" /></button></div>
 	{:else if notice}
 		<div class="mx-4 mt-3 flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"><Check class="size-4 shrink-0" />{notice}<button class="ml-auto" onclick={() => notice = ''}><X class="size-4" /></button></div>
+	{/if}
+
+	{#if syncProgress}
+		{@const estimate = syncEstimate()}
+		<div class="mx-4 mt-3 rounded-lg border bg-card px-3 py-3">
+			<div class="flex items-center justify-between gap-3">
+				<div class="flex min-w-0 items-center gap-2 text-xs font-medium">
+					{#if syncing}<LoaderCircle class="size-3.5 animate-spin text-primary" />{:else if syncProgress.status === 'completed'}<Check class="size-3.5 text-emerald-600" />{:else}<CircleAlert class="size-3.5 text-destructive" />{/if}
+					{syncProgress.status === 'completed' ? 'Synchronisation terminée' : syncProgress.status === 'error' ? 'Synchronisation interrompue' : syncProgress.current_phase === 'discovering' ? 'Récupération des dossiers' : syncProgress.current_phase === 'queued' ? 'Préparation de la synchronisation' : 'Indexation des emails'}
+				</div>
+				<span class="shrink-0 text-[11px] tabular-nums text-muted-foreground">{syncProgress.processed_count.toLocaleString()} {#if syncProgress.estimated_total} / {syncProgress.estimated_total.toLocaleString()}{:else}email(s){/if}</span>
+			</div>
+			{#if syncProgress.estimated_total}
+				<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-primary transition-all" style="width: {estimate?.percent ?? 0}%"></div></div>
+			{:else}
+				<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full w-1/3 animate-pulse rounded-full bg-primary"></div></div>
+			{/if}
+			<div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+				{#if estimate}
+					<span>{estimate.rate.toFixed(1)} email(s)/s</span><span>Environ {formatDuration(estimate.remaining)} restantes</span>
+				{:else if syncing}
+					<span>Estimation en cours de calcul…</span>
+				{/if}
+				<span>{syncProgress.page_count} lot(s) traité(s)</span>
+				{#if syncProgress.last_ping_at}<span>Activité : {new Date(syncProgress.last_ping_at).toLocaleTimeString()}</span>{/if}
+			</div>
+			{#if syncProgress.last_error}<p class="mt-2 text-xs text-destructive">{syncProgress.last_error}</p>{/if}
+		</div>
 	{/if}
 
 	{#if loadingAccounts}
