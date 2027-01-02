@@ -2,10 +2,14 @@
 	import { onMount } from 'svelte';
 	import { api, get, post, put } from '#lib/api';
 	import { uploadFile, type UploadedFile } from '#lib/services/files';
+	import * as HoverCard from '#lib/components/ui/hover-card';
+	import { loadIntegration } from '#lib/registry/integrations/integrations-registry';
+	import { mailAccounts } from '#lib/registry/mail/mail-accounts-registry';
+	import { goto } from '$app/navigation';
 	import { Button } from '#lib/components/ui/button';
 	import {
 		ArrowLeft, Check, CircleAlert, File as FileIcon,
-		Inbox, LoaderCircle, Mail, MailOpen, Paperclip, PenLine, Plus, RefreshCw,
+		Inbox, LoaderCircle, Mail, MailOpen, Paperclip, PenLine, RefreshCw,
 		Reply, Search, Send, Star, Trash2, X
 	} from '@lucide/svelte';
 
@@ -46,7 +50,6 @@
 	let loadingMessages = $state(false);
 	let syncing = $state(false);
 	let syncProgress = $state<{ status: string; processed_count: number; page_count: number; estimated_total: number | null; current_phase: string; last_started_at: string | null; last_ping_at: string | null; last_error: string | null } | null>(null);
-	let connecting = $state(false);
 	let sending = $state(false);
 	let error = $state('');
 	let notice = $state('');
@@ -92,7 +95,7 @@
 	async function loadAccounts() {
 		loadingAccounts = true;
 		try {
-			accounts = await get('/mail/accounts');
+			accounts = $mailAccounts;
 			if (!selectedAccountId && accounts.length) selectedAccountId = accounts[0].uuid;
 			if (selectedAccountId && !accounts.some((account) => account.uuid === selectedAccountId)) {
 				selectedAccountId = accounts[0]?.uuid ?? '';
@@ -176,48 +179,6 @@
 		}
 	}
 
-	async function connectGmail() {
-		connecting = true;
-		error = '';
-		notice = '';
-		let popup: Window | null = window.open('about:blank', 'tabler-gmail-oauth', 'width=620,height=760');
-		try {
-			if (!popup) throw new Error('Le navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres popup puis réessayez.');
-			const response = await get('/mail/oauth/google/start');
-			popup.location.href = response.authorization_url;
-			const initialUpdatedAt = new Map(accounts.map((account) => [account.uuid, account.updated_at]));
-			const startedAt = Date.now();
-			while (!popup.closed && Date.now() - startedAt < 180000) {
-				await new Promise((resolve) => setTimeout(resolve, 1500));
-				const refreshed: MailAccount[] = await get('/mail/accounts');
-				const created = refreshed.find((account) => !initialUpdatedAt.has(account.uuid) || initialUpdatedAt.get(account.uuid) !== account.updated_at);
-				if (created) {
-					accounts = refreshed;
-					selectedAccountId = created.uuid;
-					popup.close();
-					notice = `Le compte ${created.email} est connecté. Première synchronisation en cours…`;
-					await loadFolders();
-					await syncMailbox();
-					return;
-				}
-			}
-			if (!popup.closed) popup.close();
-			await loadAccounts();
-			const newlyConnected = accounts.find((account) => !initialUpdatedAt.has(account.uuid) || initialUpdatedAt.get(account.uuid) !== account.updated_at);
-			if (newlyConnected) {
-				selectedAccountId = newlyConnected.uuid;
-				await loadFolders();
-				await syncMailbox();
-			} else {
-				notice = 'La fenêtre de connexion a été fermée.';
-			}
-		} catch (cause) {
-			popup?.close();
-			error = errorMessage(cause);
-		} finally {
-			connecting = false;
-		}
-	}
 
 	async function syncMailbox(showNotice = true) {
 		if (!selectedAccountId || syncing) return;
@@ -331,7 +292,12 @@
 
 	onMount(() => {
 		void (async () => {
+			await loadIntegration('gmail');
 			await loadAccounts();
+			if (!accounts.length) {
+				await goto('/workspace/integrations/gmail');
+				return;
+			}
 			if (selectedAccountId) {
 				await loadFolders();
 				await loadMessages();
@@ -374,16 +340,41 @@
 						<option value={account.uuid}>{account.email}</option>
 					{/each}
 				</select>
-				<Button size="sm" variant="outline" onclick={syncMailbox} disabled={syncing || loadingMessages}>
-					{#if syncing}<LoaderCircle class="mr-1.5 size-3.5 animate-spin" />{:else}<RefreshCw class="mr-1.5 size-3.5" />{/if}
-					Synchroniser
-				</Button>
+				<HoverCard.Root openDelay={150} closeDelay={100}>
+					<HoverCard.Trigger>
+						<Button size="icon" variant="outline" aria-label="Synchroniser" title="Synchroniser" onclick={() => void syncMailbox()} disabled={syncing || loadingMessages}>
+							{#if syncing}<LoaderCircle class="size-4 animate-spin" />{:else}<RefreshCw class="size-4" />{/if}
+						</Button>
+					</HoverCard.Trigger>
+					<HoverCard.Content class="w-80" side="bottom" align="end">
+						{@const estimate = syncEstimate()}
+						<div class="space-y-2">
+							<div class="flex items-center justify-between gap-2">
+								<p class="text-sm font-medium">{syncing ? 'Synchronisation en cours' : syncProgress?.status === 'completed' ? 'Synchronisation terminée' : 'Synchronisation'}</p>
+								{#if syncing}<LoaderCircle class="size-3.5 animate-spin text-primary" />{/if}
+							</div>
+							{#if syncProgress}
+								<p class="text-xs text-muted-foreground">{syncProgress.processed_count.toLocaleString()} {#if syncProgress.estimated_total}/ {syncProgress.estimated_total.toLocaleString()}{:else}email(s) traité(s){/if}</p>
+								<div class="h-1.5 overflow-hidden rounded-full bg-muted">
+									{#if syncProgress.estimated_total}
+										<div class="h-full rounded-full bg-primary transition-all" style="width: {estimate?.percent ?? 0}%"></div>
+									{:else}
+										<div class="h-full w-1/3 animate-pulse rounded-full bg-primary"></div>
+									{/if}
+								</div>
+								<div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+									{#if estimate}<span>{estimate.rate.toFixed(1)} email(s)/s</span><span>Environ {formatDuration(estimate.remaining)} restantes</span>{:else if syncing}<span>Estimation en cours…</span>{/if}
+									<span>{syncProgress.page_count} lot(s)</span>
+								</div>
+								{#if syncProgress.last_error}<p class="text-xs text-destructive">{syncProgress.last_error}</p>{/if}
+							{:else}
+								<p class="text-xs text-muted-foreground">Aucune synchronisation enregistrée.</p>
+							{/if}
+						</div>
+					</HoverCard.Content>
+				</HoverCard.Root>
 			{/if}
-			<Button size="sm" onclick={() => openComposer()} disabled={!selectedAccountId}><PenLine class="mr-1.5 size-3.5" />Nouveau message</Button>
-			<Button size="sm" variant="outline" onclick={connectGmail} disabled={connecting}>
-				{#if connecting}<LoaderCircle class="mr-1.5 size-3.5 animate-spin" />{:else}<Plus class="mr-1.5 size-3.5" />{/if}
-				Connecter Gmail
-			</Button>
+			<Button size="icon" variant="default" onclick={() => openComposer()} disabled={!selectedAccountId} aria-label="Nouveau message" title="Nouveau message"><PenLine class="size-4" /></Button>
 		</div>
 	</div>
 
@@ -393,43 +384,11 @@
 		<div class="mx-4 mt-3 flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"><Check class="size-4 shrink-0" />{notice}<button class="ml-auto" onclick={() => notice = ''}><X class="size-4" /></button></div>
 	{/if}
 
-	{#if syncProgress}
-		{@const estimate = syncEstimate()}
-		<div class="mx-4 mt-3 rounded-lg border bg-card px-3 py-3">
-			<div class="flex items-center justify-between gap-3">
-				<div class="flex min-w-0 items-center gap-2 text-xs font-medium">
-					{#if syncing}<LoaderCircle class="size-3.5 animate-spin text-primary" />{:else if syncProgress.status === 'completed'}<Check class="size-3.5 text-emerald-600" />{:else}<CircleAlert class="size-3.5 text-destructive" />{/if}
-					{syncProgress.status === 'completed' ? 'Synchronisation terminée' : syncProgress.status === 'error' ? 'Synchronisation interrompue' : syncProgress.current_phase === 'discovering' ? 'Récupération des dossiers' : syncProgress.current_phase === 'queued' ? 'Préparation de la synchronisation' : 'Indexation des emails'}
-				</div>
-				<span class="shrink-0 text-[11px] tabular-nums text-muted-foreground">{syncProgress.processed_count.toLocaleString()} {#if syncProgress.estimated_total} / {syncProgress.estimated_total.toLocaleString()}{:else}email(s){/if}</span>
-			</div>
-			{#if syncProgress.estimated_total}
-				<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-primary transition-all" style="width: {estimate?.percent ?? 0}%"></div></div>
-			{:else}
-				<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full w-1/3 animate-pulse rounded-full bg-primary"></div></div>
-			{/if}
-			<div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-				{#if estimate}
-					<span>{estimate.rate.toFixed(1)} email(s)/s</span><span>Environ {formatDuration(estimate.remaining)} restantes</span>
-				{:else if syncing}
-					<span>Estimation en cours de calcul…</span>
-				{/if}
-				<span>{syncProgress.page_count} lot(s) traité(s)</span>
-				{#if syncProgress.last_ping_at}<span>Activité : {new Date(syncProgress.last_ping_at).toLocaleTimeString()}</span>{/if}
-			</div>
-			{#if syncProgress.last_error}<p class="mt-2 text-xs text-destructive">{syncProgress.last_error}</p>{/if}
-		</div>
-	{/if}
 
 	{#if loadingAccounts}
 		<div class="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground"><LoaderCircle class="size-4 animate-spin" />Chargement des comptes…</div>
 	{:else if !accounts.length}
-		<div class="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-			<div class="flex size-14 items-center justify-center rounded-2xl bg-muted"><Mail class="size-7 text-muted-foreground" /></div>
-			<h2 class="text-lg font-semibold">Votre messagerie Tabler</h2>
-			<p class="max-w-md text-sm text-muted-foreground">Connectez votre compte Gmail pour synchroniser vos emails, effectuer des recherches, répondre et envoyer des pièces jointes depuis Tabler.</p>
-			<Button onclick={connectGmail} disabled={connecting}>{#if connecting}<LoaderCircle class="mr-2 size-4 animate-spin" />{:else}<Plus class="mr-2 size-4" />{/if}Connecter Gmail</Button>
-		</div>
+		<div class="flex flex-1 items-center justify-center p-8 text-sm text-muted-foreground">Redirection vers les intégrations…</div>
 	{:else}
 		<div class="flex min-h-0 flex-1">
 			<aside class="hidden w-52 shrink-0 flex-col border-r p-2 sm:flex">
